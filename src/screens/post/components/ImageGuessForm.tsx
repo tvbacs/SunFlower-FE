@@ -1,9 +1,9 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../../constants/colors';
 import * as ImagePicker from 'expo-image-picker';
 import { useAlert } from '../../../contexts/AlertContext';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 interface Props {
   imageUri: string | null;
@@ -13,6 +13,9 @@ interface Props {
 }
 
 export const ImageGuessForm = ({ imageUri, setImageUri, answer, setAnswer }: Props) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { showAlert } = useAlert();
   const pickImage = async () => {
     // Request permission if needed
@@ -59,7 +62,7 @@ export const ImageGuessForm = ({ imageUri, setImageUri, answer, setAnswer }: Pro
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   formSection: {
     marginTop: 8,
   },

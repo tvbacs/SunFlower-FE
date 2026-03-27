@@ -7,8 +7,8 @@ import {
   TextInputProps,
   Text,
 } from 'react-native';
-import { Colors } from '../../constants/colors';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../../contexts/ThemeContext';
 
 interface InputProps extends TextInputProps {
   icon?: keyof typeof Ionicons.glyphMap;
@@ -25,6 +25,9 @@ export const Input: React.FC<InputProps> = ({
   style,
   ...props
 }) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+  
   const [isFocused, setIsFocused] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -72,7 +75,7 @@ export const Input: React.FC<InputProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   wrapper: {
     width: '100%',
     marginVertical: 10,

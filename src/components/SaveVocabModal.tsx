@@ -4,14 +4,17 @@ import {
   KeyboardAvoidingView, Platform, Image
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../constants/colors';
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { useAlert } from '../contexts/AlertContext';
 import { ENDPOINTS } from '../constants/endpoints';
 import * as ImagePicker from 'expo-image-picker';
+import { useTheme } from '../contexts/ThemeContext';
 
 export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = false, vocabId, onSuccess }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { showAlert } = useAlert();
   const token = useAuthStore(state => state.token);
   
@@ -299,7 +302,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

@@ -10,12 +10,16 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
-import { Colors } from '../constants/colors';
 import { useAlert } from '../contexts/AlertContext';
 import { playCorrectSound } from '../utils/sound';
 import { ENDPOINTS } from '../constants/endpoints';
+import { SHOP_ITEMS_MAP } from '../constants/shopItems';
+import { useTheme } from '../contexts/ThemeContext';
 
 export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOptions, onPressUser }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { showAlert } = useAlert();
   const [answerText, setAnswerText] = useState('');
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -107,11 +111,27 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
     <View style={styles.postCard}>
       {/* Header bài viết */}
       <View style={styles.postHeader}>
-        <TouchableOpacity onPress={() => onPressUser && onPressUser(item.user_id?._id)}>
+        <TouchableOpacity onPress={() => onPressUser && onPressUser(item.user_id?._id)} style={{ position: 'relative' }}>
           <Image source={{ uri: item.user_id?.avatar_url || 'https://i.pravatar.cc/150?img=12' }} style={styles.avatar} />
+          {item.user_id?.equipped_avatar_frame && SHOP_ITEMS_MAP[item.user_id.equipped_avatar_frame] && (
+            <Image 
+              source={SHOP_ITEMS_MAP[item.user_id.equipped_avatar_frame].image} 
+              style={{ width: 56, height: 56, position: 'absolute', top: -6, left: -6, zIndex: 10 }} 
+              resizeMode="contain"
+            />
+          )}
         </TouchableOpacity>
         <TouchableOpacity style={styles.userInfo} onPress={() => onPressUser && onPressUser(item.user_id?._id)}>
-          <Text style={styles.username}>{item.user_id?.username || 'Người dùng ẩn danh'}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {item.user_id?.equipped_badge && SHOP_ITEMS_MAP[item.user_id.equipped_badge] && (
+              <Image 
+                source={SHOP_ITEMS_MAP[item.user_id.equipped_badge].image} 
+                style={{ width: 16, height: 16, marginRight: 4 }} 
+                resizeMode="contain" 
+              />
+            )}
+            <Text style={styles.username}>{item.user_id?.username || 'Người dùng ẩn danh'}</Text>
+          </View>
           <Text style={styles.time}>{timeString}</Text>
         </TouchableOpacity>
 
@@ -262,7 +282,7 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   postCard: {
     backgroundColor: Colors.white,
     padding: 16,

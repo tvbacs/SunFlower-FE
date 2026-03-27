@@ -9,12 +9,15 @@ interface User {
   total_points: number;
   streak_days: number;
   role: string;
+  equipped_avatar_frame?: string;
+  equipped_badge?: string;
 }
 
 interface AuthState {
   user: User | null;
   token: string | null;
   setUser: (userData: User | null, token?: string, remember?: boolean) => void;
+  updateUser: (newData: Partial<User>) => void;
   logout: () => Promise<void>;
   hydrate: () => Promise<void>; 
 }
@@ -35,6 +38,15 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
+  updateUser: (newData) => {
+    set((state) => {
+      if (!state.user) return state;
+      const updatedUser = { ...state.user, ...newData };
+      AsyncStorage.setItem('user', JSON.stringify(updatedUser));
+      return { user: updatedUser };
+    });
+  },
+
   hydrate: async () => {
     try {
       const userString = await AsyncStorage.getItem('user');
@@ -53,6 +65,6 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: async () => {
     set({ user: null, token: null });
-    await AsyncStorage.removeMany(['user', 'token']);
+    await AsyncStorage.multiRemove(['user', 'token']);
   },
 }));

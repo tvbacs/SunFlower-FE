@@ -2,11 +2,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, ScrollView, TextInput } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../constants/colors';
 import { getDailyConversation } from '../../api/conversation.api';
 import { speak } from '../../utils/speech';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const ConversationScreen = ({ navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const [conversation, setConversation] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [customTopic, setCustomTopic] = useState('');
@@ -148,7 +151,7 @@ export const ConversationScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F5F7FB',

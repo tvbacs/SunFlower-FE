@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import axios from 'axios';
-import { Colors } from '../../constants/colors';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
 import { useAlert } from '../../contexts/AlertContext';
@@ -9,8 +8,12 @@ import { playCorrectSound, playApplauseSound, playFailSound } from '../../utils/
 import { speak } from '../../utils/speech';
 import { CommonActions } from '@react-navigation/native';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const QuizScreen = ({ route, navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { showAlert } = useAlert();
   const { topicId, mode } = route.params;
   const token = useAuthStore(state => state.token);
@@ -56,6 +59,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   
   // Track all answers for bulk submission
   const [sessionAnswers, setSessionAnswers] = useState<{ vocab_id: string, is_correct: boolean }[]>([]);
+  const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
 
   useEffect(() => {
     fetchSession();
@@ -130,9 +134,31 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (currentIndex < questions.length - 1) {
       setCurrentIndex(c => c + 1);
     } else {
+      if (!hasPlayedMinigame) {
+        setHasPlayedMinigame(true);
+        const uniqueVocabsMap = new Map();
+        questions.forEach(q => {
+          if (!uniqueVocabsMap.has(q.vocab_id)) {
+            uniqueVocabsMap.set(q.vocab_id, {
+              _id: q.vocab_id,
+              word_en: q.word_en,
+              word_vi: q.word_vi
+            });
+          }
+        });
+        const sessionVocabs = Array.from(uniqueVocabsMap.values());
+        navigation.navigate('MatchingGame', { 
+          topicId: topicId, 
+          title: 'Củng cố kiến thức', 
+          vocabs: sessionVocabs,
+          duration: 15,
+          mode: 'reinforcement'
+        });
+      }
+
       setIsFinished(true);
       playApplauseSound();
-      await finishSession();
+      finishSession(); // Không await để việc điều hướng sang Game không bị chậm
     }
   };
 
@@ -150,7 +176,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
       const words = Array.from(vocabMap.entries()).map(([vocab_id, stats]) => ({
         vocab_id,
-        is_correct_overall: (stats.correct / stats.total) >= 0.5
+        is_correct_overall: stats.correct === stats.total
       }));
 
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
@@ -217,8 +243,34 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 <Text style={styles.resultPoints}>+{pointsEarned} điểm XP</Text>
               )}
               
-              <TouchableOpacity style={[styles.doneBtn, { marginTop: 40 }]} onPress={handleFinish}>
-                <Text style={styles.doneBtnText}>Hoàn tất</Text>
+              <TouchableOpacity
+                style={[styles.doneBtn, { marginTop: 30, backgroundColor: '#8E24AA' }]}
+                onPress={() => {
+                  const uniqueVocabsMap = new Map();
+                  questions.forEach(q => {
+                    if (!uniqueVocabsMap.has(q.vocab_id)) {
+                      uniqueVocabsMap.set(q.vocab_id, {
+                        _id: q.vocab_id,
+                        word_en: q.word_en,
+                        word_vi: q.word_vi
+                      });
+                    }
+                  });
+                  const sessionVocabs = Array.from(uniqueVocabsMap.values());
+                  navigation.navigate('MatchingGame', { 
+                    topicId: topicId, 
+                    title: 'Củng cố kiến thức', 
+                    vocabs: sessionVocabs,
+                    duration: 15,
+                    mode: 'reinforcement'
+                  });
+                }}
+              >
+                <Text style={styles.doneBtnText}>Chơi lại Minigame 15s</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={[styles.doneBtn, { marginTop: 15, backgroundColor: '#E0E0E0' }]} onPress={handleFinish}>
+                <Text style={[styles.doneBtnText, { color: Colors.text }]}>Quay lại</Text>
               </TouchableOpacity>
             </>
           )}
@@ -407,7 +459,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F9FAFB', // Light gray background
@@ -551,7 +603,6 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 15,
     fontWeight: 'bold',
-    size: 40,
   },
   popupOverlay: {
     flex: 1,

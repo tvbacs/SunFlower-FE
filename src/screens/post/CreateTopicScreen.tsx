@@ -2,16 +2,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, StatusBar, TextInput, ScrollView, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Dimensions, Modal } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../constants/colors';
 import { useAuthStore } from '../../store/authStore';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
 import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const { width } = Dimensions.get('window');
 
 export const CreateTopicScreen = ({ route, navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { showAlert } = useAlert();
   const token = useAuthStore(state => state.token);
   const { existingTopicId, existingTopicName } = route?.params || {};
@@ -464,7 +467,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.white,

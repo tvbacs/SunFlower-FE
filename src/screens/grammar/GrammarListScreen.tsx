@@ -2,7 +2,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../constants/colors';
+import { useTheme } from '../../contexts/ThemeContext';
 
 const topics = [
   { id: '1', title: 'Các Thì Tiếng Anh (Tenses)', desc: 'Hiện tại, quá khứ, tương lai...', icon: 'time-outline', color: '#4CAF50' },
@@ -18,6 +18,9 @@ const topics = [
 ];
 
 export const GrammarListScreen = ({ navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
@@ -56,7 +59,7 @@ export const GrammarListScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
   backBtn: { padding: 4 },

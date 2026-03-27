@@ -1,17 +1,21 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Platform, ActivityIndicator, Alert, FlatList, Modal, TextInput, KeyboardAvoidingView } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Platform, ActivityIndicator, Alert, FlatList, Modal, TextInput, KeyboardAvoidingView, Switch } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../constants/colors';
 import { useAuthStore } from '../../store/authStore';
 import { useAlert } from '../../contexts/AlertContext';
 import { PostItem } from '../../components/PostItem';
 import { useNavigation } from '@react-navigation/native';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const ProfileScreen = () => {
+  const { Colors, isDarkMode, toggleTheme } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const navigation = useNavigation<any>();
   const { showAlert } = useAlert();
   const { user, token, setUser, logout } = useAuthStore();
@@ -163,6 +167,13 @@ export const ProfileScreen = () => {
           }}
           style={styles.avatar}
         />
+        {user?.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame] && (
+          <Image 
+            source={SHOP_ITEMS_MAP[user.equipped_avatar_frame].image} 
+            style={{ width: 140, height: 140, position: 'absolute', top: -15, left: -15, zIndex: 10 }} 
+            resizeMode="contain"
+          />
+        )}
         <TouchableOpacity 
           style={styles.editAvatarBtn} 
           onPress={handleUpdateAvatar} 
@@ -177,6 +188,13 @@ export const ProfileScreen = () => {
       </View>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+        {user?.equipped_badge && SHOP_ITEMS_MAP[user.equipped_badge] && (
+          <Image 
+            source={SHOP_ITEMS_MAP[user.equipped_badge].image} 
+            style={{ width: 24, height: 24, marginRight: 6 }} 
+            resizeMode="contain" 
+          />
+        )}
         <Text style={[styles.username, { marginBottom: 0, marginRight: 8 }]}>{user?.username || 'Người dùng SunFlower'}</Text>
         <TouchableOpacity onPress={() => { setNewUsername(user?.username || ''); setRenameModalVisible(true); }}>
           <Ionicons name="pencil" size={20} color={Colors.primary} />
@@ -231,6 +249,19 @@ export const ProfileScreen = () => {
           </TouchableOpacity>
         )}
 
+        <View style={[styles.menuItem, { paddingVertical: 10 }]}>
+          <View style={[styles.iconWrapper, { backgroundColor: isDarkMode ? '#424242' : '#FFF3E0' }]}>
+            <Ionicons name={isDarkMode ? "moon" : "sunny"} size={20} color={isDarkMode ? "#FFDE38" : "#FF9800"} />
+          </View>
+          <Text style={styles.menuText}>Giao diện Tối</Text>
+          <Switch 
+            value={isDarkMode} 
+            onValueChange={toggleTheme} 
+            trackColor={{ false: '#767577', true: Colors.primary }}
+            thumbColor={'#fff'}
+          />
+        </View>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => setFeedbackModalVisible(true)}>
           <View style={[styles.iconWrapper, { backgroundColor: '#E3F2FD' }]}>
             <Ionicons name="chatbubble-ellipses" size={20} color="#2196F3" />
@@ -257,7 +288,7 @@ export const ProfileScreen = () => {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <FlatList
         data={activeTab === 'posts' ? posts : []}
         keyExtractor={(item) => item._id}
@@ -388,7 +419,7 @@ export const ProfileScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -423,6 +454,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.white,
     justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,

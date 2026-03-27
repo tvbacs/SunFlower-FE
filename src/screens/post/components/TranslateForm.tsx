@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TextInput, StyleSheet } from 'react-native';
-import { Colors } from '../../../constants/colors';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 interface Props {
   source: string;
@@ -10,6 +10,9 @@ interface Props {
 }
 
 export const TranslateForm = ({ source, setSource, target, setTarget }: Props) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   return (
     <View style={styles.formSection}>
       <Text style={styles.sectionTitle}>Câu hỏi cần dịch (Câu gốc)</Text>
@@ -35,7 +38,7 @@ export const TranslateForm = ({ source, setSource, target, setTarget }: Props) =
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   formSection: {
     marginTop: 8,
   },

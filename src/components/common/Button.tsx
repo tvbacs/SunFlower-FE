@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTheme } from '../../contexts/ThemeContext';
 import {
   TouchableOpacity,
   Text,
@@ -8,7 +9,6 @@ import {
   TextStyle,
   TouchableOpacityProps,
 } from 'react-native';
-import { Colors } from '../../constants/colors';
 
 interface ButtonProps extends TouchableOpacityProps {
   title: string;
@@ -29,6 +29,9 @@ export const Button: React.FC<ButtonProps> = ({
   disabled,
   ...props
 }) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const getContainerStyle = () => {
     switch (variant) {
       case 'outline':
@@ -74,7 +77,7 @@ export const Button: React.FC<ButtonProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     height: 56,
     borderRadius: 28,

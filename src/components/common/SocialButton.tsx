@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { View, TouchableOpacity, StyleSheet, Text, ActivityIndicator } from 'react-native';
-import { Colors } from '../../constants/colors';
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
@@ -8,10 +7,14 @@ import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
 import { useAlert } from '../../contexts/AlertContext';
+import { useTheme } from '../../contexts/ThemeContext';
 
 WebBrowser.maybeCompleteAuthSession();
 
 export const SocialButton = () => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { setUser } = useAuthStore();
   const { showAlert } = useAlert();
   const [loading, setLoading] = React.useState(false);
@@ -69,7 +72,7 @@ export const SocialButton = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     alignItems: 'center',
     marginVertical: 0,

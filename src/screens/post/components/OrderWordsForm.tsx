@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../../constants/colors';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 interface Props {
   question: string;
@@ -21,6 +21,9 @@ export const OrderWordsForm = ({
   options, setOptions, correctIndex, setCorrectIndex, 
   handleAiSplit, isAiLoading 
 }: Props) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   return (
     <View style={styles.formSection}>
       <Text style={styles.sectionTitle}>Câu nguyên bản (để AI tự tách từ)</Text>
@@ -97,7 +100,7 @@ export const OrderWordsForm = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   formSection: {
     marginTop: 8,
   },

@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
-import { Colors } from '../../../constants/colors';
+import { useTheme } from '../../../contexts/ThemeContext';
 
 interface Props {
   question: string;
@@ -12,6 +12,9 @@ interface Props {
 }
 
 export const FillBlankForm = ({ question, setQuestion, options, setOptions, correctIndex, setCorrectIndex }: Props) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   return (
     <View style={styles.formSection}>
       <Text style={styles.sectionTitle}>Câu hỏi điền khuyết (dùng ___ cho chỗ trống)</Text>
@@ -55,7 +58,7 @@ export const FillBlankForm = ({ question, setQuestion, options, setOptions, corr
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   formSection: {
     marginTop: 8,
   },

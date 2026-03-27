@@ -5,15 +5,19 @@ import { useFocusEffect, useScrollToTop } from '@react-navigation/native';
 import axios from 'axios';
 import { useAuthStore } from '../../store/authStore';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../constants/colors';
 import { useAlert } from '../../contexts/AlertContext';
 import { PostItem } from '../../components/PostItem';
 import { registerForPushNotificationsAsync, scheduleSmartReminder } from '../../utils/notifications';
 import { SaveVocabModal } from '../../components/SaveVocabModal';
 import { ENDPOINTS } from '../../constants/endpoints';
-
+import { useTheme } from '../../contexts/ThemeContext';
+import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
+import { CommonActions } from '@react-navigation/native';
 
 export const HomeScreen = ({ navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { showAlert } = useAlert();
   const [isActionSheetVisible, setActionSheetVisible] = useState(false);
   const [selectedPostOptions, setSelectedPostOptions] = useState<any>(null);
@@ -28,6 +32,7 @@ export const HomeScreen = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
   const token = useAuthStore(state => state.token);
   const currentUser = useAuthStore(state => state.user) as any;
+  const updateUser = useAuthStore(state => state.updateUser);
   const currentUserId = currentUser?._id;
 
   const [aiFlashcards, setAiFlashcards] = useState<any[]>([]);
@@ -51,6 +56,22 @@ export const HomeScreen = ({ navigation }: any) => {
       }
     } catch (err) {
       console.log('Error fetching stats:', err);
+    }
+  };
+
+  const fetchUserStats = async () => {
+    try {
+      const res = await axios.get(`${ENDPOINTS.API_URL}/users/stats`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        updateUser({
+          total_points: res.data.data.total_points,
+          streak_days: res.data.data.streak_days,
+        });
+      }
+    } catch (err) {
+      console.log('Error fetching user stats:', err);
     }
   };
 
@@ -118,6 +139,7 @@ export const HomeScreen = ({ navigation }: any) => {
         fetchPosts();
         fetchGoldenTimeCount();
         fetchVocabStats();
+        fetchUserStats();
       }
     }, [token])
   );
@@ -204,7 +226,7 @@ export const HomeScreen = ({ navigation }: any) => {
     setRefreshing(true);
     setLocallyAnsweredIds(new Set());
     fetchAiFlashcards();
-    await Promise.all([fetchPosts(), fetchGoldenTimeCount(), fetchVocabStats()]);
+    await Promise.all([fetchPosts(), fetchGoldenTimeCount(), fetchVocabStats(), fetchUserStats()]);
     setRefreshing(false);
   };
 
@@ -232,7 +254,7 @@ export const HomeScreen = ({ navigation }: any) => {
   }, [posts, filterType, currentUserId, locallyAnsweredIds]);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.background} />
 
       {/* HEADER CHUNG */}
@@ -242,12 +264,27 @@ export const HomeScreen = ({ navigation }: any) => {
           <Text style={styles.appTagline}>🌻 Học & Kết nối</Text>
         </View>
 
-        <TouchableOpacity
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <TouchableOpacity
           style={styles.createPostBtn}
           onPress={openActionSheet}
         >
           <Ionicons name="add" size={32} color="#000" />
         </TouchableOpacity>
+      <TouchableOpacity 
+         onPress={() => navigation.navigate('Main', { screen: 'Profile' })}
+          style={styles.avatarBtn} 
+          activeOpacity={0.8}>
+            {currentUser?.avatar_url ? <Image source={{ uri: currentUser.avatar_url }} style={styles.headerAvatar} /> : <Ionicons name="person-circle" size={44} color={Colors.primary} />}
+            {currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame] && (
+               <Image 
+                  source={SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].image} 
+                  style={{ width: 64, height: 64, position: 'absolute', top: -10, left: -10, zIndex: 10 }} 
+                  resizeMode="contain"
+               />
+             )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       {isLoading ? (
@@ -557,7 +594,7 @@ export const HomeScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -584,6 +621,8 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: -2,
   },
+  avatarBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
+  headerAvatar: { width: 40, height: 40, borderRadius: 20, resizeMode: 'cover', borderWidth: 1, borderColor: '#FFDE38' },
   createPostBtn: {
     padding: 4,
   },

@@ -3,14 +3,17 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
-import { Colors } from '../../constants/colors';
 import { useAuthStore } from '../../store/authStore';
 import { useAlert } from '../../contexts/AlertContext';
 import { speak } from '../../utils/speech';
 import { playCorrectSound, playFailSound, playApplauseSound } from '../../utils/sound';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const GrammarLessonScreen = ({ route, navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { topicArea } = route.params;
   const token = useAuthStore(state => state.token);
   const { showAlert } = useAlert();
@@ -214,7 +217,7 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
   backBtn: { padding: 4, marginRight: 16 },

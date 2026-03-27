@@ -7,6 +7,7 @@ import { HomeScreen } from '../screens/home/HomeScreen';
 import { LearnStack } from '../navigation/LearnStack';
 import { LeaderboardScreen } from '../screens/leaderboard/LeaderboardScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
+import { ShopScreen } from '../screens/shop/ShopScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -54,6 +55,16 @@ export default function MainTab() {
       />
 
       <Tab.Screen
+        name="Shop"
+        component={ShopScreen}
+        options={{
+          tabBarLabel: 'Cửa hàng',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="cart-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
         name="Leaderboard"
         component={LeaderboardScreen}    
         options={{
@@ -68,12 +79,14 @@ export default function MainTab() {
         name="Profile"
         component={ProfileScreen}
         options={{
+          tabBarItemStyle: { display: 'none' },
           tabBarLabel: 'Cá nhân',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-outline" size={size} color={color} />
           ),
         }}
       />
+
     </Tab.Navigator>
   );
 }

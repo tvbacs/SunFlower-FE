@@ -1,3 +1,4 @@
+// App.tsx
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
@@ -9,6 +10,7 @@ import { CreatePostScreen } from '../screens/post/CreatePostScreen';
 import { CreateTopicScreen } from '../screens/post/CreateTopicScreen';      
 import { AlertProvider } from '../contexts/AlertContext';
 import { AdminStack } from './AdminStack';
+import { ProfileScreen } from '../screens/profile/ProfileScreen';   // Đảm bảo import đúng
 
 const Root = createStackNavigator();
 
@@ -26,10 +28,21 @@ export default function App() {
           {user ? (
             <>
               <Root.Screen name="Main" component={MainTab} />
+
               <Root.Group screenOptions={{ presentation: 'modal' }}>
                 <Root.Screen name="CreatePost" component={CreatePostScreen} />
                 <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
+                
+                <Root.Screen 
+                  name="Profile" 
+                  component={ProfileScreen} 
+                  options={{ 
+                    presentation: 'card',
+                    headerShown: false 
+                  }} 
+                />
               </Root.Group>
+
               <Root.Screen name="AdminStack" component={AdminStack} />
             </>
           ) : (

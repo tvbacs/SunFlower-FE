@@ -2,12 +2,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, ActivityIndicator, Image, RefreshControl } from 'react-native';
 import axios from 'axios';
-import { Colors } from '../../constants/colors';
 import { useAuthStore } from '../../store/authStore';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const LeaderboardScreen = () => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -53,14 +57,33 @@ export const LeaderboardScreen = () => {
             source={{ uri: user.avatar_url || 'https://i.pravatar.cc/150?u=' + user._id }} 
             style={[styles.podiumAvatar, isFirst && styles.podiumAvatarFirst]} 
           />
-          <View style={[styles.rankBadge, { backgroundColor: color }]}>
+          <View style={[styles.rankBadge, { backgroundColor: color, zIndex: 20 }]}>
             <Text style={styles.rankBadgeText}>{rank}</Text>
           </View>
+          {user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame] && (
+            <Image 
+              source={SHOP_ITEMS_MAP[user.equipped_avatar_frame].image} 
+              style={[
+                { position: 'absolute', zIndex: 10 },
+                isFirst ? { width: 104, height: 104, top: -12, left: -12 } : { width: 78, height: 78, top: -9, left: -9 }
+              ]} 
+              resizeMode="contain"
+            />
+          )}
         </View>
         
-        <Text style={[styles.podiumName, isFirst && styles.podiumNameFirst]} numberOfLines={1}>
-          {user.username}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+          {user.equipped_badge && SHOP_ITEMS_MAP[user.equipped_badge] && (
+            <Image 
+              source={SHOP_ITEMS_MAP[user.equipped_badge].image} 
+              style={{ width: 14, height: 14, marginRight: 4, marginBottom: 4 }} 
+              resizeMode="contain" 
+            />
+          )}
+          <Text style={[styles.podiumName, isFirst && styles.podiumNameFirst]} numberOfLines={1}>
+            {user.username}
+          </Text>
+        </View>
         <Text style={styles.podiumPoints}>{user.total_points} XP</Text>
         
         <View style={[styles.podiumBase, { height, backgroundColor: color }]}>
@@ -97,12 +120,30 @@ export const LeaderboardScreen = () => {
     return (
       <View style={styles.listItem}>
         <Text style={styles.listRank}>{rank}</Text>
-        <Image 
-          source={{ uri: item.avatar_url || 'https://i.pravatar.cc/150?u=' + item._id }} 
-          style={styles.listAvatar} 
-        />
+        <View style={{ position: 'relative' }}>
+          <Image 
+            source={{ uri: item.avatar_url || 'https://i.pravatar.cc/150?u=' + item._id }} 
+            style={styles.listAvatar} 
+          />
+          {item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame] && (
+            <Image 
+              source={SHOP_ITEMS_MAP[item.equipped_avatar_frame].image} 
+              style={{ width: 60, height: 60, position: 'absolute', top: -7, left: 3, zIndex: 10 }} 
+              resizeMode="contain"
+            />
+          )}
+        </View>
         <View style={styles.listInfo}>
-          <Text style={styles.listName}>{item.username}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {item.equipped_badge && SHOP_ITEMS_MAP[item.equipped_badge] && (
+              <Image 
+                source={SHOP_ITEMS_MAP[item.equipped_badge].image} 
+                style={{ width: 16, height: 16, marginRight: 4 }} 
+                resizeMode="contain" 
+              />
+            )}
+            <Text style={styles.listName}>{item.username}</Text>
+          </View>
         </View>
         <Text style={styles.listPoints}>{item.total_points} XP</Text>
       </View>
@@ -121,7 +162,7 @@ export const LeaderboardScreen = () => {
   const remainingUsers = users.length > 3 ? users.slice(3) : [];
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <FlatList
         data={remainingUsers}
         keyExtractor={(item) => item._id}
@@ -135,7 +176,7 @@ export const LeaderboardScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F8F9FA',

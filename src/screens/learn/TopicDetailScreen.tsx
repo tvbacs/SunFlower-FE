@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform } from 'react-native';
 import axios from 'axios';
-import { Colors } from '../../constants/colors';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { useAuthStore } from '../../store/authStore';
@@ -10,8 +9,12 @@ import { useFocusEffect } from '@react-navigation/native';
 import { speak } from '../../utils/speech';
 import { SaveVocabModal } from '../../components/SaveVocabModal';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const TopicDetailScreen = ({ route, navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { topicId, title, desc } = route.params;
   const [vocabs, setVocabs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,6 +121,15 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
             </Text>
           </TouchableOpacity>
         </View>
+
+        <TouchableOpacity 
+          style={styles.minigameBtn}
+          onPress={() => navigation.navigate('MatchingGame', { topicId, title, vocabs })}
+        >
+          <Ionicons name="game-controller-outline" size={24} color="#FFF" />
+          <Text style={styles.minigameBtnText}>Chơi Game Nối Từ (60s)</Text>
+        </TouchableOpacity>
+
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
       </View>
     );
@@ -218,7 +230,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -337,6 +349,27 @@ const styles = StyleSheet.create({
   },
   disabledText: {
     color: '#999',
+  },
+  minigameBtn: {
+    backgroundColor: '#FBC02D',
+    padding: 16,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -10,
+    marginBottom: 20,
+    shadowColor: '#FBC02D',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  minigameBtnText: {
+    color: '#000',
+    fontSize: 16,
+    fontWeight: '700',
+    marginLeft: 10,
   },
   listTitle: {
     fontSize: 18,

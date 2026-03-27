@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal, ScrollView, TextInput, Platform } from 'react-native';
 import axios from 'axios';
-import { Colors } from '../../constants/colors';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
 import * as Speech from 'expo-speech';
@@ -9,8 +8,13 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { getAvailableVoices } from '../../utils/speech';
 import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const VocabLearnScreen = ({ navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+  const modalStyles = React.useMemo(() => getModalStyles(Colors), [Colors]);
+
   const [topics, setTopics] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState<'menu' | 'topics'>('menu');
@@ -65,7 +69,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
         // Auto-select or switch to a male voice
         const currentVoice = enVoices.find((v: any) => v.identifier === voice.voiceIdentifier);
         const isCurrentMale = currentVoice && (
-          (currentVoice.gender && currentVoice.gender.toLowerCase() === 'male') ||
+          ((currentVoice as any).gender && (currentVoice as any).gender.toLowerCase() === 'male') ||
           currentVoice.name.toLowerCase().includes('male') ||
           currentVoice.name.toLowerCase().includes('david') ||
           currentVoice.name.toLowerCase().includes('mark') ||
@@ -75,7 +79,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
         if (!isCurrentMale && enVoices.length > 0) {
           const maleVoice = enVoices.find((v: any) => 
-            (v.gender && v.gender.toLowerCase() === 'male') || 
+            ((v as any).gender && (v as any).gender.toLowerCase() === 'male') || 
             v.name.toLowerCase().includes('male') ||
             v.name.toLowerCase().includes('david') ||
             v.name.toLowerCase().includes('mark') ||
@@ -347,7 +351,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -399,13 +403,14 @@ const styles = StyleSheet.create({
     marginBottom: 15,
   },
   menuTitle: {
-    fontSize: 18,
+    fontSize: 14,
     fontWeight: '700',
     color: Colors.text,
     marginBottom: 6,
+    textAlign: 'center',
   },
   menuDesc: {
-    fontSize: 13,
+    fontSize: 12,
     color: Colors.textSecondary,
     textAlign: 'center',
   },
@@ -567,7 +572,7 @@ const styles = StyleSheet.create({
   },
 });
 
-const modalStyles = StyleSheet.create({
+const getModalStyles = (Colors: any) => StyleSheet.create({
   modalTitle: {
     fontSize: 20,
     fontWeight: 'bold',

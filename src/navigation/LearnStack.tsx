@@ -8,6 +8,7 @@ import { QuizScreen } from '../screens/learn/QuizScreen';
 import { GrammarLessonScreen } from '../screens/grammar/GrammarLessonScreen';
 import { PronunciationScreen } from '../screens/learn/PronunciationScreen';
 import { ConversationScreen } from '../screens/learn/ConversationScreen';
+import { MatchingGameScreen } from '../screens/learn/MatchingGameScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -41,6 +42,10 @@ export const LearnStack = () => {
       <Stack.Screen 
         name="Conversation" 
         component={ConversationScreen} 
+      />
+      <Stack.Screen 
+        name="MatchingGame" 
+        component={MatchingGameScreen} 
       />
     </Stack.Navigator>
   );

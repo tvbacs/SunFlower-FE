@@ -1,16 +1,19 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState } from 'react';
-import { View, Image, Text, StyleSheet, TouchableOpacity, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Image, Text, StyleSheet, TouchableOpacity, Platform, KeyboardAvoidingView, ScrollView } from 'react-native';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { SocialButton } from '../../components/common/SocialButton';
-import { Colors } from '../../constants/colors';
 import axios from 'axios';
 import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const RegisterScreen = ({ navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { showAlert } = useAlert();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -45,8 +48,13 @@ export const RegisterScreen = ({ navigation }: any) => {
   };
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScrollView style={{ flex: 1 }}
-          contentContainerStyle={styles.scrollContent} 
+      <KeyboardAvoidingView 
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+      >
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
@@ -119,11 +127,12 @@ export const RegisterScreen = ({ navigation }: any) => {
 
           <SocialButton />
         </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.background,

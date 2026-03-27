@@ -2,11 +2,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../constants/colors';
 import { getDailyPronunciation } from '../../api/pronunciation.api';
 import { speak } from '../../utils/speech';
+import { useTheme } from '../../contexts/ThemeContext';
 
 export const PronunciationScreen = ({ navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const [words, setWords] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -81,7 +84,7 @@ export const PronunciationScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#fff',

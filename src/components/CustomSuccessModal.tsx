@@ -1,7 +1,7 @@
 import React, { useEffect ,useRef } from 'react';
 import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../constants/colors';
+import { useTheme } from '../contexts/ThemeContext';
 
 interface CustomSuccessModalProps {
   visible: boolean;
@@ -20,7 +20,10 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
   confirmText = 'Tuyệt vời',
   type = 'success',
 }) => {
-    const scaleValue = useRef(new Animated.Value(0)).current;
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
+  const scaleValue = useRef(new Animated.Value(0)).current;
   const opacityValue = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -70,7 +73,7 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

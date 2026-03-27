@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, StatusBar, ScrollView, TextInput, KeyboardAvoidingView, Platform, ActivityIndicator, Keyboard } from 'react-native';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { Colors } from '../../constants/colors';
 import { useAuthStore } from '../../store/authStore';
 import { FillBlankForm } from './components/FillBlankForm';
 import { OrderWordsForm } from './components/OrderWordsForm';
@@ -11,10 +10,14 @@ import { TranslateForm } from './components/TranslateForm';
 import { ImageGuessForm } from './components/ImageGuessForm';
 import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { useTheme } from '../../contexts/ThemeContext';
 
 type PostType = 'fill_blank' | 'order_words' | 'translate' | 'image_guess';
 
 export const CreatePostScreen = ({ navigation }: any) => {
+  const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
   const { showAlert } = useAlert();
   const [activeTab, setActiveTab] = useState<PostType>('fill_blank');
   const [content, setContent] = useState('');
@@ -372,7 +375,7 @@ export const CreatePostScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.white,
