@@ -27,7 +27,7 @@ export default function MainTab() {
         tabBarActiveTintColor: '#FFDE38',
         tabBarInactiveTintColor: '#7A7A7A',
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: 10,
           fontWeight: '600',
         },
       }}
@@ -79,7 +79,6 @@ export default function MainTab() {
         name="Profile"
         component={ProfileScreen}
         options={{
-          tabBarItemStyle: { display: 'none' },
           tabBarLabel: 'Cá nhân',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-outline" size={size} color={color} />

@@ -3,15 +3,16 @@ import { useSettingsStore } from '../store/settingsStore';
 
 export const speak = async (text: string) => {
   const settings = useSettingsStore.getState().voice;
+  const learningLanguage = useSettingsStore.getState().learningLanguage || 'en';
   let currentIdentifier = settings.voiceIdentifier;
   
   // Auto-detect and force male voice if not set
   try {
      // @ts-ignore - Some expo-speech versions don't declare this type but it exists at runtime
      const availableVoices = await Speech.getAvailableVoicesAsync();
-     const enVoices: any[] = availableVoices.filter((v: any) => v.language.startsWith('en'));
+     const langVoices: any[] = availableVoices.filter((v: any) => v.language.startsWith(learningLanguage));
      
-     const currentVoice: any = enVoices.find((v: any) => v.identifier === currentIdentifier);
+     const currentVoice: any = langVoices.find((v: any) => v.identifier === currentIdentifier);
      const isCurrentMale = currentVoice && (
         (currentVoice.gender && currentVoice.gender.toLowerCase() === 'male') ||
         currentVoice.name.toLowerCase().includes('male') ||
@@ -23,8 +24,8 @@ export const speak = async (text: string) => {
         currentVoice.name.toLowerCase().includes('wavenet-d')
      );
 
-     if (!isCurrentMale && enVoices.length > 0) {
-        const maleVoice = enVoices.find((v: any) => 
+     if (!isCurrentMale && langVoices.length > 0) {
+        const maleVoice = langVoices.find((v: any) => 
           (v.gender && v.gender.toLowerCase() === 'male') || 
           v.name.toLowerCase().includes('male') ||
           v.name.toLowerCase().includes('david') ||
@@ -42,6 +43,13 @@ export const speak = async (text: string) => {
            useSettingsStore.getState().updateVoice({
               voiceIdentifier: maleVoice.identifier,
               language: maleVoice.language
+           });
+        } else {
+           // fallback
+           currentIdentifier = langVoices[0].identifier;
+           useSettingsStore.getState().updateVoice({
+              voiceIdentifier: langVoices[0].identifier,
+              language: langVoices[0].language
            });
         }
      }

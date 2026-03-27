@@ -5,6 +5,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { getDailyPronunciation } from '../../api/pronunciation.api';
 import { speak } from '../../utils/speech';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useSettingsStore } from '../../store/settingsStore';
 
 export const PronunciationScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
@@ -12,15 +13,16 @@ export const PronunciationScreen = ({ navigation }: any) => {
 
   const [words, setWords] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { learningLanguage } = useSettingsStore();
 
   useEffect(() => {
     fetchDailyWords();
-  }, []);
+  }, [learningLanguage]);
 
   const fetchDailyWords = async () => {
     setLoading(true);
     try {
-      const res = await getDailyPronunciation();
+      const res = await getDailyPronunciation(learningLanguage);
       if (res.success) {
         setWords(res.data);
       }

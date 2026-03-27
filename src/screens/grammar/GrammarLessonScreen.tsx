@@ -9,6 +9,7 @@ import { speak } from '../../utils/speech';
 import { playCorrectSound, playFailSound, playApplauseSound } from '../../utils/sound';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useSettingsStore } from '../../store/settingsStore';
 
 export const GrammarLessonScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
@@ -28,14 +29,15 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { learningLanguage } = useSettingsStore();
 
   useEffect(() => {
     fetchLesson();
-  }, []);
+  }, [learningLanguage]);
 
   const fetchLesson = async () => {
     try {
-      const res = await axios.get(`${ENDPOINTS.API_URL}/grammar/lesson-ai?topic=${encodeURIComponent(topicArea)}`, {
+      const res = await axios.get(`${ENDPOINTS.API_URL}/grammar/lesson-ai?topic=${encodeURIComponent(topicArea)}&lang=${learningLanguage}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.data.success) {

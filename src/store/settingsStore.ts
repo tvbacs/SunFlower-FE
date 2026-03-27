@@ -12,6 +12,8 @@ interface VoiceSettings {
 interface SettingsState {
   voice: VoiceSettings;
   updateVoice: (settings: Partial<VoiceSettings>) => void;
+  learningLanguage: string;
+  setLearningLanguage: (lang: string) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -22,9 +24,11 @@ export const useSettingsStore = create<SettingsState>()(
         pitch: 1.0,
         rate: 0.75, // Slower for better learning
       },
+      learningLanguage: 'en',
       updateVoice: (settings) => set((state) => ({
         voice: { ...state.voice, ...settings }
       })),
+      setLearningLanguage: (lang) => set({ learningLanguage: lang }),
     }),
     {
       name: 'sunflower-settings',

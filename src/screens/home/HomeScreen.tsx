@@ -4,6 +4,7 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, S
 import { useFocusEffect, useScrollToTop } from '@react-navigation/native';
 import axios from 'axios';
 import { useAuthStore } from '../../store/authStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAlert } from '../../contexts/AlertContext';
 import { PostItem } from '../../components/PostItem';
@@ -22,6 +23,8 @@ export const HomeScreen = ({ navigation }: any) => {
   const [isActionSheetVisible, setActionSheetVisible] = useState(false);
   const [selectedPostOptions, setSelectedPostOptions] = useState<any>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isLanguageModalVisible, setLanguageModalVisible] = useState(false);
+  const { learningLanguage, setLearningLanguage } = useSettingsStore();
   const [isImportModalVisible, setImportModalVisible] = useState(false);
   const [importTopicCode, setImportTopicCode] = useState('');
   const [isImporting, setIsImporting] = useState(false);
@@ -108,6 +111,7 @@ export const HomeScreen = ({ navigation }: any) => {
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/ai-flashcards`, {
         headers: { Authorization: `Bearer ${token}` },
+        params: { lang: learningLanguage },
         timeout: 10000
       });
       if (res.data.success && res.data.data && res.data.data.flashcards) {
@@ -266,23 +270,25 @@ export const HomeScreen = ({ navigation }: any) => {
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <TouchableOpacity
+            style={[styles.createPostBtn, { backgroundColor: '#F0F0F0', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 }]}
+            onPress={() => setLanguageModalVisible(true)}
+          >
+            <Text style={{ fontSize: 22 }}>
+              {learningLanguage === 'zh' ? '🇨🇳' : learningLanguage === 'ja' ? '🇯🇵' : learningLanguage === 'ko' ? '🇰🇷' : '🇬🇧'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
           style={styles.createPostBtn}
           onPress={openActionSheet}
         >
           <Ionicons name="add" size={32} color="#000" />
         </TouchableOpacity>
-      <TouchableOpacity 
-         onPress={() => navigation.navigate('Main', { screen: 'Profile' })}
-          style={styles.avatarBtn} 
-          activeOpacity={0.8}>
-            {currentUser?.avatar_url ? <Image source={{ uri: currentUser.avatar_url }} style={styles.headerAvatar} /> : <Ionicons name="person-circle" size={44} color={Colors.primary} />}
-            {currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame] && (
-               <Image 
-                  source={SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].image} 
-                  style={{ width: 64, height: 64, position: 'absolute', top: -10, left: -10, zIndex: 10 }} 
-                  resizeMode="contain"
-               />
-             )}
+          <TouchableOpacity 
+           onPress={() => navigation.navigate('Search')}
+            style={styles.createPostBtn} 
+            activeOpacity={0.8}
+          >
+            <Ionicons name="search-outline" size={30} color={Colors.text} />
           </TouchableOpacity>
         </View>
       </View>
@@ -412,20 +418,20 @@ export const HomeScreen = ({ navigation }: any) => {
                       {aiFlashcards.map((fc, idx) => (
                         <View key={idx} style={styles.aiFlashcardItem}>
                            <View>
-                             <Text style={styles.fcWordEn}>{fc.word_en}</Text>
+                             <Text style={styles.fcWordEn}>{fc.target_word}</Text>
                              <Text style={styles.fcPronunciation}>{fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text></Text>
-                             <Text style={styles.fcWordVi} numberOfLines={2}>{fc.word_vi}</Text>
+                             <Text style={styles.fcWordVi} numberOfLines={2}>{fc.native_meaning}</Text>
                            </View>
                            <TouchableOpacity 
                              style={styles.fcAddBtn}
                              onPress={() => {
                                setSelectedAiWord({
-                                 wordEn: fc.word_en,
-                                 wordVi: fc.word_vi,
+                                 targetWord: fc.target_word,
+                                 nativeMeaning: fc.native_meaning,
                                  type: fc.type,
                                  pronunciation: fc.pronunciation,
-                                 exampleEn: fc.example_en,
-                                 exampleVi: fc.example_vi
+                                 exampleTarget: fc.example_target,
+                                 exampleNative: fc.example_native
                                });
                                setSaveVocabModalVisible(true);
                              }}
@@ -507,6 +513,52 @@ export const HomeScreen = ({ navigation }: any) => {
                 <Text style={styles.actionItemSubtext}>Dán mã Topic từ cộng đồng/bạn bè</Text>
               </View>
             </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* MODAL CHỌN NGÔN NGỮ */}
+      <Modal
+        visible={isLanguageModalVisible}
+        transparent
+        animationType="fade"
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setLanguageModalVisible(false)}
+        >
+          <View style={styles.actionSheet}>
+            <View style={styles.actionSheetHandle} />
+            <Text style={styles.actionSheetTitle}>Chọn ngôn ngữ bạn muốn học</Text>
+            <Text style={{ color: '#666', textAlign: 'center', marginBottom: 15 }}>Hệ thống sẽ thay đổi dữ liệu phù hợp với ngôn ngữ bạn chọn.</Text>
+
+            {[
+              { id: 'en', name: 'Tiếng Anh (TOEIC / Giao tiếp)', icon: '🇬🇧' },
+              { id: 'zh', name: 'Tiếng Trung (HSK)', icon: '🇨🇳' },
+              { id: 'ja', name: 'Tiếng Nhật (JLPT)', icon: '🇯🇵' },
+              { id: 'ko', name: 'Tiếng Hàn (TOPIK)', icon: '🇰🇷' },
+            ].map(lang => (
+              <TouchableOpacity 
+                key={lang.id} 
+                style={[styles.actionItem, learningLanguage === lang.id && { backgroundColor: '#E3F2FD', borderRadius: 12 }]} 
+                onPress={() => {
+                  setLearningLanguage(lang.id);
+                  setLanguageModalVisible(false);
+                  showAlert('Thông báo', `Bạn đã đổi ngôn ngữ sang: ${lang.name}. Các chức năng sẽ tự điều chỉnh trong bản cập nhật tới!`, 'success');
+                }}
+              >
+                <View style={[styles.actionIconContainer, { backgroundColor: '#FFF' }]}>
+                  <Text style={{ fontSize: 24 }}>{lang.icon}</Text>
+                </View>
+                <View style={styles.actionTextContainer}>
+                  <Text style={[styles.actionItemText, learningLanguage === lang.id && { color: '#1E88E5' }]}>{lang.name}</Text>
+                </View>
+                {learningLanguage === lang.id && (
+                  <Ionicons name="checkmark-circle" size={24} color="#1E88E5" style={{ marginLeft: 'auto' }} />
+                )}
+              </TouchableOpacity>
+            ))}
           </View>
         </TouchableOpacity>
       </Modal>
@@ -611,7 +663,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'column',
   },
   appName: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: '800',
     color: Colors.primary,
     letterSpacing: 0.5,

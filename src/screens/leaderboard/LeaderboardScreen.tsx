@@ -84,7 +84,7 @@ export const LeaderboardScreen = () => {
             {user.username}
           </Text>
         </View>
-        <Text style={styles.podiumPoints}>{user.total_points} XP</Text>
+        <Text style={styles.podiumPoints}>{user.total_points} Điểm</Text>
         
         <View style={[styles.podiumBase, { height, backgroundColor: color }]}>
           <Ionicons name="trophy" size={isFirst ? 32 : 24} color="#FFF" style={{ opacity: 0.5, marginTop: 10 }} />
@@ -145,7 +145,7 @@ export const LeaderboardScreen = () => {
             <Text style={styles.listName}>{item.username}</Text>
           </View>
         </View>
-        <Text style={styles.listPoints}>{item.total_points} XP</Text>
+        <Text style={styles.listPoints}>{item.total_points} Điểm</Text>
       </View>
     );
   };

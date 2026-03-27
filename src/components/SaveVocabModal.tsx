@@ -8,6 +8,7 @@ import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { useAlert } from '../contexts/AlertContext';
 import { ENDPOINTS } from '../constants/endpoints';
+import { useSettingsStore } from '../store/settingsStore';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -21,28 +22,30 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
   const [topics, setTopics] = useState<any[]>([]);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   
-  const [wordEn, setWordEn] = useState('');
-  const [wordVi, setWordVi] = useState('');
+  const [targetWord, setWordEn] = useState('');
+  const [nativeMeaning, setWordVi] = useState('');
   const [type, setType] = useState('noun');
   const [pronunciation, setPronunciation] = useState('');
-  const [exampleEn, setExampleEn] = useState('');
-  const [exampleVi, setExampleVi] = useState('');
+  const [exampleTarget, setExampleEn] = useState('');
+  const [exampleNative, setExampleVi] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
   
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  const { learningLanguage } = useSettingsStore();
 
   useEffect(() => {
     if (visible && token) {
       if (!isEditMode) fetchTopics();
       
       if (initialData) {
-        setWordEn(initialData.wordEn || '');
-        setWordVi(initialData.wordVi || '');
+        setWordEn(initialData.targetWord || '');
+        setWordVi(initialData.nativeMeaning || '');
         setType(initialData.type || 'noun');
         setPronunciation(initialData.pronunciation || '');
-        setExampleEn(initialData.exampleEn || '');
-        setExampleVi(initialData.exampleVi || '');
+        setExampleEn(initialData.exampleTarget || '');
+        setExampleVi(initialData.exampleNative || '');
         setImageUri(initialData.imageUrl || null);
       } else {
         setWordEn(''); setWordVi(''); setType('noun'); 
@@ -55,7 +58,8 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
   const fetchTopics = async () => {
     try {
       const { data } = await axios.get(`${ENDPOINTS.API_URL}/topics`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        params: { lang: learningLanguage }
       });
       if (data.success) {
         setTopics(data.data);
@@ -86,21 +90,21 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
   };
 
   const handleAIGenerate = async () => {
-    if (!wordEn.trim()) return showAlert('Chú ý', 'Vui lòng nhập từ tiếng Anh trước khi dùng AI.', 'error');
+    if (!targetWord.trim()) return showAlert('Chú ý', 'Vui lòng nhập từ tiếng Anh trước khi dùng AI.', 'error');
     setIsGeneratingAI(true);
     try {
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/ai-generate`, {
-        word_en: wordEn
+        target_word: targetWord
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.data.success) {
         const aiData = res.data.data;
-        if (aiData.word_vi) setWordVi(aiData.word_vi);
+        if (aiData.native_meaning) setWordVi(aiData.native_meaning);
         if (aiData.type) setType(aiData.type);
         if (aiData.pronunciation) setPronunciation(aiData.pronunciation);
-        if (aiData.example_en) setExampleEn(aiData.example_en);
-        if (aiData.example_vi) setExampleVi(aiData.example_vi);
+        if (aiData.example_target) setExampleEn(aiData.example_target);
+        if (aiData.example_native) setExampleVi(aiData.example_native);
       }
     } catch (err: any) {
       showAlert('Lỗi', 'Không thể tạo dữ liệu AI', 'error');
@@ -111,7 +115,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
 
   const handleSave = async () => {
     if (!isEditMode && !selectedTopicId) return showAlert('Lỗi', 'Vui lòng chọn 1 Topic để lưu', 'error');
-    if (!wordEn.trim() || !wordVi.trim()) return showAlert('Lỗi', 'Vui lòng nhập từ gốc và nghĩa', 'error');
+    if (!targetWord.trim() || !nativeMeaning.trim()) return showAlert('Lỗi', 'Vui lòng nhập từ gốc và nghĩa', 'error');
     
     setIsSaving(true);
     try {
@@ -119,12 +123,12 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       if (!isEditMode && selectedTopicId) {
         formData.append('topic_id', selectedTopicId);
       }
-      formData.append('word_en', wordEn);
-      formData.append('word_vi', wordVi);
+      formData.append('target_word', targetWord);
+      formData.append('native_meaning', nativeMeaning);
       formData.append('type', type);
       formData.append('pronunciation', pronunciation);
-      formData.append('example_en', exampleEn);
-      formData.append('example_vi', exampleVi);
+      formData.append('example_target', exampleTarget);
+      formData.append('example_native', exampleNative);
 
       if (imageUri && !imageUri.startsWith('http')) {
         const filename = imageUri.split('/').pop() || 'image.jpg';
@@ -223,7 +227,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
                 style={[styles.input, { flex: 1, marginBottom: 0 }]}
                 placeholder="VD: Environment"
                 placeholderTextColor="#B0BEC5"
-                value={wordEn}
+                value={targetWord}
                 onChangeText={setWordEn}
               />
               <TouchableOpacity style={styles.aiBtn} onPress={handleAIGenerate} disabled={isGeneratingAI}>
@@ -243,7 +247,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
                   style={styles.input}
                   placeholder="VD: Môi trường"
                   placeholderTextColor="#B0BEC5"
-                  value={wordVi}
+                  value={nativeMeaning}
                   onChangeText={setWordVi}
                 />
               </View>
@@ -274,7 +278,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
               placeholder="Tiếng Anh..."
               placeholderTextColor="#B0BEC5"
               multiline
-              value={exampleEn}
+              value={exampleTarget}
               onChangeText={setExampleEn}
             />
             <TextInput
@@ -282,7 +286,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
               placeholder="Tiếng Việt..."
               placeholderTextColor="#B0BEC5"
               multiline
-              value={exampleVi}
+              value={exampleNative}
               onChangeText={setExampleVi}
             />
 

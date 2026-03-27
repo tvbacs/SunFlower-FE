@@ -77,9 +77,9 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   };
 
   const renderHeader = () => {
-    const newCount      = vocabs.filter(v => (v.study_count || 0) === 0).length;
-    const reviewCount   = vocabs.filter(v => (v.study_count || 0) > 0 && (v.study_count || 0) < 10).length;
-    const masteredCount = vocabs.filter(v => (v.study_count || 0) >= 10).length;
+    const newCount      = vocabs.filter(v => (v.status || 'new') === 'new').length;
+    const reviewCount   = vocabs.filter(v => v.status === 'learning').length;
+    const masteredCount = vocabs.filter(v => v.status === 'mastered').length;
 
     return (
       <View style={styles.headerInfo}>
@@ -171,32 +171,32 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         onRefresh={onRefresh}
         ListHeaderComponent={renderHeader}
         renderItem={({ item }) => {
-          const count      = item.study_count || 0;
-          const isMastered = count >= 10;
+          const count      = item.memory_level || 0;
+          const isMastered = item.status === 'mastered';
           return (
             <View style={[styles.vocabCard, isMastered && styles.masteredCard]}>
               {item.image_url ? (
                 <Image source={{ uri: item.image_url }} style={styles.vocabImg} />
               ) : (
                 <View style={styles.vocabImgPlaceholder}>
-                  <Text style={styles.vocabImgPlaceholderText}>{item.word_en.charAt(0).toUpperCase()}</Text>
+                  <Text style={styles.vocabImgPlaceholderText}>{item.target_word.charAt(0).toUpperCase()}</Text>
                 </View>
               )}
               <View style={styles.vocabContent}>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={styles.wordEn}>{item.word_en}</Text>
-                  <TouchableOpacity onPress={() => speak(item.word_en)} style={{ marginLeft: 8 }}>
+                  <Text style={styles.targetWord}>{item.target_word}</Text>
+                  <TouchableOpacity onPress={() => speak(item.target_word)} style={{ marginLeft: 8 }}>
                     <Ionicons name="volume-medium" size={20} color={Colors.primary} />
                   </TouchableOpacity>
                   <TouchableOpacity 
                     onPress={() => {
                       setSelectedVocabToEdit({
-                        wordEn: item.word_en,
-                        wordVi: item.word_vi,
+                        targetWord: item.target_word,
+                        nativeMeaning: item.native_meaning,
                         type: item.type,
                         pronunciation: item.pronunciation,
-                        exampleEn: item.example_en,
-                        exampleVi: item.example_vi,
+                        exampleTarget: item.example_target,
+                        exampleNative: item.example_native,
                         imageUrl: item.image_url
                       });
                       setEditModalVisible(true);
@@ -206,11 +206,11 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                     <Ionicons name="pencil" size={18} color="#999" />
                   </TouchableOpacity>
                 </View>
-                <Text style={styles.wordVi}>{item.word_vi}</Text>
+                <Text style={styles.nativeMeaning}>{item.native_meaning}</Text>
               </View>
               <View style={[styles.badge, isMastered ? styles.badgeMastered : styles.badgeLearning]}>
                 <Text style={[styles.badgeText, isMastered && styles.badgeTextMastered]}>
-                  {isMastered ? 'Hoàn thành' : `Đã học: ${count}/10`}
+                  {isMastered ? 'Hoàn thành' : (count === 0 ? 'Mới' : `Trí nhớ: lv${count}`)}
                 </Text>
               </View>
             </View>
@@ -223,7 +223,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
          onClose={() => setEditModalVisible(false)}
          initialData={selectedVocabToEdit}
          isEditMode={true}
-         vocabId={vocabs.find(v => v.word_en === selectedVocabToEdit?.wordEn)?._id}
+         vocabId={vocabs.find(v => v.target_word === selectedVocabToEdit?.targetWord)?._id}
          onSuccess={fetchVocabs}
       />
     </View>
@@ -419,12 +419,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flex: 1,
     marginLeft: 14,
   },
-  wordEn: {
+  targetWord: {
     fontSize: 16,
     fontWeight: '700',
     color: Colors.text,
   },
-  wordVi: {
+  nativeMeaning: {
     fontSize: 14,
     color: Colors.textSecondary,
     marginTop: 4,

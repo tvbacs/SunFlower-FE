@@ -14,8 +14,8 @@ const { width } = Dimensions.get('window');
 const getRoundItems = (vocabs: any[]) => {
   const selected = vocabs.sort(() => Math.random() - 0.5).slice(0, 5);
   
-  const leftCards = selected.map(v => ({ id: v._id, text: v.word_en, type: 'en' }));
-  const rightCards = selected.map(v => ({ id: v._id, text: v.word_vi, type: 'vi' }));
+  const leftCards = selected.map(v => ({ id: v._id, text: v.target_word, type: 'en' }));
+  const rightCards = selected.map(v => ({ id: v._id, text: v.native_meaning, type: 'vi' }));
   
   return {
     left: leftCards.sort(() => Math.random() - 0.5),

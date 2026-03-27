@@ -5,6 +5,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { getDailyConversation } from '../../api/conversation.api';
 import { speak } from '../../utils/speech';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useSettingsStore } from '../../store/settingsStore';
 
 export const ConversationScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
@@ -15,17 +16,18 @@ export const ConversationScreen = ({ navigation }: any) => {
   const [customTopic, setCustomTopic] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
+  const { learningLanguage } = useSettingsStore();
 
   const suggestedTopics = ['Tình yêu', 'Công việc', 'Du lịch', 'Thời tiết', 'Sức khỏe'];
 
   useEffect(() => {
     fetchConversation();
-  }, []);
+  }, [learningLanguage]);
 
   const fetchConversation = async (topic?: string) => {
     setIsGenerating(true);
     try {
-      const res = await getDailyConversation(topic || customTopic || 'Hàng ngày');
+      const res = await getDailyConversation(topic || customTopic || 'Hàng ngày', learningLanguage);
       if (res.success) {
         setConversation(res.data);
       }

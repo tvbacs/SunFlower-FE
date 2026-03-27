@@ -109,7 +109,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setIsAnswering(true);
 
     const q = questions[currentIndex];
-    const isCorrect = typedAnswer.trim().toLowerCase() === q.answer.toLowerCase();
+    const possibleAnswers = q.answer.split('=').map((a: string) => a.trim().toLowerCase());
+    const isCorrect = possibleAnswers.includes(typedAnswer.trim().toLowerCase());
 
     if (isCorrect) {
       setScore(s => s + 1);
@@ -141,8 +142,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
           if (!uniqueVocabsMap.has(q.vocab_id)) {
             uniqueVocabsMap.set(q.vocab_id, {
               _id: q.vocab_id,
-              word_en: q.word_en,
-              word_vi: q.word_vi
+              target_word: q.target_word,
+              native_meaning: q.native_meaning
             });
           }
         });
@@ -251,8 +252,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     if (!uniqueVocabsMap.has(q.vocab_id)) {
                       uniqueVocabsMap.set(q.vocab_id, {
                         _id: q.vocab_id,
-                        word_en: q.word_en,
-                        word_vi: q.word_vi
+                        target_word: q.target_word,
+                        native_meaning: q.native_meaning
                       });
                     }
                   });
@@ -306,11 +307,15 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
           {/* If the question itself is important (e.g. fill_blank sentence) */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', width: '100%', marginTop: 10 }}>
-            <Text style={[styles.questionText, { flexShrink: 1 }]}>{currentQ.question}</Text>
+            <Text style={[styles.questionText, { flexShrink: 1 }]}>
+              {currentQ.question_type === 'fill_blank' && currentQ.answer
+                ? currentQ.question.replace(/_{3,}/g, Array((currentQ.ai_target || currentQ.answer.split('=')[0]).trim().length).fill('_').join(' '))
+                : currentQ.question}
+            </Text>
             {/* Nếu câu hỏi có chứa tiếng Anh, cho phép nhấn nút đọc */}
             {(currentQ.question_type === 'word_to_meaning' || currentQ.question_type === 'fill_blank') && (
               <TouchableOpacity 
-                onPress={() => playPronunciation(currentQ.question_type === 'word_to_meaning' ? currentQ.word_en : currentQ.sentence)} 
+                onPress={() => playPronunciation(currentQ.question_type === 'word_to_meaning' ? currentQ.target_word : currentQ.sentence)} 
                 style={{ marginLeft: 10, padding: 8, backgroundColor: '#F0F0F0', borderRadius: 20 }}
               >
                 <Ionicons name="volume-medium" size={24} color="#3b82f6" />
@@ -319,23 +324,29 @@ export const QuizScreen = ({ route, navigation }: any) => {
           </View>
 
           {/* Only show Vietnamese meaning if we are in a mode that tests English from meaning */}
-          {(currentQ.question_type === 'image_to_word_en' && currentQ.word_vi) && (
+          {(currentQ.question_type === 'image_to_target_word' && currentQ.native_meaning) && (
             <View style={styles.hintBlock}>
               <View style={{flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-start', marginBottom: 6}}>
-                <Text style={styles.wordVi}>🇻🇳 {currentQ.word_vi} </Text>
+                <Text style={styles.nativeMeaning}>🇻🇳 {currentQ.native_meaning} </Text>
                 <Text style={styles.wordType}>{currentQ.type ? `(${currentQ.type})` : ''}</Text>
                 <Text style={[styles.popupPronun, { marginLeft: 8 }]}>{currentQ.pronunciation || ''}</Text>
                 <TouchableOpacity 
-                  onPress={() => playPronunciation(currentQ.word_en)} 
+                  onPress={() => playPronunciation(currentQ.target_word)} 
                   style={{ marginLeft: 8, padding: 4, backgroundColor: '#E3F2FD', borderRadius: 20 }}
                 >
                   <Ionicons name="volume-medium" size={18} color="#1E88E5" />
                 </TouchableOpacity>
               </View>
               
-              {currentQ.example_en ? (
+              {currentQ.example_target ? (
                  <Text style={[styles.popupExample, {marginTop: 4, textAlign: 'left', color: '#555', fontSize: 14}]}>
-                   💡 {currentQ.example_en.replace(new RegExp(currentQ.word_en, 'gi'), '___')}
+                   💡 {
+                     currentQ.target_word.split('=').reduce((acc: string, word: string) => {
+                       const w = word.trim();
+                       if (!w) return acc;
+                       return acc.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), Array(w.length).fill('_').join(' '));
+                     }, currentQ.example_target)
+                   }
                  </Text>
               ) : null}
             </View>
@@ -356,7 +367,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 autoCorrect={false}
                 onSubmitEditing={handleTypingSubmit}
               />
-              <TouchableOpacity style={styles.hintBtn} onPress={() => setTypedAnswer(currentQ.answer)}>
+              <TouchableOpacity style={styles.hintBtn} onPress={() => setTypedAnswer(currentQ.ai_target || currentQ.answer.split('=')[0].trim())}>
                 <Text style={styles.hintText}>Gợi ý</Text>
               </TouchableOpacity>
             </View>
@@ -413,9 +424,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
             
             <ScrollView style={styles.popupBody}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                <Text style={styles.popupWordEn}>{currentQ.word_en}</Text>
+                <Text style={styles.popupWordEn}>{currentQ.target_word}</Text>
                 <TouchableOpacity 
-                  onPress={() => playPronunciation(currentQ.word_en)} 
+                  onPress={() => playPronunciation(currentQ.target_word.split('=')[0].trim())} 
                   style={{ marginLeft: 12, backgroundColor: '#E3F2FD', padding: 6, borderRadius: 20 }}
                 >
                   <Ionicons name="volume-high" size={24} color="#1E88E5" />
@@ -431,10 +442,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 <Image source={{ uri: currentQ.image_url }} style={styles.popupImg} resizeMode="cover" />
               ) : null}
 
-              <Text style={styles.popupWordVi}>🇻🇳 {currentQ.word_vi}</Text>
+              <Text style={styles.popupWordVi}>🇻🇳 {currentQ.native_meaning}</Text>
               
-              {currentQ.example_en ? (
-                <Text style={styles.popupExample}>{currentQ.example_en}</Text>
+              {currentQ.example_target ? (
+                <Text style={styles.popupExample}>{currentQ.example_target}</Text>
               ) : null}
               {currentQ.sentence_vi ? (
                 <Text style={[styles.popupExample, { marginTop: 10, color: '#666' }]}>
@@ -513,7 +524,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: 'bold',
     color: '#666',
   },
-  wordVi: {
+  nativeMeaning: {
     fontSize: 16,
     fontWeight: '600',
     color: Colors.text,

@@ -8,6 +8,7 @@ import MainTab from './src/navigation/MainTab';
 import { CreatePostScreen } from './src/screens/post/CreatePostScreen';
 import { CreateTopicScreen } from './src/screens/post/CreateTopicScreen';
 import { PublicProfileScreen } from './src/screens/profile/PublicProfileScreen';
+import { SearchScreen } from './src/screens/search/SearchScreen';
 import { AlertProvider } from './src/contexts/AlertContext';
 import { AdminStack } from './src/navigation/AdminStack';
 import { ThemeProvider } from './src/contexts/ThemeContext';
@@ -33,6 +34,7 @@ export default function App() {
                 <Root.Group screenOptions={{ presentation: 'modal' }}>
                   <Root.Screen name="CreatePost" component={CreatePostScreen} />
                   <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
+                  <Root.Screen name="Search" component={SearchScreen} />
                 </Root.Group>
                 <Root.Screen name="PublicProfile" component={PublicProfileScreen} />
                 <Root.Screen name="AdminStack" component={AdminStack} />

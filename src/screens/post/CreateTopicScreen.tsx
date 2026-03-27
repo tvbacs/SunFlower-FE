@@ -8,6 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useSettingsStore } from '../../store/settingsStore';
 
 const { width } = Dimensions.get('window');
 
@@ -28,11 +29,9 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
 
   // Step 2: Add Vocab (Array of forms)
   const initialForm = {
-    wordEn: '', wordVi: '', type: 'noun', pronunciation: '', exampleEn: '', exampleVi: '', imageUri: null as string | null, isGeneratingAI: false, relatedForms: ''
+    targetWord: '', nativeMeaning: '', type: 'noun', pronunciation: '', exampleTarget: '', exampleNative: '', imageUri: null as string | null, isGeneratingAI: false, relatedForms: ''
   };
-  const [forms, setForms] = useState([
-    {...initialForm}, {...initialForm}, {...initialForm}, {...initialForm}, {...initialForm}
-  ]);
+  const [forms, setForms] = useState([{...initialForm}]);
   const [isSavingAll, setIsSavingAll] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -46,6 +45,8 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
     const index = Math.round(x / (width - 40));
     setActiveIndex(index);
   };
+  
+  const { learningLanguage } = useSettingsStore();
 
   const handleCreateTopic = async () => {
     if (!topicName.trim()) return showAlert('Lỗi', 'Vui lòng nhập tên Topic', 'error');
@@ -60,23 +61,24 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
 
   const handleAIGenerate = async (idx: number) => {
     const form = forms[idx];
-    if (!form.wordEn.trim()) return showAlert('Chú ý', `Vui lòng nhập "Từ gốc (Tiếng Anh)" cho Từ #${idx + 1}`, 'error');
+    if (!form.targetWord.trim()) return showAlert('Chú ý', `Vui lòng nhập "Từ vựng (Từ mới)" cho Từ #${idx + 1}`, 'error');
     
     updateForm(idx, 'isGeneratingAI', true);
     try {
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/ai-generate`, {
-        word_en: form.wordEn
+        target_word: form.targetWord,
+        lang: learningLanguage
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (res.data.success) {
         const aiData = res.data.data;
         const newForms = [...forms];
-        if (aiData.word_vi) newForms[idx].wordVi = aiData.word_vi;
+        if (aiData.native_meaning) newForms[idx].nativeMeaning = aiData.native_meaning;
         if (aiData.type) newForms[idx].type = aiData.type;
         if (aiData.pronunciation) newForms[idx].pronunciation = aiData.pronunciation;
-        if (aiData.example_en) newForms[idx].exampleEn = aiData.example_en;
-        if (aiData.example_vi) newForms[idx].exampleVi = aiData.example_vi;
+        if (aiData.example_target) newForms[idx].exampleTarget = aiData.example_target;
+        if (aiData.example_native) newForms[idx].exampleNative = aiData.example_native;
         if (aiData.related_forms) newForms[idx].relatedForms = aiData.related_forms;
         setForms(newForms);
       }
@@ -92,10 +94,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
     if (rawWords.length === 0) return showAlert('Lỗi', 'Không tìm thấy từ vựng nào hợp lệ', 'error');
     if (rawWords.length > 30) return showAlert('Lỗi', 'Vui lòng nhập tối đa 30 từ mỗi lần để đảm bảo API không bị quá tải', 'error');
 
-    const newForms = rawWords.map(w => ({ ...initialForm, wordEn: w }));
-    const remainder = rawWords.length % 5;
-    const padding = remainder === 0 ? 0 : 5 - remainder;
-    for(let i = 0; i < padding; i++) newForms.push({ ...initialForm });
+    const newForms = rawWords.map(w => ({ ...initialForm, targetWord: w }));
     
     setQuickImportVisible(false);
     setForms(newForms);
@@ -108,16 +107,19 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
       setBulkProgress(Math.round((i / rawWords.length) * 100));
       try {
         const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/ai-generate`, {
-          word_en: rawWords[i]
-        }, { headers: { Authorization: `Bearer ${token}` } });
+          target_word: rawWords[i],
+          lang: learningLanguage
+        }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
         
         if (res.data.success) {
           const aiData = res.data.data;
-          if (aiData.word_vi) currentForms[i].wordVi = aiData.word_vi;
+          if (aiData.native_meaning) currentForms[i].nativeMeaning = aiData.native_meaning;
           if (aiData.type) currentForms[i].type = aiData.type;
           if (aiData.pronunciation) currentForms[i].pronunciation = aiData.pronunciation;
-          if (aiData.example_en) currentForms[i].exampleEn = aiData.example_en;
-          if (aiData.example_vi) currentForms[i].exampleVi = aiData.example_vi;
+          if (aiData.example_target) currentForms[i].exampleTarget = aiData.example_target;
+          if (aiData.example_native) currentForms[i].exampleNative = aiData.example_native;
           if (aiData.related_forms) currentForms[i].relatedForms = aiData.related_forms;
           setForms([...currentForms]);
         }
@@ -149,13 +151,15 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
 
   const handleSaveAllVocabs = async () => {
     // Validate
-    if (forms.length % 5 !== 0 || forms.length === 0) {
-      return showAlert('Lỗi', 'Số lượng từ vựng phải là bội số của 5 (5, 10, 15...).', 'error');
+    const filledForms = forms.filter(f => f.targetWord.trim() || f.nativeMeaning.trim());
+    
+    if (filledForms.length === 0) {
+      return showAlert('Lỗi', 'Vui lòng thêm ít nhất 1 từ vựng.', 'error');
     }
 
-    const hasEmpty = forms.some(f => !f.wordEn.trim() || !f.wordVi.trim());
-    if (hasEmpty) {
-      return showAlert('Lỗi', 'Vui lòng điền đầy đủ tiếng Anh và tiếng Việt cho tất cả các từ.', 'error');
+    const hasIncomplete = filledForms.some(f => !f.targetWord.trim() || !f.nativeMeaning.trim());
+    if (hasIncomplete) {
+      return showAlert('Lỗi', 'Vui lòng điền đầy đủ từ mới và nghĩa cho các từ đang nhập.', 'error');
     }
 
     setIsSavingAll(true);
@@ -167,8 +171,11 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
         const resTopic = await axios.post(`${ENDPOINTS.API_URL}/topics`, {
           name: topicName,
           description: topicDesc,
-          order_index: 0
-        }, { headers: { Authorization: `Bearer ${token}` } });
+          order_index: 0,
+          language: learningLanguage
+        }, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
         
         if (resTopic.data.success) {
           finalTopicId = resTopic.data.data._id;
@@ -178,16 +185,16 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
         }
       }
 
-      for (let i = 0; i < forms.length; i++) {
-        const f = forms[i];
+      for (let i = 0; i < filledForms.length; i++) {
+        const f = filledForms[i];
         const formData = new FormData();
         formData.append('topic_id', finalTopicId as string);
-        formData.append('word_en', f.wordEn);
-        formData.append('word_vi', f.wordVi);
+        formData.append('target_word', f.targetWord);
+        formData.append('native_meaning', f.nativeMeaning);
         formData.append('type', f.type);
         formData.append('pronunciation', f.pronunciation);
-        formData.append('example_en', f.exampleEn);
-        formData.append('example_vi', f.exampleVi);
+        formData.append('example_target', f.exampleTarget);
+        formData.append('example_native', f.exampleNative);
         
         if (f.imageUri) {
           const fileName = f.imageUri.split('/').pop() || 'photo.jpg';
@@ -207,7 +214,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
         });
       }
 
-      showAlert('Thành công', `Đã lưu thành công ${forms.length} từ vựng vào Topic! Bây giờ bạn đã có thể bắt đầu học hoặc ôn tập chủ đề này.`, 'success', () => {
+      showAlert('Thành công', `Đã lưu thành công ${filledForms.length} từ vựng vào Topic! Bây giờ bạn đã có thể bắt đầu học hoặc ôn tập chủ đề này.`, 'success', () => {
         navigation.goBack();
       });
     } catch (err: any) {
@@ -217,8 +224,8 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const handleAdd5More = () => {
-    setForms([...forms, {...initialForm}, {...initialForm}, {...initialForm}, {...initialForm}, {...initialForm}]);
+  const handleAddMore = () => {
+    setForms([...forms, {...initialForm}]);
   };
 
   return (
@@ -294,12 +301,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                 </View>
               )}
 
-              {/* Thanh tiến độ */}
-              <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
-                {forms.map((_, i) => (
-                  <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i === activeIndex ? Colors.primary : '#EAEAEA' }} />
-                ))}
-              </View>
+              {/* Removed Progress Bar */}
 
               {/* Danh sách 5-10-15 forms trượt ngang */}
               <View style={{ width: width - 40 }}>
@@ -312,22 +314,21 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                 >
                   {forms.map((form, idx) => (
                     <View key={idx} style={[styles.formCard, { width: width - 40 }]}>
-                      <Text style={styles.vocabBlockTitle}>🗣 TỪ VỰNG #{idx + 1} / {forms.length}</Text>
                       
-                      <Text style={styles.label}>Từ gốc (Tiếng Anh)</Text>
+                      <Text style={styles.label}>Từ vựng (Từ mới)</Text>
                       <View style={styles.rowItem}>
                         <TextInput
                           style={[styles.input, { flex: 1, marginBottom: 0 }]}
-                          placeholder="VD: Environment"
+                          placeholder="VD: Từ cần học..."
                           placeholderTextColor="#B0BEC5"
-                          value={form.wordEn}
-                          onChangeText={(v) => updateForm(idx, 'wordEn', v)}
+                          value={form.targetWord}
+                          onChangeText={(v) => updateForm(idx, 'targetWord', v)}
                         />
                         <TouchableOpacity style={styles.aiBtn} onPress={() => handleAIGenerate(idx)} disabled={form.isGeneratingAI}>
                           {form.isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
                             <>
-                              <Ionicons name="help-circle" size={16} color="#fff" />
-                              <Text style={styles.aiBtnText}>Help</Text>
+                              <Ionicons name="sparkles" size={16} color="#fff" />
+                              <Text style={styles.aiBtnText}>Auto Fill</Text>
                             </>
                           )}
                         </TouchableOpacity>
@@ -335,13 +336,13 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
 
                       <View style={styles.row}>
                         <View style={{ flex: 1, paddingRight: 6 }}>
-                          <Text style={styles.label}>Nghĩa (Tiếng Việt)</Text>
+                          <Text style={styles.label}>Nghĩa (Bản ngữ)</Text>
                           <TextInput
                             style={styles.input}
-                            placeholder="VD: Môi trường"
+                            placeholder="VD: Nghĩa của từ..."
                             placeholderTextColor="#B0BEC5"
-                            value={form.wordVi}
-                            onChangeText={(v) => updateForm(idx, 'wordVi', v)}
+                            value={form.nativeMeaning}
+                            onChangeText={(v) => updateForm(idx, 'nativeMeaning', v)}
                           />
                         </View>
                         <View style={{ flex: 1, paddingLeft: 6 }}>
@@ -371,14 +372,14 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                         onChangeText={(v) => updateForm(idx, 'pronunciation', v)}
                       />
 
-                      <Text style={styles.label}>Câu ví dụ (Tiếng Anh)</Text>
+                      <Text style={styles.label}>Câu ví dụ (Từ mới)</Text>
                       <TextInput
                         style={[styles.input, { minHeight: 60 }]}
-                        placeholder="VD: We must protect the environment."
+                        placeholder="VD: Câu ví dụ chứa từ mới..."
                         placeholderTextColor="#B0BEC5"
                         multiline
-                        value={form.exampleEn}
-                        onChangeText={(v) => updateForm(idx, 'exampleEn', v)}
+                        value={form.exampleTarget}
+                        onChangeText={(v) => updateForm(idx, 'exampleTarget', v)}
                       />
 
                       <Text style={styles.label}>Dịch câu ví dụ</Text>
@@ -387,8 +388,8 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                         placeholder="VD: Chúng ta phải bảo vệ môi trường."
                         placeholderTextColor="#B0BEC5"
                         multiline
-                        value={form.exampleVi}
-                        onChangeText={(v) => updateForm(idx, 'exampleVi', v)}
+                        value={form.exampleNative}
+                        onChangeText={(v) => updateForm(idx, 'exampleNative', v)}
                       />
 
                       <Text style={styles.label}>Ảnh minh hoạ (Tùy chọn)</Text>
@@ -411,9 +412,9 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                 Vuốt ngang để điền các từ tiếp theo 👉
               </Text>
 
-              <TouchableOpacity style={styles.addMoreBtn} onPress={handleAdd5More}>
+              <TouchableOpacity style={styles.addMoreBtn} onPress={handleAddMore}>
                 <Ionicons name="add-circle" size={24} color="#1E88E5" />
-                <Text style={styles.addMoreBtnText}>Thêm 5 từ nữa (Hiện: {forms.length} từ)</Text>
+                <Text style={styles.addMoreBtnText}>Thêm 1 từ nữa (Hiện: {forms.length} từ)</Text>
               </TouchableOpacity>
 
               <TouchableOpacity style={[styles.addMoreBtn, { backgroundColor: '#FFF3E0', borderColor: '#FF9800', marginTop: 12 }]} onPress={() => setQuickImportVisible(true)} disabled={isProcessingBulk}>
@@ -445,10 +446,10 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                 <Ionicons name="close" size={28} color={Colors.text} />
               </TouchableOpacity>
             </View>
-            <Text style={{ color: Colors.textSecondary, marginBottom: 12 }}>Dán danh sách các từ tiếng Anh cần học, cách nhau bằng dấu phẩy (,). AI sẽ tự động phân tích và điền toàn bộ!</Text>
+            <Text style={{ color: Colors.textSecondary, marginBottom: 12 }}>Dán danh sách các từ mới cần học, cách nhau bằng dấu phẩy (,). AI sẽ tự động phân tích và điền toàn bộ!</Text>
             <TextInput
               style={[styles.input, styles.textArea, { marginBottom: 20, backgroundColor: '#F5F5F5' }]}
-              placeholder="VD: apple, banana, cat, dog..."
+              placeholder="VD: từ mới 1, từ mới 2, từ mới 3..."
               placeholderTextColor="#B0BEC5"
               multiline
               value={quickImportText}

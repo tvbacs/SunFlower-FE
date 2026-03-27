@@ -21,7 +21,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
   const token = useAuthStore(state => state.token);
 
-  const { voice, updateVoice } = useSettingsStore();
+  const { voice, updateVoice, learningLanguage } = useSettingsStore();
   const [showSettings, setShowSettings] = useState(false);
   const [voices, setVoices] = useState<Speech.Voice[]>([]);
 
@@ -60,14 +60,14 @@ export const VocabLearnScreen = ({ navigation }: any) => {
     (async () => {
       try {
         const availableVoices = await getAvailableVoices();
-        // Filter English voices
-        const enVoices = availableVoices.filter((v: any) => 
-          v.language.startsWith('en')
+        // Filter voices based on selected language
+        const langVoices = availableVoices.filter((v: any) => 
+          v.language.startsWith(learningLanguage)
         );
-        setVoices(enVoices);
+        setVoices(langVoices);
 
-        // Auto-select or switch to a male voice
-        const currentVoice = enVoices.find((v: any) => v.identifier === voice.voiceIdentifier);
+        // Auto-select or switch to a male voice / proper voice
+        const currentVoice = langVoices.find((v: any) => v.identifier === voice.voiceIdentifier);
         const isCurrentMale = currentVoice && (
           ((currentVoice as any).gender && (currentVoice as any).gender.toLowerCase() === 'male') ||
           currentVoice.name.toLowerCase().includes('male') ||
@@ -77,8 +77,8 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           currentVoice.name.toLowerCase().includes('wavenet-b')
         );
 
-        if (!isCurrentMale && enVoices.length > 0) {
-          const maleVoice = enVoices.find((v: any) => 
+        if (!isCurrentMale && langVoices.length > 0) {
+          const maleVoice = langVoices.find((v: any) => 
             ((v as any).gender && (v as any).gender.toLowerCase() === 'male') || 
             v.name.toLowerCase().includes('male') ||
             v.name.toLowerCase().includes('david') ||
@@ -92,6 +92,12 @@ export const VocabLearnScreen = ({ navigation }: any) => {
             updateVoice({ 
               voiceIdentifier: maleVoice.identifier, 
               language: maleVoice.language 
+            });
+          } else {
+            // fallback to first available if no male found
+            updateVoice({
+              voiceIdentifier: langVoices[0].identifier,
+              language: langVoices[0].language
             });
           }
         }
@@ -108,7 +114,8 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   const fetchTopics = async () => {
     try {
       const { data } = await axios.get(`${ENDPOINTS.API_URL}/topics`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        params: { lang: learningLanguage }
       });
       if (data.success) {
         setTopics(data.data);
@@ -253,7 +260,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 ))}
               </View>
 
-              <Text style={styles.sectionLabel}>Danh sách giọng đọc English:</Text>
+              <Text style={styles.sectionLabel}>Danh sách giọng đọc AI ({learningLanguage.toUpperCase()}):</Text>
               {voices.length > 0 ? (
                 voices.map((v, i) => (
                   <TouchableOpacity 

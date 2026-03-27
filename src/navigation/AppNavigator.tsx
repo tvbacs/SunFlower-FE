@@ -11,6 +11,7 @@ import { CreateTopicScreen } from '../screens/post/CreateTopicScreen';
 import { AlertProvider } from '../contexts/AlertContext';
 import { AdminStack } from './AdminStack';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';   // Đảm bảo import đúng
+import { SearchScreen } from '../screens/search/SearchScreen';
 
 const Root = createStackNavigator();
 
@@ -41,6 +42,7 @@ export default function App() {
                     headerShown: false 
                   }} 
                 />
+                <Root.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
               </Root.Group>
 
               <Root.Screen name="AdminStack" component={AdminStack} />
