@@ -1,0 +1,126 @@
+import React, { useEffect ,useRef } from 'react';
+import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Colors } from '../constants/colors';
+
+interface CustomSuccessModalProps {
+  visible: boolean;
+  title?: string;
+  message: string;
+  onConfirm: () => void;
+  confirmText?: string;
+  type?: 'success' | 'error';
+}
+
+export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
+  visible,
+  title = 'Thành công!',
+  message,
+  onConfirm,
+  confirmText = 'Tuyệt vời',
+  type = 'success',
+}) => {
+    const scaleValue = useRef(new Animated.Value(0)).current;
+  const opacityValue = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (visible) {
+      Animated.parallel([
+        Animated.spring(scaleValue, {
+          toValue: 1,
+          useNativeDriver: true,
+          tension: 40,
+          friction: 6,
+        }),
+        Animated.timing(opacityValue, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    } else {
+      scaleValue.setValue(0);
+      opacityValue.setValue(0);
+    }
+  }, [visible,scaleValue, opacityValue]);
+
+  return (
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onConfirm}>
+      <Animated.View style={[styles.overlay, { opacity: opacityValue }]}>
+        <Animated.View style={[styles.alertBox, { transform: [{ scale: scaleValue }] }]}>
+          <View style={[styles.iconContainer, { backgroundColor: type === 'success' ? '#E8F5E9' : '#FFEBEE' }]}>
+            <Ionicons
+              name={type === 'success' ? 'checkmark-circle' : 'close-circle'}
+              size={64}
+              color={type === 'success' ? '#4CAF50' : '#F44336'}
+            />
+          </View>
+          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.message}>{message}</Text>
+          <TouchableOpacity
+            style={[styles.btn, { backgroundColor: type === 'success' ? Colors.primary : '#F44336' }]}
+            onPress={onConfirm}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.btnText}>{confirmText}</Text>
+          </TouchableOpacity>
+        </Animated.View>
+      </Animated.View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  overlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  alertBox: {
+    width: '85%',
+    backgroundColor: '#fff',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  iconContainer: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#333',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  message: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 22,
+  },
+  btn: {
+    width: '100%',
+    paddingVertical: 14,
+    borderRadius: 16,
+    alignItems: 'center',
+  },
+  btnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+});

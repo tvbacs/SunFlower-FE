@@ -1,20 +1,46 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import 'react-native-gesture-handler';
+import React, { useEffect } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+import { useAuthStore } from './src/store/authStore'; 
+import AuthStack from './src/navigation/AuthStack';   
+import MainTab from './src/navigation/MainTab';       
+import { CreatePostScreen } from './src/screens/post/CreatePostScreen';
+import { CreateTopicScreen } from './src/screens/post/CreateTopicScreen';
+import { PublicProfileScreen } from './src/screens/profile/PublicProfileScreen';
+import { AlertProvider } from './src/contexts/AlertContext';
+import { AdminStack } from './src/navigation/AdminStack';
+
+const Root = createStackNavigator();
 
 export default function App() {
+  const { user, hydrate } = useAuthStore();
+
+  useEffect(() => {
+    hydrate?.();
+  }, []);
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <AlertProvider>
+      <NavigationContainer>
+        <Root.Navigator screenOptions={{ headerShown: false }}>
+          {user ? (
+            <>
+              {/* Nếu đã đăng nhập, vào thẳng màn hình chính (Tabs) */}
+              <Root.Screen name="Main" component={MainTab} />
+              <Root.Group screenOptions={{ presentation: 'modal' }}>
+                <Root.Screen name="CreatePost" component={CreatePostScreen} />
+                <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
+              </Root.Group>
+              <Root.Screen name="PublicProfile" component={PublicProfileScreen} />
+              <Root.Screen name="AdminStack" component={AdminStack} />
+            </>
+          ) : (
+            // Nếu chưa đăng nhập, mở luồng Login/Register
+            <Root.Screen name="Auth" component={AuthStack} />
+          )}
+        </Root.Navigator>
+      </NavigationContainer>
+    </AlertProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

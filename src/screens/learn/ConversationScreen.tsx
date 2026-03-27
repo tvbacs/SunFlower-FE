@@ -1,0 +1,336 @@
+import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, ScrollView, TextInput } from 'react-native';
+import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Colors } from '../../constants/colors';
+import { getDailyConversation } from '../../api/conversation.api';
+import { speak } from '../../utils/speech';
+
+export const ConversationScreen = ({ navigation }: any) => {
+  const [conversation, setConversation] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [customTopic, setCustomTopic] = useState('');
+  const [isGenerating, setIsGenerating] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+
+  const suggestedTopics = ['Tình yêu', 'Công việc', 'Du lịch', 'Thời tiết', 'Sức khỏe'];
+
+  useEffect(() => {
+    fetchConversation();
+  }, []);
+
+  const fetchConversation = async (topic?: string) => {
+    setIsGenerating(true);
+    try {
+      const res = await getDailyConversation(topic || customTopic || 'Hàng ngày');
+      if (res.success) {
+        setConversation(res.data);
+      }
+    } catch (error) {
+      console.error('Lỗi khi tải hội thoại:', error);
+    } finally {
+      setIsGenerating(false);
+      setLoading(false);
+    }
+  };
+
+  const playText = (text: string) => {
+    speak(text);
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <ActivityIndicator size="large" color={Colors.primary} />
+        <Text style={styles.loadingText}>Đang tạo cuộc hội thoại mới cho bạn...</Text>
+      </View>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Ionicons name="arrow-back" size={24} color={Colors.text} />
+        </TouchableOpacity>
+        <View style={styles.headerInfo}>
+          <Text style={styles.headerTitle}>Hội thoại hàng ngày</Text>
+          <Text style={styles.headerSub}>Chủ đề: {conversation?.topic}</Text>
+        </View>
+        <TouchableOpacity onPress={() => fetchConversation()} style={styles.refreshBtn}>
+          <Ionicons name="refresh" size={22} color={Colors.primary} />
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView 
+        ref={scrollRef}
+        style={styles.chatContainer}
+        contentContainerStyle={{ paddingVertical: 20 }}
+        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+      >
+        {/* Topic Input & Suggestions */}
+        <View style={styles.topicSection}>
+          <View style={styles.inputRow}>
+            <TextInput
+              style={styles.topicInput}
+              placeholder="Nhập chủ đề bạn muốn (ví dụ: Phỏng vấn...)"
+              value={customTopic}
+              onChangeText={setCustomTopic}
+              placeholderTextColor="#999"
+            />
+            <TouchableOpacity 
+              style={[styles.goBtn, !customTopic && { opacity: 0.5 }]} 
+              onPress={() => customTopic && fetchConversation()}
+              disabled={!customTopic || isGenerating}
+            >
+              <Ionicons name="send" size={20} color="#fff" />
+            </TouchableOpacity>
+          </View>
+          
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsContainer}>
+            {suggestedTopics.map((t) => (
+              <TouchableOpacity 
+                key={t} 
+                style={styles.chip} 
+                onPress={() => fetchConversation(t)}
+                disabled={isGenerating}
+              >
+                <Text style={styles.chipText}>{t}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+
+        {isGenerating ? (
+          <View style={{ padding: 40, alignItems: 'center' }}>
+            <ActivityIndicator size="small" color={Colors.primary} />
+            <Text style={{ marginTop: 10, color: '#999' }}>AI đang soạn hội thoại...</Text>
+          </View>
+        ) : (
+          conversation?.messages.map((msg: any, index: number) => (
+            <View 
+              key={index} 
+              style={[
+                styles.messageWrapper, 
+                msg.sender === 'A' ? styles.wrapperA : styles.wrapperB
+              ]}
+            >
+              <View style={[styles.avatar, { backgroundColor: msg.sender === 'A' ? '#2196F3' : '#FF9800' }]}>
+                <Text style={styles.avatarText}>{msg.sender}</Text>
+              </View>
+              
+              <View style={[
+                styles.bubble, 
+                msg.sender === 'A' ? styles.bubbleA : styles.bubbleB
+              ]}>
+                <View style={styles.bubbleHeader}>
+                  <Text style={[styles.content, msg.sender === 'A' ? styles.textA : styles.textB]}>
+                    {msg.content}
+                  </Text>
+                  <TouchableOpacity onPress={() => playText(msg.content)} style={styles.playBtn}>
+                    <Ionicons name="volume-medium" size={20} color={msg.sender === 'A' ? '#fff' : '#fff'} />
+                  </TouchableOpacity>
+                </View>
+                <View style={styles.divider} />
+                <Text style={[styles.translation, msg.sender === 'A' ? styles.textASecondary : styles.textBSecondary]}>
+                  {msg.translation}
+                </Text>
+              </View>
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      <View style={styles.footer}>
+        <Text style={styles.footerHint}>Nhấn vào biểu tượng loa để nghe hội thoại</Text>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#F5F7FB',
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+  },
+  loadingText: {
+    marginTop: 15,
+    color: '#666',
+    fontSize: 16,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+    elevation: 2,
+  },
+  backBtn: {
+    padding: 5,
+  },
+  headerInfo: {
+    flex: 1,
+    marginLeft: 15,
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: Colors.text,
+  },
+  headerSub: {
+    fontSize: 13,
+    color: Colors.primary,
+    fontWeight: '600',
+  },
+  refreshBtn: {
+    padding: 8,
+  },
+  chatContainer: {
+    flex: 1,
+  },
+  topicSection: {
+    paddingHorizontal: 15,
+    marginBottom: 20,
+  },
+  inputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: '#eee',
+  },
+  topicInput: {
+    flex: 1,
+    height: 44,
+    color: '#333',
+    paddingHorizontal: 5,
+  },
+  goBtn: {
+    backgroundColor: Colors.primary,
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  chipsContainer: {
+    marginTop: 10,
+  },
+  chip: {
+    backgroundColor: '#fff',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: Colors.primary,
+  },
+  chipText: {
+    color: Colors.primary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  messageWrapper: {
+    flexDirection: 'row',
+    marginBottom: 20,
+    alignItems: 'flex-end',
+  },
+  wrapperA: {
+    justifyContent: 'flex-start',
+  },
+  wrapperB: {
+    flexDirection: 'row-reverse',
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginHorizontal: 8,
+  },
+  avatarText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  bubble: {
+    maxWidth: '75%',
+    padding: 12,
+    borderRadius: 20,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  bubbleA: {
+    backgroundColor: '#fff',
+    borderBottomLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: '#E3F2FD',
+  },
+  bubbleB: {
+    backgroundColor: Colors.primary,
+    borderBottomRightRadius: 4,
+  },
+  bubbleHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  content: {
+    fontSize: 16,
+    flex: 1,
+    marginRight: 10,
+    lineHeight: 22,
+  },
+  textA: {
+    color: Colors.text,
+    fontWeight: '500',
+  },
+  textB: {
+    color: '#fff',
+    fontWeight: '500',
+  },
+  playBtn: {
+    padding: 4,
+    backgroundColor: 'rgba(0,0,0,0.05)',
+    borderRadius: 12,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: 'rgba(0,0,0,0.05)',
+    marginVertical: 8,
+  },
+  translation: {
+    fontSize: 14,
+    fontStyle: 'italic',
+  },
+  textASecondary: {
+    color: '#666',
+  },
+  textBSecondary: {
+    color: 'rgba(255,255,255,0.8)',
+  },
+  footer: {
+    padding: 15,
+    alignItems: 'center',
+    backgroundColor: 'transparent',
+  },
+  footerHint: {
+    fontSize: 12,
+    color: '#999',
+  }
+});

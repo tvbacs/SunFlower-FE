@@ -1,0 +1,34 @@
+import { create } from 'zustand';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+interface VoiceSettings {
+  language: string; // e.g. 'en-US', 'en-GB'
+  pitch: number;
+  rate: number;
+  voiceIdentifier?: string;
+}
+
+interface SettingsState {
+  voice: VoiceSettings;
+  updateVoice: (settings: Partial<VoiceSettings>) => void;
+}
+
+export const useSettingsStore = create<SettingsState>()(
+  persist(
+    (set) => ({
+      voice: {
+        language: 'en-US',
+        pitch: 1.0,
+        rate: 0.75, // Slower for better learning
+      },
+      updateVoice: (settings) => set((state) => ({
+        voice: { ...state.voice, ...settings }
+      })),
+    }),
+    {
+      name: 'sunflower-settings',
+      storage: createJSONStorage(() => AsyncStorage),
+    }
+  )
+);
