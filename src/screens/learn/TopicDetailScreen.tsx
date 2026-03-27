@@ -184,7 +184,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                         type: item.type,
                         pronunciation: item.pronunciation,
                         exampleEn: item.example_en,
-                        exampleVi: item.example_vi
+                        exampleVi: item.example_vi,
+                        imageUrl: item.image_url
                       });
                       setEditModalVisible(true);
                     }} 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Modal, View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView,
-  KeyboardAvoidingView, Platform
+  KeyboardAvoidingView, Platform, Image
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { Colors } from '../constants/colors';
@@ -9,6 +9,7 @@ import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 import { useAlert } from '../contexts/AlertContext';
 import { ENDPOINTS } from '../constants/endpoints';
+import * as ImagePicker from 'expo-image-picker';
 
 export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = false, vocabId, onSuccess }: any) => {
   const { showAlert } = useAlert();
@@ -23,6 +24,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
   const [pronunciation, setPronunciation] = useState('');
   const [exampleEn, setExampleEn] = useState('');
   const [exampleVi, setExampleVi] = useState('');
+  const [imageUri, setImageUri] = useState<string | null>(null);
   
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -31,7 +33,6 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
     if (visible && token) {
       if (!isEditMode) fetchTopics();
       
-      // Reset form or use initialData
       if (initialData) {
         setWordEn(initialData.wordEn || '');
         setWordVi(initialData.wordVi || '');
@@ -39,9 +40,11 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
         setPronunciation(initialData.pronunciation || '');
         setExampleEn(initialData.exampleEn || '');
         setExampleVi(initialData.exampleVi || '');
+        setImageUri(initialData.imageUrl || null);
       } else {
         setWordEn(''); setWordVi(''); setType('noun'); 
         setPronunciation(''); setExampleEn(''); setExampleVi('');
+        setImageUri(null);
       }
     }
   }, [visible, token, initialData, isEditMode]);
@@ -59,6 +62,23 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       }
     } catch (err) {
       console.log('Error fetching topics', err);
+    }
+  };
+
+  const handlePickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+
+      if (!result.canceled) {
+        setImageUri(result.assets[0].uri);
+      }
+    } catch (error) {
+      showAlert('Lỗi', 'Không thể chọn ảnh, vui lòng thử lại', 'error');
     }
   };
 
@@ -102,6 +122,18 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       formData.append('pronunciation', pronunciation);
       formData.append('example_en', exampleEn);
       formData.append('example_vi', exampleVi);
+
+      if (imageUri && !imageUri.startsWith('http')) {
+        const filename = imageUri.split('/').pop() || 'image.jpg';
+        const match = /\.(\w+)$/.exec(filename);
+        const typeMatch = match ? `image/${match[1]}` : `image/jpeg`;
+        
+        formData.append('image', {
+          uri: Platform.OS === 'android' ? imageUri : imageUri.replace('file://', ''),
+          name: filename,
+          type: typeMatch,
+        } as any);
+      }
       
       const res = isEditMode
         ? await axios.patch(`${ENDPOINTS.API_URL}/vocabulary/${vocabId}`, formData, {
@@ -134,14 +166,13 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       <View style={styles.overlay}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.modalContainer}>
           <View style={styles.header}>
-            <Text style={styles.title}>Lưu Từ Vựng</Text>
+            <Text style={styles.title}>{isEditMode ? "Sửa Từ Vựng" : "Lưu Từ Vựng"}</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Ionicons name="close" size={24} color={Colors.text} />
             </TouchableOpacity>
           </View>
 
           <ScrollView style={styles.formContent} showsVerticalScrollIndicator={false}>
-            {/* Chọn Topic */}
             {!isEditMode && (
               <>
                 <Text style={styles.label}>Lưu vào Topic nào?</Text>
@@ -164,6 +195,24 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
                 )}
               </>
             )}
+
+            <Text style={styles.label}>Ảnh minh hoạ</Text>
+            <TouchableOpacity style={styles.imageUploadBtn} onPress={handlePickImage}>
+              {imageUri ? (
+                <>
+                  <Image source={{ uri: imageUri }} style={styles.uploadedImage} />
+                  <View style={styles.changeImageOverlay}>
+                    <Ionicons name="camera" size={20} color="#fff" />
+                    <Text style={{color: "#fff", fontSize: 12, fontWeight: '600'}}>Đổi ảnh</Text>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="image-outline" size={32} color="#B0BEC5" />
+                  <Text style={styles.imageUploadText}>Chọn ảnh từ thư viện</Text>
+                </>
+              )}
+            </TouchableOpacity>
 
             <Text style={styles.label}>Từ gốc (Tiếng Anh)</Text>
             <View style={styles.rowItem}>
@@ -365,5 +414,40 @@ const styles = StyleSheet.create({
   },
   disabledBtn: {
     backgroundColor: '#ccc',
+  },
+  imageUploadBtn: {
+    height: 120,
+    backgroundColor: Colors.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+    borderStyle: 'dashed',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+    overflow: 'hidden',
+  },
+  imageUploadText: {
+    marginTop: 8,
+    color: Colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  uploadedImage: {
+    width: '100%',
+    height: '100%',
+    resizeMode: 'cover',
+  },
+  changeImageOverlay: {
+    position: 'absolute',
+    bottom: 8,
+    right: 8,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4
   }
 });

@@ -44,12 +44,8 @@ export const RegisterScreen = ({ navigation }: any) => {
     }
   };
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
-      >
-        <ScrollView 
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <ScrollView style={{ flex: 1 }}
           contentContainerStyle={styles.scrollContent} 
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -123,7 +119,6 @@ export const RegisterScreen = ({ navigation }: any) => {
 
           <SocialButton />
         </ScrollView>
-      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 };
