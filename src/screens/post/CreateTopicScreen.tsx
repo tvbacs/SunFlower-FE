@@ -73,6 +73,10 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
       });
       if (res.data.success) {
         const aiData = res.data.data;
+        if (aiData.error) {
+          showAlert('Từ vựng không hợp lệ', aiData.error, 'error');
+          return;
+        }
         const newForms = [...forms];
         if (aiData.native_meaning) newForms[idx].nativeMeaning = aiData.native_meaning;
         if (aiData.type) newForms[idx].type = aiData.type;
@@ -315,24 +319,27 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                   {forms.map((form, idx) => (
                     <View key={idx} style={[styles.formCard, { width: width - 40 }]}>
                       
-                      <Text style={styles.label}>Từ vựng (Từ mới)</Text>
-                      <View style={styles.rowItem}>
-                        <TextInput
-                          style={[styles.input, { flex: 1, marginBottom: 0 }]}
-                          placeholder="VD: Từ cần học..."
-                          placeholderTextColor="#B0BEC5"
-                          value={form.targetWord}
-                          onChangeText={(v) => updateForm(idx, 'targetWord', v)}
-                        />
-                        <TouchableOpacity style={styles.aiBtn} onPress={() => handleAIGenerate(idx)} disabled={form.isGeneratingAI}>
-                          {form.isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
-                            <>
-                              <Ionicons name="sparkles" size={16} color="#fff" />
-                              <Text style={styles.aiBtnText}>Auto Fill</Text>
-                            </>
-                          )}
-                        </TouchableOpacity>
+                      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 8, marginTop: 12 }}>
+                        <Text style={[styles.label, { marginBottom: 0, marginTop: 0 }]}>Từ vựng (Từ mới)</Text>
+                        <Text style={{ fontSize: 12, color: '#888', fontStyle: 'italic' }}>Mẹo: car = auto (từ đồng nghĩa)</Text>
                       </View>
+                      
+                      <TextInput
+                        style={[styles.input, { width: '100%', marginBottom: 12 }]}
+                        placeholder="VD: Environment = Setting"
+                        placeholderTextColor="#B0BEC5"
+                        value={form.targetWord}
+                        onChangeText={(v) => updateForm(idx, 'targetWord', v)}
+                      />
+                      
+                      <TouchableOpacity style={[styles.aiBtn, { width: '100%', justifyContent: 'center' }]} onPress={() => handleAIGenerate(idx)} disabled={form.isGeneratingAI}>
+                        {form.isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
+                          <>
+                            <Ionicons name="sparkles" size={16} color="#fff" />
+                            <Text style={styles.aiBtnText}>Điền tự động</Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
 
                       <View style={styles.row}>
                         <View style={{ flex: 1, paddingRight: 6 }}>

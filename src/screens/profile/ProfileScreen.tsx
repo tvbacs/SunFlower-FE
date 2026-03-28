@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useSettingsStore } from '../../store/settingsStore';
 
 export const ProfileScreen = () => {
   const { Colors, isDarkMode, toggleTheme } = useTheme();
@@ -26,11 +27,11 @@ export const ProfileScreen = () => {
   const [isFeedbackModalVisible, setFeedbackModalVisible] = useState(false);
   const [feedbackContent, setFeedbackContent] = useState('');
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
-  
+
   const [isRenameModalVisible, setRenameModalVisible] = useState(false);
   const [newUsername, setNewUsername] = useState('');
   const [isSubmittingRename, setIsSubmittingRename] = useState(false);
-  
+
   const [isAboutModalVisible, setAboutModalVisible] = useState(false);
 
   React.useEffect(() => {
@@ -120,7 +121,7 @@ export const ProfileScreen = () => {
         } as any);
 
         const { data } = await axios.patch(`${ENDPOINTS.API_URL}/users/me`, formData, {
-          headers: { 
+          headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'multipart/form-data'
           }
@@ -152,31 +153,55 @@ export const ProfileScreen = () => {
         await fetchPosts();
       }
     } catch (error) {
-       console.error('Error fetching profile:', error);
+      console.error('Error fetching profile:', error);
     } finally {
       setRefreshing(false);
     }
   };
 
+  const handleChangeLanguage = () => {
+    Alert.alert(
+      'Xác nhận thay đổi',
+      'Bạn cần đăng xuất để thay đổi ngôn ngữ. Bạn có muốn tiếp tục?',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        { 
+          text: 'Đăng xuất', 
+          style: 'destructive',
+          onPress: async () => {
+            useSettingsStore.getState().setHasSelectedLanguage(false);
+            await logout();
+          }
+        }
+      ]
+    );
+  };
+
   const renderHeader = () => (
     <View style={styles.header}>
       <View style={styles.avatarContainer}>
-        <Image
-          source={{
-            uri: user?.avatar_url || 'https://i.pravatar.cc/150?img=68',
-          }}
-          style={styles.avatar}
-        />
+        {user?.avatar_url ? (
+          <Image
+            source={{ uri: user.avatar_url }}
+            style={styles.avatar}
+          />
+        ) : (
+          <View style={[styles.avatar, { backgroundColor: '#FFCA28', justifyContent: 'center', alignItems: 'center' }]}>
+            <Text style={{ fontSize: 40, fontWeight: '900', color: '#fff' }}>
+              {(user?.username || 'S').charAt(0).toUpperCase()}
+            </Text>
+          </View>
+        )}
         {user?.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame] && (
-          <Image 
-            source={SHOP_ITEMS_MAP[user.equipped_avatar_frame].image} 
-            style={{ width: 140, height: 140, position: 'absolute', top: -15, left: -15, zIndex: 10 }} 
+          <Image
+            source={SHOP_ITEMS_MAP[user.equipped_avatar_frame].image}
+            style={{ width: 140, height: 140, position: 'absolute', top: -15, left: -15, zIndex: 10 }}
             resizeMode="contain"
           />
         )}
-        <TouchableOpacity 
-          style={styles.editAvatarBtn} 
-          onPress={handleUpdateAvatar} 
+        <TouchableOpacity
+          style={styles.editAvatarBtn}
+          onPress={handleUpdateAvatar}
           disabled={uploadingAvatar}
         >
           {uploadingAvatar ? (
@@ -189,10 +214,10 @@ export const ProfileScreen = () => {
 
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
         {user?.equipped_badge && SHOP_ITEMS_MAP[user.equipped_badge] && (
-          <Image 
-            source={SHOP_ITEMS_MAP[user.equipped_badge].image} 
-            style={{ width: 24, height: 24, marginRight: 6 }} 
-            resizeMode="contain" 
+          <Image
+            source={SHOP_ITEMS_MAP[user.equipped_badge].image}
+            style={{ width: 24, height: 24, marginRight: 6 }}
+            resizeMode="contain"
           />
         )}
         <Text style={[styles.username, { marginBottom: 0, marginRight: 8 }]}>{user?.username || 'Người dùng SunFlower'}</Text>
@@ -219,14 +244,14 @@ export const ProfileScreen = () => {
 
       {/* TABS */}
       <View style={styles.tabsContainer}>
-        <TouchableOpacity 
-          style={[styles.tabBtn, activeTab === 'menu' && styles.tabActive]} 
+        <TouchableOpacity
+          style={[styles.tabBtn, activeTab === 'menu' && styles.tabActive]}
           onPress={() => setActiveTab('menu')}
         >
           <Text style={[styles.tabText, activeTab === 'menu' && styles.tabTextActive]}>Tuỳ chọn</Text>
         </TouchableOpacity>
-        <TouchableOpacity 
-          style={[styles.tabBtn, activeTab === 'posts' && styles.tabActive]} 
+        <TouchableOpacity
+          style={[styles.tabBtn, activeTab === 'posts' && styles.tabActive]}
           onPress={() => setActiveTab('posts')}
         >
           <Text style={[styles.tabText, activeTab === 'posts' && styles.tabTextActive]}>Bài viết</Text>
@@ -254,13 +279,21 @@ export const ProfileScreen = () => {
             <Ionicons name={isDarkMode ? "moon" : "sunny"} size={20} color={isDarkMode ? "#FFDE38" : "#FF9800"} />
           </View>
           <Text style={styles.menuText}>Giao diện Tối</Text>
-          <Switch 
-            value={isDarkMode} 
-            onValueChange={toggleTheme} 
+          <Switch
+            value={isDarkMode}
+            onValueChange={toggleTheme}
             trackColor={{ false: '#767577', true: Colors.primary }}
             thumbColor={'#fff'}
           />
         </View>
+
+        <TouchableOpacity style={styles.menuItem} onPress={handleChangeLanguage}>
+          <View style={[styles.iconWrapper, { backgroundColor: '#F3E5F5' }]}>
+            <Ionicons name="language" size={20} color="#9C27B0" />
+          </View>
+          <Text style={styles.menuText}>Chọn ngôn ngữ</Text>
+          <Ionicons name="chevron-forward" size={20} color="#CCC" />
+        </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => setFeedbackModalVisible(true)}>
           <View style={[styles.iconWrapper, { backgroundColor: '#E3F2FD' }]}>
@@ -296,11 +329,11 @@ export const ProfileScreen = () => {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={renderHeader}
         renderItem={({ item }) => (
-          <PostItem 
-            item={item} 
-            token={token} 
-            currentUserId={user?._id} 
-            onAnswerSuccess={fetchPosts} 
+          <PostItem
+            item={item}
+            token={token}
+            currentUserId={user?._id}
+            onAnswerSuccess={fetchPosts}
             onOpenOptions={(post: any) => showAlert('Thông báo', 'Hành động trên bài viết chưa hỗ trợ.', 'success')}
           />
         )}
@@ -338,8 +371,8 @@ export const ProfileScreen = () => {
                 value={feedbackContent}
                 onChangeText={setFeedbackContent}
               />
-              <TouchableOpacity 
-                style={[styles.submitFeedbackBtn, !feedbackContent.trim() && { opacity: 0.6 }]} 
+              <TouchableOpacity
+                style={[styles.submitFeedbackBtn, !feedbackContent.trim() && { opacity: 0.6 }]}
                 onPress={handleFeedbackSubmit}
                 disabled={isSubmittingFeedback || !feedbackContent.trim()}
               >
@@ -372,8 +405,8 @@ export const ProfileScreen = () => {
                 value={newUsername}
                 onChangeText={setNewUsername}
               />
-              <TouchableOpacity 
-                style={[styles.submitFeedbackBtn, !newUsername.trim() && { opacity: 0.6 }]} 
+              <TouchableOpacity
+                style={[styles.submitFeedbackBtn, !newUsername.trim() && { opacity: 0.6 }]}
                 onPress={handleRenameSubmit}
                 disabled={isSubmittingRename || !newUsername.trim()}
               >

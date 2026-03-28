@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform, TextInput } from 'react-native';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
@@ -24,6 +24,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
   const [isEditModalVisible, setEditModalVisible] = useState(false);
   const [selectedVocabToEdit, setSelectedVocabToEdit] = useState<any>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useFocusEffect(
     React.useCallback(() => {
@@ -76,10 +77,30 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     ]);
   };
 
+  const handleResetProgress = () => {
+    Alert.alert('Làm mới tiến độ', 'Bạn có chắc chắn muốn làm mới toàn bộ tiến độ học tập của Topic này? Việc này sẽ xoá lịch sử và không thể hoàn tác.', [
+      { text: 'Huỷ', style: 'cancel' },
+      { text: 'Làm mới', style: 'destructive', onPress: async () => {
+          try {
+            const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/reset-progress`, { topic_id: topicId }, {
+              headers: { Authorization: `Bearer ${token}` }
+            });
+            if (res.data.success) {
+              showAlert('Thành công', 'Đã làm mới tiến độ!', 'success');
+              fetchVocabs();
+            }
+          } catch (err: any) {
+            Alert.alert('Lỗi', err.response?.data?.message || 'Không thể làm mới tiến độ.');
+          }
+        }
+      }
+    ]);
+  };
+
   const renderHeader = () => {
-    const newCount      = vocabs.filter(v => (v.status || 'new') === 'new').length;
-    const reviewCount   = vocabs.filter(v => v.status === 'learning').length;
-    const masteredCount = vocabs.filter(v => v.status === 'mastered').length;
+    const newCount      = vocabs.filter(v => (v.repetition || 0) < 1).length;
+    const reviewCount   = vocabs.filter(v => (v.repetition || 0) >= 1 && (v.repetition || 0) < 4).length;
+    const masteredCount = vocabs.filter(v => (v.repetition || 0) >= 4).length;
 
     return (
       <View style={styles.headerInfo}>
@@ -131,6 +152,22 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
 
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
+        
+        <View style={[styles.searchContainer, { marginHorizontal: 0, marginTop: 8 }]}>
+          <Ionicons name="search" size={20} color={Colors.textSecondary} style={styles.searchIcon} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Tìm kiếm từ vựng..."
+            placeholderTextColor={Colors.textSecondary}
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Ionicons name="close-circle" size={20} color={Colors.textSecondary} />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     );
   };
@@ -143,6 +180,11 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     );
   }
 
+  const filteredVocabs = vocabs.filter(v => 
+    v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    v.native_meaning.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   return (
     <View style={styles.container}>
       <View style={styles.navBar}>
@@ -150,6 +192,9 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <Ionicons name="arrow-back" size={26} color={Colors.text} />
         </TouchableOpacity>
         <View style={{ flexDirection: 'row', gap: 12 }}>
+          <TouchableOpacity style={[styles.deleteBtn, {backgroundColor: '#E8EAF6'}]} onPress={handleResetProgress}>
+            <Ionicons name="refresh" size={24} color="#3F51B5" />
+          </TouchableOpacity>
           <TouchableOpacity style={styles.shareBtn} onPress={handleShareTopic}>
             <Ionicons name="share-social" size={24} color="#2196F3" />
           </TouchableOpacity>
@@ -163,7 +208,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
       </View>
 
       <FlatList
-        data={vocabs}
+        data={filteredVocabs}
         keyExtractor={(item) => item._id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}
@@ -171,8 +216,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         onRefresh={onRefresh}
         ListHeaderComponent={renderHeader}
         renderItem={({ item }) => {
-          const count      = item.memory_level || 0;
-          const isMastered = item.status === 'mastered';
+          const count      = item.repetition || 0;
+          const isMastered = count >= 4;
           return (
             <View style={[styles.vocabCard, isMastered && styles.masteredCard]}>
               {item.image_url ? (
@@ -447,5 +492,25 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   badgeTextMastered: {
     color: Colors.white,
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    marginHorizontal: 20,
+    marginBottom: 16,
+    paddingHorizontal: 14,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+  },
+  searchIcon: {
+    marginRight: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    color: Colors.text,
   },
 });

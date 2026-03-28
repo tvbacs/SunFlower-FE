@@ -23,7 +23,6 @@ export const HomeScreen = ({ navigation }: any) => {
   const [isActionSheetVisible, setActionSheetVisible] = useState(false);
   const [selectedPostOptions, setSelectedPostOptions] = useState<any>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isLanguageModalVisible, setLanguageModalVisible] = useState(false);
   const { learningLanguage, setLearningLanguage } = useSettingsStore();
   const [isImportModalVisible, setImportModalVisible] = useState(false);
   const [importTopicCode, setImportTopicCode] = useState('');
@@ -126,7 +125,13 @@ export const HomeScreen = ({ navigation }: any) => {
 
   React.useEffect(() => {
     if (token) {
-      registerForPushNotificationsAsync();
+      registerForPushNotificationsAsync().then((pushToken) => {
+        if (pushToken) {
+          axios.patch(`${ENDPOINTS.API_URL}/users/push-token`, { push_token: pushToken }, {
+            headers: { Authorization: `Bearer ${token}` }
+          }).catch(err => console.log('Lỗi lưu push token', err));
+        }
+      });
       fetchAiFlashcards();
     }
   }, [token]);
@@ -264,19 +269,11 @@ export const HomeScreen = ({ navigation }: any) => {
       {/* HEADER CHUNG */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Text style={styles.appName}>SunFlower</Text>
+         <Text style={styles.appName}>SunFlower</Text>
           <Text style={styles.appTagline}>🌻 Học & Kết nối</Text>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <TouchableOpacity
-            style={[styles.createPostBtn, { backgroundColor: '#F0F0F0', borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4 }]}
-            onPress={() => setLanguageModalVisible(true)}
-          >
-            <Text style={{ fontSize: 22 }}>
-              {learningLanguage === 'zh' ? '🇨🇳' : learningLanguage === 'ja' ? '🇯🇵' : learningLanguage === 'ko' ? '🇰🇷' : '🇬🇧'}
-            </Text>
-          </TouchableOpacity>
           <TouchableOpacity
           style={styles.createPostBtn}
           onPress={openActionSheet}
@@ -367,7 +364,7 @@ export const HomeScreen = ({ navigation }: any) => {
                       <View style={{ marginLeft: 6 }}>
                         <Text style={[styles.goldenTimeMiniTitle, goldenTimeCount === 0 && { color: '#757575' }]}>Thời Điểm Vàng</Text>
                         <Text style={styles.goldenTimeMiniDesc}>
-                          {goldenTimeCount > 0 ? `Ôn ngay ${goldenTimeCount} từ!` : 'Hoàn tất ôn tập'}
+                          {goldenTimeCount > 0 ? `Ôn ngay ${goldenTimeCount} từ!` : 'Chưa đến lúc ôn tập'}
                         </Text>
                       </View>
                     </TouchableOpacity>
@@ -513,52 +510,6 @@ export const HomeScreen = ({ navigation }: any) => {
                 <Text style={styles.actionItemSubtext}>Dán mã Topic từ cộng đồng/bạn bè</Text>
               </View>
             </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
-      </Modal>
-
-      {/* MODAL CHỌN NGÔN NGỮ */}
-      <Modal
-        visible={isLanguageModalVisible}
-        transparent
-        animationType="fade"
-      >
-        <TouchableOpacity
-          style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setLanguageModalVisible(false)}
-        >
-          <View style={styles.actionSheet}>
-            <View style={styles.actionSheetHandle} />
-            <Text style={styles.actionSheetTitle}>Chọn ngôn ngữ bạn muốn học</Text>
-            <Text style={{ color: '#666', textAlign: 'center', marginBottom: 15 }}>Hệ thống sẽ thay đổi dữ liệu phù hợp với ngôn ngữ bạn chọn.</Text>
-
-            {[
-              { id: 'en', name: 'Tiếng Anh (TOEIC / Giao tiếp)', icon: '🇬🇧' },
-              { id: 'zh', name: 'Tiếng Trung (HSK)', icon: '🇨🇳' },
-              { id: 'ja', name: 'Tiếng Nhật (JLPT)', icon: '🇯🇵' },
-              { id: 'ko', name: 'Tiếng Hàn (TOPIK)', icon: '🇰🇷' },
-            ].map(lang => (
-              <TouchableOpacity 
-                key={lang.id} 
-                style={[styles.actionItem, learningLanguage === lang.id && { backgroundColor: '#E3F2FD', borderRadius: 12 }]} 
-                onPress={() => {
-                  setLearningLanguage(lang.id);
-                  setLanguageModalVisible(false);
-                  showAlert('Thông báo', `Bạn đã đổi ngôn ngữ sang: ${lang.name}. Các chức năng sẽ tự điều chỉnh trong bản cập nhật tới!`, 'success');
-                }}
-              >
-                <View style={[styles.actionIconContainer, { backgroundColor: '#FFF' }]}>
-                  <Text style={{ fontSize: 24 }}>{lang.icon}</Text>
-                </View>
-                <View style={styles.actionTextContainer}>
-                  <Text style={[styles.actionItemText, learningLanguage === lang.id && { color: '#1E88E5' }]}>{lang.name}</Text>
-                </View>
-                {learningLanguage === lang.id && (
-                  <Ionicons name="checkmark-circle" size={24} color="#1E88E5" style={{ marginLeft: 'auto' }} />
-                )}
-              </TouchableOpacity>
-            ))}
           </View>
         </TouchableOpacity>
       </Modal>

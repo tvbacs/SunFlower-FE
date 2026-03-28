@@ -40,7 +40,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       if (!isEditMode) fetchTopics();
       
       if (initialData) {
-        setWordEn(initialData.targetWord || '');
+        setWordEn(initialData.targetWord + (initialData.synonym ? ` = ${initialData.synonym}` : ''));
         setWordVi(initialData.nativeMeaning || '');
         setType(initialData.type || 'noun');
         setPronunciation(initialData.pronunciation || '');
@@ -100,6 +100,10 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       });
       if (res.data.success) {
         const aiData = res.data.data;
+        if (aiData.error) {
+          showAlert('Từ vựng không hợp lệ', aiData.error, 'error');
+          return;
+        }
         if (aiData.native_meaning) setWordVi(aiData.native_meaning);
         if (aiData.type) setType(aiData.type);
         if (aiData.pronunciation) setPronunciation(aiData.pronunciation);
@@ -221,24 +225,27 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
               )}
             </TouchableOpacity>
 
-            <Text style={styles.label}>Từ gốc (Tiếng Anh)</Text>
-            <View style={styles.rowItem}>
-              <TextInput
-                style={[styles.input, { flex: 1, marginBottom: 0 }]}
-                placeholder="VD: Environment"
-                placeholderTextColor="#B0BEC5"
-                value={targetWord}
-                onChangeText={setWordEn}
-              />
-              <TouchableOpacity style={styles.aiBtn} onPress={handleAIGenerate} disabled={isGeneratingAI}>
-                {isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
-                  <>
-                    <Ionicons name="sparkles" size={16} color="#fff" />
-                    <Text style={styles.aiBtnText}>AI Điền</Text>
-                  </>
-                )}
-              </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 8, marginTop: 12 }}>
+              <Text style={[styles.label, { marginBottom: 0, marginTop: 0 }]}>Từ gốc (Tiếng Anh)</Text>
+              <Text style={{ fontSize: 12, color: '#888', fontStyle: 'italic' }}>Mẹo: car = auto (từ đồng nghĩa)</Text>
             </View>
+            
+            <TextInput
+              style={[styles.input, { width: '100%', marginBottom: 12 }]}
+              placeholder="VD: Environment = Setting"
+              placeholderTextColor="#B0BEC5"
+              value={targetWord}
+              onChangeText={setWordEn}
+            />
+            
+            <TouchableOpacity style={[styles.aiBtn, { width: '100%', justifyContent: 'center' }]} onPress={handleAIGenerate} disabled={isGeneratingAI}>
+              {isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
+                <>
+                  <Ionicons name="sparkles" size={16} color="#fff" />
+                  <Text style={styles.aiBtnText}>Điền tự động</Text>
+                </>
+              )}
+            </TouchableOpacity>
 
             <View style={styles.row}>
               <View style={{ flex: 1, paddingRight: 6 }}>

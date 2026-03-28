@@ -20,14 +20,19 @@ interface AuthState {
   updateUser: (newData: Partial<User>) => void;
   logout: () => Promise<void>;
   hydrate: () => Promise<void>; 
+  showWelcomeSplash: boolean;
+  setShowWelcomeSplash: (show: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
+  showWelcomeSplash: true,
+
+  setShowWelcomeSplash: (show) => set({ showWelcomeSplash: show }),
 
   setUser: (userData, token, remember = false) => {
-    set({ user: userData, token: token || null });
+    set({ user: userData, token: token || null, showWelcomeSplash: true });
 
     if (userData && remember) {
       AsyncStorage.setItem('user', JSON.stringify(userData));
@@ -55,7 +60,8 @@ export const useAuthStore = create<AuthState>((set) => ({
       if (userString && tokenString) {
         set({ 
           user: JSON.parse(userString), 
-          token: tokenString 
+          token: tokenString,
+          showWelcomeSplash: true
         });
       }
     } catch (error) {
@@ -64,7 +70,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
-    set({ user: null, token: null });
+    set({ user: null, token: null, showWelcomeSplash: false });
     await AsyncStorage.multiRemove(['user', 'token']);
   },
 }));

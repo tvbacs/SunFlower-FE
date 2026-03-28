@@ -1,6 +1,7 @@
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
 // Cách hiển thị thông báo khi app đang mở
 Notifications.setNotificationHandler({
@@ -38,7 +39,12 @@ export async function registerForPushNotificationsAsync() {
       return;
     }
     // Lấy token nếu cần gửi Push từ Server (FCM/APNs)
-    // token = (await Notifications.getExpoPushTokenAsync()).data;
+    try {
+      const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? 'f001d2d3-14b9-492c-8141-dc6b90634dbd';
+      token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
+    } catch (e) {
+      console.log('Error getting push token', e);
+    }
   } else {
     console.log('Must use physical device for Push Notifications');
   }

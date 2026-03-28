@@ -3,6 +3,7 @@ import { View, TouchableOpacity, StyleSheet, Text, ActivityIndicator } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
+import * as AuthSession from 'expo-auth-session';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
@@ -19,17 +20,25 @@ export const SocialButton = () => {
   const { showAlert } = useAlert();
   const [loading, setLoading] = React.useState(false);
 
-  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
-    clientId: '784521404841-3c5d76tdnvatv5vslaievd2pas4i5go0.apps.googleusercontent.com',
+  const redirectUri = AuthSession.makeRedirectUri({
+    useProxy: true,
+  });
+
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    webClientId: '784521404841-3c5d76tdnvatv5vslaievd2pas4i5go0.apps.googleusercontent.com',
     iosClientId: '784521404841-279s3l7gjkreh78hij9f6h3ofd5h0arg.apps.googleusercontent.com',
     androidClientId: '784521404841-l6ghnou5ahpoie588hrrrdcb2n93tnhs.apps.googleusercontent.com',
+    redirectUri,
   });
 
   useEffect(() => {
     if (response?.type === 'success') {
-      const { id_token } = response.params;
+      const { authentication } = response;
+      const id_token = (response as any).params?.id_token || authentication?.idToken;
       if (id_token) {
         handleGoogleLoginWithBackend(id_token);
+      } else {
+        showAlert('Lỗi', 'Không lấy được token từ Google', 'error');
       }
     } else if (response?.type === 'error') {
       showAlert('Lỗi', 'Đăng nhập Google thất bại', 'error');

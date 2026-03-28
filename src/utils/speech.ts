@@ -1,14 +1,46 @@
 import * as Speech from 'expo-speech';
 import { useSettingsStore } from '../store/settingsStore';
+import { createAudioPlayer } from 'expo-audio';
+
+let globalAudioPlayer: any = null;
 
 export const speak = async (text: string) => {
   const settings = useSettingsStore.getState().voice;
   const learningLanguage = useSettingsStore.getState().learningLanguage || 'en';
   let currentIdentifier = settings.voiceIdentifier;
-  
-  // Auto-detect and force male voice if not set
+
+  // Stop any current speech before starting new one
+  if (globalAudioPlayer) {
+    try {
+      globalAudioPlayer.pause();
+      globalAudioPlayer.remove();
+    } catch (e) {}
+    globalAudioPlayer = null;
+  }
+
+  const isSpeaking = await Speech.isSpeakingAsync();
+  if (isSpeaking) {
+    await Speech.stop();
+  }
+
   try {
-     // @ts-ignore - Some expo-speech versions don't declare this type but it exists at runtime
+    // 1. Try High-Quality Cloud Audio (Google TTS)
+    // Extract language code from voiceIdentifier if it matches the learning language (e.g. en-US)
+    let langParam = currentIdentifier?.startsWith(learningLanguage.split('-')[0]) 
+      ? currentIdentifier 
+      : learningLanguage.split('-')[0];
+      
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${langParam}&q=${encodeURIComponent(text)}`;
+    
+    globalAudioPlayer = createAudioPlayer(url);
+    globalAudioPlayer.play();
+    return; // Success! Skip offline TTS
+  } catch (error) {
+    console.warn('Cloud TTS failed, falling back to offline TTS:', error);
+  }
+
+  // 2. Fallback to device offline TTS (Expo Speech)
+  try {
      const availableVoices = await Speech.getAvailableVoicesAsync();
      const langVoices: any[] = availableVoices.filter((v: any) => v.language.startsWith(learningLanguage));
      
@@ -39,13 +71,11 @@ export const speak = async (text: string) => {
         
         if (maleVoice) {
            currentIdentifier = maleVoice.identifier;
-           // Save it for future fast access
            useSettingsStore.getState().updateVoice({
               voiceIdentifier: maleVoice.identifier,
               language: maleVoice.language
            });
         } else {
-           // fallback
            currentIdentifier = langVoices[0].identifier;
            useSettingsStore.getState().updateVoice({
               voiceIdentifier: langVoices[0].identifier,
@@ -55,12 +85,6 @@ export const speak = async (text: string) => {
      }
   } catch (e) {
      console.log('Voice detection error:', e);
-  }
-
-  // Stop any current speech before starting new one
-  const isSpeaking = await Speech.isSpeakingAsync();
-  if (isSpeaking) {
-    await Speech.stop();
   }
 
   Speech.speak(text, {
@@ -73,6 +97,11 @@ export const speak = async (text: string) => {
 };
 
 export const stopSpeech = async () => {
+  if (globalAudioPlayer) {
+    try {
+      globalAudioPlayer.pause();
+    } catch (e) {}
+  }
   await Speech.stop();
 };
 

@@ -5,7 +5,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
 import * as Speech from 'expo-speech';
 import { useSettingsStore } from '../../store/settingsStore';
-import { getAvailableVoices } from '../../utils/speech';
+import { speak } from '../../utils/speech';
 import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -23,7 +23,6 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
   const { voice, updateVoice, learningLanguage } = useSettingsStore();
   const [showSettings, setShowSettings] = useState(false);
-  const [voices, setVoices] = useState<Speech.Voice[]>([]);
 
   // Import Topic States
   const [showImportModal, setShowImportModal] = useState(false);
@@ -57,54 +56,11 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   };
 
   useEffect(() => {
-    (async () => {
-      try {
-        const availableVoices = await getAvailableVoices();
-        // Filter voices based on selected language
-        const langVoices = availableVoices.filter((v: any) => 
-          v.language.startsWith(learningLanguage)
-        );
-        setVoices(langVoices);
-
-        // Auto-select or switch to a male voice / proper voice
-        const currentVoice = langVoices.find((v: any) => v.identifier === voice.voiceIdentifier);
-        const isCurrentMale = currentVoice && (
-          ((currentVoice as any).gender && (currentVoice as any).gender.toLowerCase() === 'male') ||
-          currentVoice.name.toLowerCase().includes('male') ||
-          currentVoice.name.toLowerCase().includes('david') ||
-          currentVoice.name.toLowerCase().includes('mark') ||
-          currentVoice.name.toLowerCase().includes('standard-b') ||
-          currentVoice.name.toLowerCase().includes('wavenet-b')
-        );
-
-        if (!isCurrentMale && langVoices.length > 0) {
-          const maleVoice = langVoices.find((v: any) => 
-            ((v as any).gender && (v as any).gender.toLowerCase() === 'male') || 
-            v.name.toLowerCase().includes('male') ||
-            v.name.toLowerCase().includes('david') ||
-            v.name.toLowerCase().includes('mark') ||
-            v.name.toLowerCase().includes('standard-b') ||
-            v.name.toLowerCase().includes('wavenet-b') ||
-            v.name.toLowerCase().includes('moy')
-          );
-          
-          if (maleVoice) {
-            updateVoice({ 
-              voiceIdentifier: maleVoice.identifier, 
-              language: maleVoice.language 
-            });
-          } else {
-            // fallback to first available if no male found
-            updateVoice({
-              voiceIdentifier: langVoices[0].identifier,
-              language: langVoices[0].language
-            });
-          }
-        }
-      } catch (e) {
-        console.log('Lỗi lấy danh sách giọng:', e);
-      }
-    })();
+    // Không cần quét giọng đọc offline nữa vì đã chuyển sang Cloud TTS
+    // Mặc định chọn giọng Mỹ (en-US) nếu chưa có
+    if (!voice.voiceIdentifier?.startsWith('en-')) {
+      updateVoice({ voiceIdentifier: 'en-US', language: 'en-US' });
+    }
   }, []);
 
   useEffect(() => {
@@ -260,37 +216,33 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 ))}
               </View>
 
-              <Text style={styles.sectionLabel}>Danh sách giọng đọc AI ({learningLanguage.toUpperCase()}):</Text>
-              {voices.length > 0 ? (
-                voices.map((v, i) => (
+              <Text style={styles.sectionLabel}>Giọng đọc Cloud AI ({learningLanguage.toUpperCase()}):</Text>
+              {[
+                { id: 'en-US', name: 'Tiếng Anh (Mỹ)' },
+                { id: 'en-GB', name: 'Tiếng Anh (Anh)' },
+                { id: 'en-AU', name: 'Tiếng Anh (Úc)' },
+                { id: 'en-IN', name: 'Tiếng Anh (Ấn Độ)' }
+              ].map((v) => (
                   <TouchableOpacity 
-                    key={v.identifier + i} 
-                    style={[styles.voiceItem, voice.voiceIdentifier === v.identifier && styles.activeVoice]}
+                    key={v.id} 
+                    style={[styles.voiceItem, voice.voiceIdentifier === v.id && styles.activeVoice]}
                     onPress={() => updateVoice({ 
-                      voiceIdentifier: v.identifier, 
-                      language: v.language 
+                      voiceIdentifier: v.id, 
+                      language: v.id 
                     })}
                   >
                     <View style={{ flex: 1 }}>
                       <Text style={styles.voiceName}>{v.name}</Text>
-                      <Text style={styles.voiceLang}>{v.language} ({v.quality})</Text>
+                      <Text style={styles.voiceLang}>Chất lượng cao</Text>
                     </View>
-                    {voice.voiceIdentifier === v.identifier && (
+                    {voice.voiceIdentifier === v.id && (
                       <Ionicons name="checkmark-circle" size={20} color={Colors.primary} />
                     )}
                   </TouchableOpacity>
-                ))
-              ) : (
-                <Text style={{ color: '#999', fontStyle: 'italic', padding: 10 }}>Đang quét giọng đọc...</Text>
-              )}
+              ))}
             </ScrollView>
             
-            <TouchableOpacity style={styles.testBtn} onPress={() => Speech.speak("Hello, welcome to Sun Flower. This is your new AI voice.", {
-              voice: voice.voiceIdentifier,
-              rate: voice.rate,
-              pitch: voice.pitch,
-              language: voice.language
-            })}>
+            <TouchableOpacity style={styles.testBtn} onPress={() => speak("Hello, welcome to Sun Flower. This is your new AI voice.")}>
               <Text style={styles.testBtnText}>Nghe thử giọng này 🔈</Text>
             </TouchableOpacity>
           </View>
