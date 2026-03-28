@@ -20,9 +20,7 @@ export const SocialButton = () => {
   const { showAlert } = useAlert();
   const [loading, setLoading] = React.useState(false);
 
-  const redirectUri = AuthSession.makeRedirectUri({
-    useProxy: true,
-  });
+  const redirectUri = AuthSession.makeRedirectUri();
 
   const [request, response, promptAsync] = Google.useAuthRequest({
     webClientId: '784521404841-3c5d76tdnvatv5vslaievd2pas4i5go0.apps.googleusercontent.com',

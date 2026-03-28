@@ -7,6 +7,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { useTheme } from '../../contexts/ThemeContext';
+import { AnimatedFrame } from '../../components/common/AnimatedFrame';
 
 export const LeaderboardScreen = () => {
   const { Colors } = useTheme();
@@ -55,19 +56,23 @@ export const LeaderboardScreen = () => {
         <View style={styles.podiumAvatarContainer}>
           <Image 
             source={{ uri: user.avatar_url || 'https://i.pravatar.cc/150?u=' + user._id }} 
-            style={[styles.podiumAvatar, isFirst && styles.podiumAvatarFirst]} 
+            style={[
+              styles.podiumAvatar, 
+              isFirst && styles.podiumAvatarFirst,
+              user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame]?.color ? { borderColor: SHOP_ITEMS_MAP[user.equipped_avatar_frame].color } : null
+            ]} 
           />
           <View style={[styles.rankBadge, { backgroundColor: color, zIndex: 20 }]}>
             <Text style={styles.rankBadgeText}>{rank}</Text>
           </View>
           {user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame] && (
-            <Image 
+            <AnimatedFrame 
               source={SHOP_ITEMS_MAP[user.equipped_avatar_frame].image} 
               style={[
-                { position: 'absolute', zIndex: 10 },
-                isFirst ? { width: 104, height: 104, top: -12, left: -12 } : { width: 78, height: 78, top: -9, left: -9 }
+                { position: 'absolute', zIndex: 10, borderRadius: 14 },
+                isFirst ? { width: 28, height: 28, bottom: 0, right: 0 } : { width: 20, height: 20, bottom: 0, right: 0 }
               ]} 
-              resizeMode="contain"
+              frameId={user.equipped_avatar_frame}
             />
           )}
         </View>
@@ -120,16 +125,20 @@ export const LeaderboardScreen = () => {
     return (
       <View style={styles.listItem}>
         <Text style={styles.listRank}>{rank}</Text>
-        <View style={{ position: 'relative' }}>
+        <View style={{ position: 'relative', marginLeft: 10, marginRight: 16 }}>
           <Image 
             source={{ uri: item.avatar_url || 'https://i.pravatar.cc/150?u=' + item._id }} 
-            style={styles.listAvatar} 
+            style={[
+              styles.listAvatar, 
+              { marginLeft: 0, marginRight: 0 },
+              item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame]?.color ? { borderWidth: 2, borderColor: SHOP_ITEMS_MAP[item.equipped_avatar_frame].color } : null
+            ]} 
           />
           {item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame] && (
-            <Image 
+            <AnimatedFrame 
               source={SHOP_ITEMS_MAP[item.equipped_avatar_frame].image} 
-              style={{ width: 60, height: 60, position: 'absolute', top: -7, left: 3, zIndex: 10 }} 
-              resizeMode="contain"
+              style={{ width: 18, height: 18, position: 'absolute', bottom: 0, right: 0, zIndex: 10, borderRadius: 9 }} 
+              frameId={item.equipped_avatar_frame}
             />
           )}
         </View>

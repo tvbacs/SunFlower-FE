@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   Image,
   TextInput,
   ActivityIndicator,
+  Animated,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
@@ -15,10 +16,67 @@ import { playCorrectSound } from '../utils/sound';
 import { ENDPOINTS } from '../constants/endpoints';
 import { SHOP_ITEMS_MAP } from '../constants/shopItems';
 import { useTheme } from '../contexts/ThemeContext';
+import { AnimatedFrame } from './common/AnimatedFrame';
+
+// Custom Animated Button for Multiple Choice
+const AnimatedOptionBtn = ({ label, isSelected, isCorrect, isError, disabled, onPress }: any) => {
+  const scale = useRef(new Animated.Value(1)).current;
+
+  const handlePressIn = () => {
+    if (disabled) return;
+    Animated.spring(scale, { toValue: 0.95, useNativeDriver: true }).start();
+  };
+
+  const handlePressOut = () => {
+    Animated.spring(scale, { toValue: 1, friction: 5, useNativeDriver: true }).start();
+  };
+
+  // Determine Colors based on state
+  let bgColor = '#FFF';
+  let borderColor = '#E5E7EB';
+  let shadowColor = '#D1D5DB';
+  let textColor = '#4B5563';
+
+  if (isCorrect) {
+    bgColor = '#10B981';
+    borderColor = '#059669';
+    shadowColor = '#047857';
+    textColor = '#FFF';
+  } else if (isError) {
+    bgColor = '#EF4444';
+    borderColor = '#DC2626';
+    shadowColor = '#B91C1C';
+    textColor = '#FFF';
+  } else if (isSelected) {
+    bgColor = '#DBEAFE';
+    borderColor = '#3B82F6';
+    shadowColor = '#2563EB';
+    textColor = '#1D4ED8';
+  }
+
+  return (
+    <TouchableOpacity
+      activeOpacity={1}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
+      onPress={onPress}
+      disabled={disabled}
+      style={{ marginBottom: 12 }}
+    >
+      <Animated.View style={[styles.optionContainer, { transform: [{ scale }] }]}>
+        {/* The 3D Shadow Layer */}
+        <View style={[styles.optionShadow, { backgroundColor: shadowColor }]} />
+        {/* The Front Button Layer */}
+        <View style={[styles.optionFront, { backgroundColor: bgColor, borderColor }]}>
+          <Text style={[styles.optionTextPremium, { color: textColor }]}>{label}</Text>
+        </View>
+      </Animated.View>
+    </TouchableOpacity>
+  );
+};
 
 export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOptions, onPressUser }: any) => {
   const { Colors } = useTheme();
-  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
 
   const { showAlert } = useAlert();
   const [answerText, setAnswerText] = useState('');
@@ -109,369 +167,447 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
 
   return (
     <View style={styles.postCard}>
-      {/* Header bài viết */}
+      {/* Premium Header */}
       <View style={styles.postHeader}>
-        <TouchableOpacity onPress={() => onPressUser && onPressUser(item.user_id?._id)} style={{ position: 'relative' }}>
-          <Image source={{ uri: item.user_id?.avatar_url || 'https://i.pravatar.cc/150?img=12' }} style={styles.avatar} />
+        <TouchableOpacity onPress={() => onPressUser && onPressUser(item.user_id?._id)} style={styles.avatarWrapper}>
+          <Image 
+            source={{ uri: item.user_id?.avatar_url || 'https://i.pravatar.cc/150?img=12' }} 
+            style={[
+              styles.avatar, 
+              item.user_id?.equipped_avatar_frame && SHOP_ITEMS_MAP[item.user_id.equipped_avatar_frame]?.color 
+                ? { borderWidth: 3, borderColor: SHOP_ITEMS_MAP[item.user_id.equipped_avatar_frame].color } 
+                : null
+            ]} 
+          />
           {item.user_id?.equipped_avatar_frame && SHOP_ITEMS_MAP[item.user_id.equipped_avatar_frame] && (
-            <Image 
+            <AnimatedFrame 
               source={SHOP_ITEMS_MAP[item.user_id.equipped_avatar_frame].image} 
-              style={{ width: 56, height: 56, position: 'absolute', top: -6, left: -6, zIndex: 10 }} 
-              resizeMode="contain"
+              style={styles.frameDecoration} 
+              frameId={item.user_id.equipped_avatar_frame}
             />
           )}
         </TouchableOpacity>
+        
         <TouchableOpacity style={styles.userInfo} onPress={() => onPressUser && onPressUser(item.user_id?._id)}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <View style={styles.nameRow}>
             {item.user_id?.equipped_badge && SHOP_ITEMS_MAP[item.user_id.equipped_badge] && (
               <Image 
                 source={SHOP_ITEMS_MAP[item.user_id.equipped_badge].image} 
-                style={{ width: 16, height: 16, marginRight: 4 }} 
+                style={styles.badgeIcon} 
                 resizeMode="contain" 
               />
             )}
-            <Text style={styles.username}>{item.user_id?.username || 'Người dùng ẩn danh'}</Text>
+            <Text style={styles.username} numberOfLines={1} ellipsizeMode="tail">{item.user_id?.username || 'Người dùng ẩn danh'}</Text>
           </View>
           <Text style={styles.time}>{timeString}</Text>
         </TouchableOpacity>
 
-        {(item.user_id?.streak_days > 0) ? (
-          <View style={styles.streakContainer}>
-            <Ionicons name="flame" size={18} color="#FF9800" />
-            <Text style={styles.streakText}>{item.user_id.streak_days}</Text>
-          </View>
-        ) : null}
-
-        <TouchableOpacity style={{ marginLeft: 12, padding: 4 }} onPress={() => onOpenOptions(item)}>
-          <Ionicons name="ellipsis-horizontal" size={20} color={Colors.textSecondary} />
+        <TouchableOpacity style={styles.optionsDotBtn} onPress={() => onOpenOptions(item)}>
+          <Ionicons name="ellipsis-vertical" size={20} color="#9CA3AF" />
         </TouchableOpacity>
       </View>
 
-      {/* Nội dung */}
+      {/* Post Content */}
       <Text style={styles.content}>{item.content}</Text>
 
-      {/* INTERACTIVE EXERCISE BLOCK */}
+      {/* Premium Interactive Exercise Block */}
       {item.post_type && item.post_type !== 'normal' && item.exercise_data && (
-        <View style={styles.exerciseBlock}>
-          <Text style={styles.exerciseTitle}>
-            {item.post_type === 'fill_blank' && 'Chọn từ điền vào chỗ trống'}
-            {item.post_type === 'order_words' && 'Sắp xếp các cụm từ sau'}
-            {item.post_type === 'translate' && 'Dịch câu sau'}
-            {item.post_type === 'image_guess' && 'Đoán chữ qua hình ảnh'}
-          </Text>
-          
-          {item.post_type === 'order_words' ? (
-            <View style={styles.orderWordsPreview}>
-              <View style={styles.chunksWrapper}>
-                {item.exercise_data.words?.map((word: string, idx: number) => (
-                  <View key={idx} style={styles.chunkItem}>
-                    <Text style={styles.chunkNum}>{idx + 1}</Text>
-                    <Text style={styles.chunkText}>{word}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-          ) : item.post_type === 'image_guess' ? (
-             <Text style={styles.exerciseQuestion}>Dựa vào bức ảnh bên dưới, hãy đoán xem đây là chữ/từ gì nhé!</Text>
-          ) : (
-            <Text style={styles.exerciseQuestion}>
-              {item.post_type === 'fill_blank' ? item.exercise_data.question : item.exercise_data.translation_source}
+        <View style={styles.exerciseCard}>
+          <View style={[styles.exerciseHeader, { backgroundColor: Colors.primary }]}>
+            <Ionicons name="game-controller" size={18} color="#000" />
+            <Text style={[styles.exerciseTitle, { color: '#000' }]}>
+              {item.post_type === 'fill_blank' && 'ĐIỀN TỪ CÒN THIẾU'}
+              {item.post_type === 'order_words' && 'SẮP XẾP CÂU'}
+              {item.post_type === 'translate' && 'THỬ TÀI DỊCH THUẬT'}
+              {item.post_type === 'image_guess' && 'ĐOÁN CHỮ QUA ẢNH'}
             </Text>
-          )}
+          </View>
+          
+          <View style={styles.exerciseBody}>
+            {item.post_type === 'order_words' ? (
+              <View style={styles.orderWordsPreview}>
+                <View style={styles.chunksWrapper}>
+                  {item.exercise_data.words?.map((word: string, idx: number) => (
+                    <View key={idx} style={styles.chunkItemPremium}>
+                      <Text style={styles.chunkTextBtn}>{word}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+            ) : item.post_type === 'image_guess' ? (
+                <Text style={styles.exerciseQuestion}>Dựa vào bức ảnh bên trên, hãy đoán xem người đăng muốn nói về từ nào?</Text>
+            ) : (
+              <Text style={styles.exerciseQuestion}>
+                {item.post_type === 'fill_blank' ? item.exercise_data.question : item.exercise_data.translation_source}
+              </Text>
+            )}
 
-          {/* Dành cho dạng Điền chữ & Sắp xếp */}
-          {(item.post_type === 'fill_blank' || item.post_type === 'order_words') && item.exercise_data.options && (
-            <View style={styles.optionsContainer}>
-              {item.exercise_data.options.map((opt: string, idx: number) => {
-                const isSelected = selectedOption === idx;
-                const isCorrectAns = hasAnswered && idx.toString() === item.exercise_data.correct_order;
-                const isWrongSelected = hasAnswered && myAnswer?.answer_text === idx.toString() && !myAnswer?.is_correct;
+            {/* Premium Multi-choice Block */}
+            {(item.post_type === 'fill_blank' || item.post_type === 'order_words') && item.exercise_data.options && (
+              <View style={styles.optionsContainer}>
+                {item.exercise_data.options.map((opt: string, idx: number) => {
+                  const isSelected = selectedOption === idx;
+                  const isCorrectAns = hasAnswered && idx.toString() === item.exercise_data.correct_order;
+                  const isWrongSelected = hasAnswered && myAnswer?.answer_text === idx.toString() && !myAnswer?.is_correct;
 
-                return (
-                  <TouchableOpacity
-                    key={idx}
-                    activeOpacity={0.7}
-                    disabled={hasAnswered || isAnswering}
-                    style={[
-                      styles.optionBtn,
-                      isSelected && styles.optionSelected,
-                      isCorrectAns && styles.optionCorrect,
-                      isWrongSelected && styles.optionError
-                    ]}
-                    onPress={() => handleAnswerMultiChoice(idx)}
-                  >
-                    <Text style={[
-                      styles.optionText, 
-                      (isSelected || isCorrectAns || isWrongSelected) && styles.optionTextWhite
-                    ]}>
-                      {['A', 'B', 'C', 'D'][idx]}. {opt}
-                    </Text>
+                  return (
+                    <AnimatedOptionBtn
+                      key={idx}
+                      label={`${['A', 'B', 'C', 'D'][idx]}. ${opt}`}
+                      isSelected={isSelected}
+                      isCorrect={isCorrectAns}
+                      isError={isWrongSelected}
+                      disabled={hasAnswered || isAnswering}
+                      onPress={() => handleAnswerMultiChoice(idx)}
+                    />
+                  );
+                })}
+              </View>
+            )}
+
+            {/* Premium Translation/Input Block */}
+            {item.post_type === 'translate' && (
+              <View style={styles.translateContainer}>
+                <TextInput
+                  style={[styles.translateInputPremium, hasAnswered && styles.translateInputDisabled]}
+                  placeholder="Nhập câu dịch hoặc đáp án của bạn..."
+                  placeholderTextColor="#9CA3AF"
+                  value={hasAnswered ? myAnswer?.answer_text : answerText}
+                  onChangeText={setAnswerText}
+                  editable={!hasAnswered && !isAnswering}
+                  multiline
+                />
+                {!hasAnswered && (
+                  <TouchableOpacity style={styles.submitBtnPremium} onPress={handleAnswerTranslate} disabled={isAnswering}>
+                    {isAnswering ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.submitBtnText}>KIỂM TRA ĐÁP ÁN</Text>}
                   </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
+                )}
+                {hasAnswered && (
+                  <View style={[styles.feedbackCard, myAnswer?.is_correct ? styles.feedbackSuccessBg : styles.feedbackErrorBg]}>
+                    <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 4}}>
+                      <Ionicons name={myAnswer?.is_correct ? "checkmark-circle" : "close-circle"} size={22} color={myAnswer?.is_correct ? '#059669' : '#DC2626'} style={{marginRight: 6}} />
+                      <Text style={[styles.feedbackHeading, { color: myAnswer?.is_correct ? '#059669' : '#DC2626' }]}>
+                        {myAnswer?.is_correct ? 'Tuyệt vời!' : 'Chưa chính xác!'}
+                      </Text>
+                    </View>
+                    <Text style={styles.correctAnswerLabel}>
+                      Đáp án đúng: <Text style={styles.correctAnswerText}>{item.exercise_data?.translation_target}</Text>
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
 
-          {/* Dành cho dạng Dịch câu */}
-          {item.post_type === 'translate' && (
-            <View style={styles.translateContainer}>
-              <TextInput
-                style={[styles.translateInput, hasAnswered && styles.translateInputDisabled]}
-                placeholder="Nhập câu dịch của bạn..."
-                placeholderTextColor="#999"
-                value={hasAnswered ? myAnswer?.answer_text : answerText}
-                onChangeText={setAnswerText}
-                editable={!hasAnswered && !isAnswering}
-                multiline
-              />
-              {!hasAnswered && (
-                <TouchableOpacity style={styles.submitBtn} onPress={handleAnswerTranslate} disabled={isAnswering}>
-                  {isAnswering ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.submitBtnText}>Gửi đáp án</Text>}
-                </TouchableOpacity>
-              )}
-              {hasAnswered && (
-                <View style={styles.feedbackContainer}>
-                  <Text style={[styles.feedbackText, myAnswer?.is_correct ? styles.textSuccess : styles.textDanger]}>
-                    {myAnswer?.is_correct ? '✅ Đã trả lời đúng!' : '❌ Trả lời chưa chính xác'}
-                  </Text>
-                  <Text style={styles.correctAnswerLabel}>
-                    Đáp án chuẩn: <Text style={styles.correctAnswerText}>{item.exercise_data?.translation_target}</Text>
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
-
-          {/* Dành cho dạng Đoán Hình */}
-          {item.post_type === 'image_guess' && (
-            <View style={styles.translateContainer}>
-              <TextInput
-                style={[styles.translateInput, hasAnswered && styles.translateInputDisabled, { minHeight: 50 }]}
-                placeholder="Nhập đáp án của bạn..."
-                placeholderTextColor="#999"
-                value={hasAnswered ? myAnswer?.answer_text : answerText}
-                onChangeText={setAnswerText}
-                editable={!hasAnswered && !isAnswering}
-              />
-              {!hasAnswered && (
-                <TouchableOpacity style={styles.submitBtn} onPress={handleAnswerImageGuess} disabled={isAnswering}>
-                  {isAnswering ? <ActivityIndicator color="#fff" size="small" /> : <Text style={styles.submitBtnText}>Gửi đáp án</Text>}
-                </TouchableOpacity>
-              )}
-              {hasAnswered && (
-                <View style={styles.feedbackContainer}>
-                  <Text style={[styles.feedbackText, myAnswer?.is_correct ? styles.textSuccess : styles.textDanger]}>
-                    {myAnswer?.is_correct ? '✅ Chính xác!' : '❌ Sai rồi!'}
-                  </Text>
-                  <Text style={styles.correctAnswerLabel}>
-                    Đáp án đúng: <Text style={styles.correctAnswerText}>{item.exercise_data?.image_answer}</Text>
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
+            {/* Premium Guess Word Input Block */}
+            {item.post_type === 'image_guess' && (
+              <View style={styles.translateContainer}>
+                <TextInput
+                  style={[styles.translateInputPremium, hasAnswered && styles.translateInputDisabled, { minHeight: 80 }]}
+                  placeholder="Gõ từ bạn đoán được..."
+                  placeholderTextColor="#9CA3AF"
+                  value={hasAnswered ? myAnswer?.answer_text : answerText}
+                  onChangeText={setAnswerText}
+                  editable={!hasAnswered && !isAnswering}
+                />
+                {!hasAnswered && (
+                  <TouchableOpacity style={styles.submitBtnPremium} onPress={handleAnswerImageGuess} disabled={isAnswering}>
+                    {isAnswering ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.submitBtnText}>ĐOÁN TỪ NÀY!</Text>}
+                  </TouchableOpacity>
+                )}
+                {hasAnswered && (
+                  <View style={[styles.feedbackCard, myAnswer?.is_correct ? styles.feedbackSuccessBg : styles.feedbackErrorBg]}>
+                    <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 4}}>
+                      <Ionicons name={myAnswer?.is_correct ? "checkmark-circle" : "close-circle"} size={22} color={myAnswer?.is_correct ? '#059669' : '#DC2626'} style={{marginRight: 6}} />
+                      <Text style={[styles.feedbackHeading, { color: myAnswer?.is_correct ? '#059669' : '#DC2626' }]}>
+                        {myAnswer?.is_correct ? 'Chính Xoác!' : 'Trật lất rồi!'}
+                      </Text>
+                    </View>
+                    <Text style={styles.correctAnswerLabel}>
+                      Kết quả: <Text style={styles.correctAnswerText}>{item.exercise_data?.image_answer}</Text>
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
         </View>
       )}
 
-      {/* Ảnh bài viết */}
+      {/* Post Image */}
       {item.image_url ? (
-        <Image source={{ uri: item.image_url }} style={styles.postImage} resizeMode="cover" />
+        <View style={styles.imageWrapper}>
+          <Image source={{ uri: item.image_url }} style={styles.postImagePremium} resizeMode="cover" />
+        </View>
       ) : null}
 
     </View>
   );
 };
 
-const getStyles = (Colors: any) => StyleSheet.create({
+const styles = StyleSheet.create({
   postCard: {
-    backgroundColor: Colors.white,
-    padding: 16,
-    paddingBottom: 20,
-    marginBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
+    backgroundColor: '#FFF',
+    borderRadius: 24,
+    paddingTop: 20,
+    paddingHorizontal: 0,
+    marginHorizontal: 16,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.06,
+    shadowRadius: 16,
+    elevation: 4,
   },
   postHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 16,
+    paddingHorizontal: 18,
+  },
+  avatarWrapper: {
+    position: 'relative',
+    marginRight: 14,
   },
   avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    marginRight: 12,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#F3F4F6',
+  },
+  frameDecoration: {
+    width: 22,
+    height: 22,
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    zIndex: 10,
+    borderRadius: 11,
+    backgroundColor: '#FFF',
   },
   userInfo: {
     flex: 1,
   },
-  username: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  time: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 2,
-  },
-  streakContainer: {
+  nameRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF3E0',
+    marginBottom: 2,
+  },
+  badgeIcon: {
+    width: 16,
+    height: 16,
+    marginRight: 6,
+  },
+  username: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#111827',
+    flexShrink: 1,
+  },
+  time: {
+    fontSize: 13,
+    color: '#9CA3AF',
+    fontWeight: '500',
+  },
+  premiumStreakBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF7ED', // Orange tiny tint
+    borderWidth: 1,
+    borderColor: '#FFEDD5',
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 12,
   },
-  streakText: {
+  streakIconCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#F97316',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  streakTextPremium: {
     fontSize: 13,
-    fontWeight: '700',
-    color: '#FF9800',
-    marginLeft: 4,
+    fontWeight: '800',
+    color: '#F97316',
+    marginLeft: 6,
+  },
+  optionsDotBtn: {
+    marginLeft: 12,
+    padding: 6,
+    borderRadius: 10,
+    backgroundColor: '#F9FAFB',
   },
   content: {
     fontSize: 15,
-    lineHeight: 22,
-    color: Colors.text,
-    marginBottom: 12,
+    lineHeight: 24,
+    color: '#374151',
+    marginBottom: 16,
+    paddingHorizontal: 18,
   },
-  postImage: {
+  imageWrapper: {
+    overflow: 'hidden',
+    marginTop: 8,
+  },
+  postImagePremium: {
     width: '100%',
-    height: 280,
-    borderRadius: 12,
-    marginTop: 8,
+    height: 300,
   },
-  exerciseBlock: {
-    backgroundColor: '#F8F9FA',
-    borderRadius: 16,
-    padding: 16,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
+  // Exercise Section Premium
+  exerciseCard: {
+    backgroundColor: '#FFF',
+    borderTopWidth: 0,
+    borderBottomWidth: 2,
+    borderLeftWidth: 0,
+    borderRightWidth: 0,
+    borderColor: '#E2E8F0',
+    overflow: 'hidden',
+    marginBottom: 0,
+  },
+  exerciseHeader: {
+    backgroundColor: '#EEF2FF',
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 0,
   },
   exerciseTitle: {
     fontSize: 13,
-    fontWeight: '700',
-    color: Colors.primary,
-    marginBottom: 8,
-    textTransform: 'uppercase',
+    fontWeight: '900',
+    color: '#4F46E5',
+    marginLeft: 8,
+    letterSpacing: 0.5,
+  },
+  exerciseBody: {
+    padding: 18,
   },
   exerciseQuestion: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 16,
-    lineHeight: 24,
+    fontSize: 17,
+    fontWeight: 'bold',
+    color: '#1E293B',
+    marginBottom: 10,
+    lineHeight: 26,
+    textAlign: 'left',
   },
   orderWordsPreview: {
-    marginBottom: 16,
+    marginBottom: 20,
   },
   chunksWrapper: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+    justifyContent: 'center'
   },
-  chunkItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.white,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
+  chunkItemPremium: {
+    backgroundColor: '#FFF',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: Colors.primary,
+    borderColor: '#CBD5E1',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
   },
-  chunkNum: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.primary,
-    marginRight: 6,
-  },
-  chunkText: {
+  chunkTextBtn: {
     fontSize: 15,
-    color: Colors.text,
-    fontWeight: '500',
+    color: '#334155',
+    fontWeight: '700',
   },
   optionsContainer: {
-    gap: 10,
+    marginTop: 5,
   },
-  optionBtn: {
-    backgroundColor: Colors.white,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
+  // Animated Option Btn styles
+  optionContainer: {
+    width: '100%',
+    height: 58,
   },
-  optionText: {
-    fontSize: 15,
-    color: Colors.text,
-    fontWeight: '500',
+  optionShadow: {
+    position: 'absolute',
+    top: 2,
+    left: 0,
+    right: 0,
+    bottom: -2,
+    borderRadius: 16,
   },
-  optionSelected: {
-    borderColor: Colors.primary,
-    backgroundColor: '#E3F2FD',
+  optionFront: {
+    borderRadius: 16,
+    height: '100%',
+    borderWidth: 2,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
   },
-  optionCorrect: {
-    borderColor: '#4CAF50',
-    backgroundColor: '#4CAF50',
+  optionTextPremium: {
+    fontSize: 16,
+    fontWeight: '700',
   },
-  optionError: {
-    borderColor: '#F44336',
-    backgroundColor: '#F44336',
-  },
-  optionTextWhite: {
-    color: Colors.white,
-  },
+  // Translate Inputs
   translateContainer: {
-    marginTop: 4,
+    marginTop: 2,
   },
-  translateInput: {
-    backgroundColor: Colors.white,
-    borderRadius: 12,
-    padding: 12,
-    fontSize: 15,
-    color: Colors.text,
+  translateInputPremium: {
+    backgroundColor: '#FFF',
+    borderRadius: 16,
+    padding: 14,
+    fontSize: 14,
+    fontWeight: '400',
+    color: '#1E293B',
     borderWidth: 1,
-    borderColor: Colors.border,
+    borderColor: '#E2E8F0',
     marginBottom: 12,
+    minHeight: 120,
+    textAlignVertical: 'top',
   },
   translateInputDisabled: {
-    backgroundColor: '#F5F5F5',
-    color: '#666',
+    backgroundColor: '#F1F5F9',
+    borderColor: '#E2E8F0',
+    color: '#64748B',
   },
-  submitBtn: {
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
-    paddingVertical: 12,
+  submitBtnPremium: {
+    backgroundColor: '#FFF',
+    borderRadius: 16,
+    paddingVertical: 15,
     alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
   },
   submitBtnText: {
-    color: Colors.white,
+    color: '#334155',
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
+    letterSpacing: 0.4,
   },
-  feedbackContainer: {
-    marginTop: 8,
+  feedbackCard: {
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
   },
-  feedbackText: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginBottom: 4,
+  feedbackSuccessBg: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#A7F3D0',
   },
-  textSuccess: {
-    color: '#4CAF50',
+  feedbackErrorBg: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
   },
-  textDanger: {
-    color: '#F44336',
+  feedbackHeading: {
+    fontSize: 17,
+    fontWeight: '900',
   },
   correctAnswerLabel: {
     fontSize: 14,
-    color: Colors.textSecondary,
-    fontStyle: 'italic',
+    color: '#475569',
+    marginTop: 4,
   },
   correctAnswerText: {
-    fontWeight: '700',
-    color: Colors.text,
+    fontWeight: '800',
+    color: '#1E293B',
+    fontSize: 15,
   },
 });

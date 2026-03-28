@@ -1,8 +1,9 @@
 import 'react-native-gesture-handler';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { useAuthStore } from './src/store/authStore'; 
+import { useSettingsStore } from './src/store/settingsStore';
 import AuthStack from './src/navigation/AuthStack';   
 import MainTab from './src/navigation/MainTab';       
 import { CreatePostScreen } from './src/screens/post/CreatePostScreen';
@@ -12,14 +13,23 @@ import { SearchScreen } from './src/screens/search/SearchScreen';
 import { AlertProvider } from './src/contexts/AlertContext';
 import { AdminStack } from './src/navigation/AdminStack';
 import { ThemeProvider } from './src/contexts/ThemeContext';
+import { SplashScreen } from './src/screens/splash/SplashScreen';
+import { LanguageSelectionScreen } from './src/screens/auth/LanguageSelectionScreen';
+import { ShopScreen } from './src/screens/shop/ShopScreen';
+import { MatchingGameScreen } from './src/screens/learn/MatchingGameScreen';
+import { FlashcardGameScreen } from './src/screens/learn/FlashcardGameScreen';
 
 const Root = createStackNavigator();
 
 export default function App() {
   const { user, hydrate } = useAuthStore();
+  const { hasSelectedLanguage } = useSettingsStore();
+  const [showSplash, setShowSplash] = useState(true);
 
   useEffect(() => {
     hydrate?.();
+    const t = setTimeout(() => setShowSplash(false), 2500);
+    return () => clearTimeout(t);
   }, []);
 
   return (
@@ -27,20 +37,29 @@ export default function App() {
       <AlertProvider>
         <NavigationContainer>
           <Root.Navigator screenOptions={{ headerShown: false }}>
-            {user ? (
-              <>
-                {/* Nếu đã đăng nhập, vào thẳng màn hình chính (Tabs) */}
-                <Root.Screen name="Main" component={MainTab} />
-                <Root.Group screenOptions={{ presentation: 'modal' }}>
-                  <Root.Screen name="CreatePost" component={CreatePostScreen} />
-                  <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
-                  <Root.Screen name="Search" component={SearchScreen} />
-                </Root.Group>
-                <Root.Screen name="PublicProfile" component={PublicProfileScreen} />
-                <Root.Screen name="AdminStack" component={AdminStack} />
-              </>
+            {showSplash ? (
+              <Root.Screen name="Splash" component={SplashScreen} />
+            ) : user ? (
+              !hasSelectedLanguage ? (
+                <Root.Screen name="LanguageSelection" component={LanguageSelectionScreen} />
+              ) : (
+                <>
+                  <Root.Screen name="Main" component={MainTab} />
+                  <Root.Group screenOptions={{ presentation: 'modal' }}>
+                    <Root.Screen name="CreatePost" component={CreatePostScreen} />
+                    <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
+                    <Root.Screen name="Search" component={SearchScreen} />
+                    <Root.Screen name="Shop" component={ShopScreen} />
+                  </Root.Group>
+                  <Root.Group screenOptions={{ presentation: 'card' }}>
+                    <Root.Screen name="MatchingGame" component={MatchingGameScreen} />
+                    <Root.Screen name="FlashcardGame" component={FlashcardGameScreen} />
+                  </Root.Group>
+                  <Root.Screen name="PublicProfile" component={PublicProfileScreen} />
+                  <Root.Screen name="AdminStack" component={AdminStack} />
+                </>
+              )
             ) : (
-              // Nếu chưa đăng nhập, mở luồng Login/Register
               <Root.Screen name="Auth" component={AuthStack} />
             )}
           </Root.Navigator>

@@ -67,14 +67,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     fetchSession();
   }, []);
 
-  // Preload audio when question changes for faster response
-  useEffect(() => {
-    if (questions.length > 0 && currentIndex < questions.length) {
-      const q = questions[currentIndex];
-      const wordToPreload = (q.target_word || '').split('=')[0].trim();
-      if (wordToPreload) speak(wordToPreload);
-    }
-  }, [currentIndex, questions.length]);
+
 
   const fetchSession = async () => {
     try {
@@ -331,7 +324,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           ) : null}
 
           {/* If the question itself is important (e.g. fill_blank sentence) */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', width: '100%', marginTop: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', width: '100%', marginTop: 5 }}>
             <Text style={[styles.questionText, { flexShrink: 1 }]}>
               {currentQ.question_type === 'fill_blank' && currentQ.answer
                 ? currentQ.question.replace(/_{3,}/g, Array((currentQ.ai_target || currentQ.answer.split('=')[0]).trim().length).fill('_').join(' '))
@@ -348,43 +341,76 @@ export const QuizScreen = ({ route, navigation }: any) => {
             )}
           </View>
 
-          {/* Show Vietnamese meaning for typing modes */}
-          {((currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'fill_blank') && currentQ.native_meaning) && (
-            <View style={styles.hintBlock}>
-              <Text style={styles.nativeMeaning}>
-                🇻🇳 {currentQ.native_meaning}
-                {currentQ.type ? <Text style={{fontWeight: 'normal', color: '#666'}}> ({currentQ.type})</Text> : null}
-              </Text>
-              
-              <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 8, marginBottom: 4}}>
-                <TouchableOpacity 
-                  onPress={() => playPronunciation((currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'fill_blank') ? currentQ.answer : currentQ.target_word)} 
-                  style={{ padding: 6, backgroundColor: '#E3F2FD', borderRadius: 20 }}
-                >
-                  <Ionicons name="volume-medium" size={18} color="#1E88E5" />
-                </TouchableOpacity>
-                <Text style={[styles.popupPronun, { marginLeft: 8, flexShrink: 1 }]}>
-                  {currentQ.chosen_pronun !== undefined ? currentQ.chosen_pronun : (currentQ.pronunciation || '')}
+          {/* Consolidated Hint Card for ALL question types */}
+          {(currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
+            <View style={[styles.hintBlock, { marginTop: 15 }]}>
+              {/* 1. Native Meaning (Vietnamese) */}
+              {currentQ.native_meaning && (
+                <Text style={[styles.nativeMeaning, { marginBottom: 8 }]}>
+                  🇻🇳 {currentQ.native_meaning}
+                  {currentQ.type ? <Text style={{fontWeight: 'normal', color: '#666'}}> ({currentQ.type})</Text> : null}
                 </Text>
-              </View>
-              
-              {(currentQ.question_type === 'image_to_target_word' && currentQ.example_target) ? (
-                 <Text style={[styles.popupExample, {marginTop: 6, color: '#555'}]}>
-                   💡 {
-                     currentQ.target_word.split('=').reduce((acc: string, word: string) => {
-                       const w = word.trim();
-                       if (!w) return acc;
-                       return acc.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), Array(w.length).fill('_').join(' '));
-                     }, currentQ.example_target)
-                   }
-                 </Text>
-              ) : null}
+              )}
 
-              {(currentQ.question_type === 'fill_blank' && currentQ.sentence_vi) ? (
-                 <Text style={[styles.popupExample, {marginTop: 6, color: '#555'}]}>
-                   💡 {currentQ.sentence_vi}
-                 </Text>
-              ) : null}
+              {/* 2. English Synonyms from dedicated synonym field */}
+              {!!currentQ.synonym && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: 'rgba(217,119,6,0.08)', borderRadius: 8 }}>
+                  <Text style={{ fontSize: 15, color: '#D97706', fontWeight: 'bold' }}>≈</Text>
+                  {currentQ.synonym.split('=').map((s: string, i: number) => (
+                    <Text key={i} style={{ fontSize: 13, color: '#92400E', fontWeight: '700' }}>
+                      {s.trim()}{i < currentQ.synonym.split('=').length - 1 ? ',' : ''}
+                    </Text>
+                  ))}
+                </View>
+              )}
+
+              {/* 3. Pronunciation Row */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: (currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0 }}>
+                <TouchableOpacity 
+                  onPress={() => playPronunciation(currentQ.target_word)} 
+                  style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#FFECB3', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 }}
+                >
+                  <Ionicons name="volume-medium" size={18} color="#FFA000" />
+                </TouchableOpacity>
+                <View style={{ marginLeft: 12 }}>
+                  <Text style={{ fontSize: 11, color: '#A0522D', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 1 }}>Phát âm:</Text>
+                  <Text style={[styles.popupPronun, { marginLeft: 0, color: '#5D4037', fontWeight: '600' }]}>
+                    {currentQ.chosen_pronun !== undefined ? currentQ.chosen_pronun : (currentQ.pronunciation || '/.../')}
+                  </Text>
+                </View>
+              </View>
+
+              {/* 4. Examples Section */}
+              {(currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) && (() => {
+                const exampleText = currentQ.example_target || currentQ.sentence || '';
+                // Build list of words to mask: target_word + all synonyms
+                const wordsToMask = [
+                  currentQ.target_word,
+                  ...(currentQ.synonym ? currentQ.synonym.split('=') : [])
+                ].map((w: string) => w?.trim()).filter(Boolean);
+                
+                const masked = wordsToMask.reduce((acc: string, word: string) => {
+                  return acc.replace(
+                    new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
+                    Array(word.length).fill('_').join(' ')
+                  );
+                }, exampleText);
+
+                return (
+                  <View style={{ marginTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.05)', paddingTop: 10 }}>
+                    {exampleText ? (
+                      <Text style={[styles.popupExample, { color: '#5D4037' }]}>
+                        💡 {masked}
+                      </Text>
+                    ) : null}
+                    {currentQ.sentence_vi || currentQ.example_native ? (
+                      <Text style={[styles.popupExample, { marginTop: 4, color: '#888', fontStyle: 'italic' }]}>
+                        🇻🇳 {currentQ.sentence_vi || currentQ.example_native}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              })()}
             </View>
           )}
         </View>
@@ -403,7 +429,15 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 autoCorrect={false}
                 onSubmitEditing={handleTypingSubmit}
               />
-              <TouchableOpacity style={styles.hintBtn} onPress={() => setTypedAnswer(currentQ.ai_target || currentQ.answer.split('=')[0].trim())}>
+              <TouchableOpacity 
+                style={styles.hintBtn} 
+                onPress={() => {
+                  const fullWord = (currentQ.ai_target || currentQ.answer.split('=')[0].trim());
+                  // Only hint first 1/3 of the word characters
+                  const hintLength = Math.ceil(fullWord.length / 3);
+                  setTypedAnswer(fullWord.slice(0, hintLength));
+                }}
+              >
                 <Text style={styles.hintText}>Gợi ý</Text>
               </TouchableOpacity>
             </View>
@@ -559,7 +593,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     width: '100%',
     height: 200,
     borderRadius: 8,
-    marginBottom: 20,
+    marginBottom: 10,
   },
   questionText: {
     fontSize: 16,
@@ -578,7 +612,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderWidth: 2,
     borderColor: '#EAEAEA',
     borderRadius: 10,
-    paddingVertical: 18,
+    paddingVertical: 16,
     paddingHorizontal: 20,
     alignItems: 'center',
     justifyContent: 'center',
@@ -607,21 +641,21 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   typingSection: {
     paddingHorizontal: 20,
-    marginTop: 10,
+    marginTop: 0,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#fff',
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: '#EAEAEA',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    height: 50,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 56,
   },
   typingInput: {
     flex: 1,
-    fontSize: 15,
+    fontSize: 17,
     color: Colors.text,
   },
   hintBtn: {
@@ -633,13 +667,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 14,
   },
   hintBlock: {
-    backgroundColor: '#F3F9FF',
-    padding: 16,
-    borderRadius: 12,
-    marginTop: 20,
-    marginBottom: 8,
+    backgroundColor: '#FFFDE7', // Light soft yellow
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    marginTop: 10,
+    marginBottom: 2,
     borderWidth: 1,
-    borderColor: '#D0E4FF',
+    borderColor: '#FFF9C4',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
   nativeMeaning: {
     fontSize: 16,
@@ -653,9 +693,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: 'normal',
   },
   submitTypingBtn: {
-    backgroundColor: '#1E88E5',
-    borderRadius: 8,
-    height: 44,
+    backgroundColor: '#3b82f6',
+    borderRadius: 12,
+    height: 52,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 16,

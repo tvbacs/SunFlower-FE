@@ -7,7 +7,7 @@ import { HomeScreen } from '../screens/home/HomeScreen';
 import { LearnStack } from '../navigation/LearnStack';
 import { LeaderboardScreen } from '../screens/leaderboard/LeaderboardScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
-import { ShopScreen } from '../screens/shop/ShopScreen';
+import { GamesScreen } from '../screens/games/GamesScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -55,12 +55,12 @@ export default function MainTab() {
       />
 
       <Tab.Screen
-        name="Shop"
-        component={ShopScreen}
+        name="Games"
+        component={GamesScreen}
         options={{
-          tabBarLabel: 'Cửa hàng',
+          tabBarLabel: 'Trò chơi',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="cart-outline" size={size} color={color} />
+            <Ionicons name="game-controller-outline" size={size} color={color} />
           ),
         }}
       />

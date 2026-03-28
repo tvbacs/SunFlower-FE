@@ -9,6 +9,7 @@ import { GrammarLessonScreen } from '../screens/grammar/GrammarLessonScreen';
 import { PronunciationScreen } from '../screens/learn/PronunciationScreen';
 import { ConversationScreen } from '../screens/learn/ConversationScreen';
 import { MatchingGameScreen } from '../screens/learn/MatchingGameScreen';
+import { AdminSynonymsScreen } from '../screens/admin/AdminSynonymsScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -46,6 +47,10 @@ export const LearnStack = () => {
       <Stack.Screen 
         name="MatchingGame" 
         component={MatchingGameScreen} 
+      />
+      <Stack.Screen 
+        name="SynonymsEditor" 
+        component={AdminSynonymsScreen} 
       />
     </Stack.Navigator>
   );

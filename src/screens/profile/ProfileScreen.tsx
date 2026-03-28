@@ -12,6 +12,8 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useSettingsStore } from '../../store/settingsStore';
+import { AnimatedFrame } from '../../components/common/AnimatedFrame';
+import { speak } from '../../utils/speech';
 
 export const ProfileScreen = () => {
   const { Colors, isDarkMode, toggleTheme } = useTheme();
@@ -33,6 +35,9 @@ export const ProfileScreen = () => {
   const [isSubmittingRename, setIsSubmittingRename] = useState(false);
 
   const [isAboutModalVisible, setAboutModalVisible] = useState(false);
+  const [isVoiceSettingsVisible, setVoiceSettingsVisible] = useState(false);
+
+  const { voice, updateVoice, learningLanguage } = useSettingsStore();
 
   React.useEffect(() => {
     if (activeTab === 'posts') {
@@ -183,20 +188,20 @@ export const ProfileScreen = () => {
         {user?.avatar_url ? (
           <Image
             source={{ uri: user.avatar_url }}
-            style={styles.avatar}
+            style={[styles.avatar, user?.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame]?.color ? { borderColor: SHOP_ITEMS_MAP[user.equipped_avatar_frame].color } : null]}
           />
         ) : (
-          <View style={[styles.avatar, { backgroundColor: '#FFCA28', justifyContent: 'center', alignItems: 'center' }]}>
+          <View style={[styles.avatar, { backgroundColor: '#FFCA28', justifyContent: 'center', alignItems: 'center' }, user?.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame]?.color ? { borderColor: SHOP_ITEMS_MAP[user.equipped_avatar_frame].color } : null]}>
             <Text style={{ fontSize: 40, fontWeight: '900', color: '#fff' }}>
               {(user?.username || 'S').charAt(0).toUpperCase()}
             </Text>
           </View>
         )}
         {user?.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame] && (
-          <Image
+          <AnimatedFrame
             source={SHOP_ITEMS_MAP[user.equipped_avatar_frame].image}
-            style={{ width: 140, height: 140, position: 'absolute', top: -15, left: -15, zIndex: 10 }}
-            resizeMode="contain"
+            style={{ width: 40, height: 40, position: 'absolute', bottom: 0, right: 0, zIndex: 10, borderRadius: 20 }}
+            frameId={user.equipped_avatar_frame}
           />
         )}
         <TouchableOpacity
@@ -300,6 +305,14 @@ export const ProfileScreen = () => {
             <Ionicons name="chatbubble-ellipses" size={20} color="#2196F3" />
           </View>
           <Text style={styles.menuText}>Gửi phản hồi</Text>
+          <Ionicons name="chevron-forward" size={20} color="#CCC" />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.menuItem} onPress={() => setVoiceSettingsVisible(true)}>
+          <View style={[styles.iconWrapper, { backgroundColor: '#FFF8E1' }]}>
+            <Ionicons name="mic" size={20} color="#FFA000" />
+          </View>
+          <Text style={styles.menuText}>Cài đặt giọng đọc AI</Text>
           <Ionicons name="chevron-forward" size={20} color="#CCC" />
         </TouchableOpacity>
 
@@ -448,6 +461,70 @@ export const ProfileScreen = () => {
           </View>
         </View>
       </Modal>
+
+      {/* VOICE SETTINGS MODAL */}
+      <Modal visible={isVoiceSettingsVisible} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.feedbackContainer, { padding: 0, flex: 0, minHeight: 480 }]}>
+            <View style={[styles.feedbackHeader, { padding: 24, paddingBottom: 16 }]}>
+              <Text style={styles.feedbackTitle}>Đặt giọng đọc AI 🎤</Text>
+              <TouchableOpacity onPress={() => setVoiceSettingsVisible(false)}>
+                <Ionicons name="close" size={28} color={Colors.text} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ paddingHorizontal: 24, maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+              <Text style={styles.voiceSettingLabel}>Tốc độ đọc: {voice.rate}</Text>
+              <View style={styles.voiceRateRow}>
+                {[0.7, 0.8, 0.9, 1.0, 1.1].map(r => (
+                  <TouchableOpacity
+                    key={r}
+                    style={[styles.voiceRateBtn, voice.rate === r && styles.voiceRateBtnActive]}
+                    onPress={() => updateVoice({ rate: r })}
+                  >
+                    <Text style={[styles.voiceRateBtnText, voice.rate === r && styles.voiceRateBtnTextActive]}>{r}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.voiceSettingLabel}>Chất lượng giọng ({learningLanguage.toUpperCase()}):</Text>
+              {[
+                { id: 'en-US', name: 'Tiếng Anh (Mỹ)' },
+                { id: 'en-GB', name: 'Tiếng Anh (Anh)' },
+                { id: 'en-AU', name: 'Tiếng Anh (Úc)' },
+                { id: 'en-IN', name: 'Tiếng Anh (Ấn Độ)' }
+              ].map((v) => (
+                <TouchableOpacity
+                  key={v.id}
+                  style={[styles.voiceItem, voice.voiceIdentifier === v.id && styles.voiceItemActive]}
+                  onPress={() => updateVoice({ voiceIdentifier: v.id, language: v.id })}
+                >
+                  <View style={styles.voiceIconBg}>
+                    <Ionicons name="mic-outline" size={20} color={voice.voiceIdentifier === v.id ? Colors.primary : '#9CA3AF'} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.voiceName, voice.voiceIdentifier === v.id && { color: Colors.primary }]}>{v.name}</Text>
+                    <Text style={styles.voiceLangSub}>Chất lượng cao</Text>
+                  </View>
+                  {voice.voiceIdentifier === v.id && (
+                    <Ionicons name="checkmark-circle" size={24} color={Colors.primary} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <View style={{ padding: 24, paddingTop: 12 }}>
+              <TouchableOpacity
+                style={styles.voiceTestBtn}
+                onPress={() => speak('Hello, welcome to Sun Flower. This is your AI voice.')}
+              >
+                <Ionicons name="volume-high" size={22} color="#FFF" style={{ marginRight: 8 }} />
+                <Text style={styles.voiceTestBtnText}>Nghe thử giọng này</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -478,7 +555,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   editAvatarBtn: {
     position: 'absolute',
     bottom: 0,
-    right: 0,
+    left: 0,
     backgroundColor: Colors.text,
     width: 36,
     height: 36,
@@ -668,4 +745,90 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-});
+  // Voice Settings
+  voiceSettingLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#4B5563',
+    marginTop: 14,
+    marginBottom: 10,
+  },
+  voiceRateRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  voiceRateBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#FFF',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  voiceRateBtnActive: {
+    backgroundColor: '#F0F9FF',
+    borderColor: Colors.primary,
+  },
+  voiceRateBtnText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#6B7280',
+  },
+  voiceRateBtnTextActive: {
+    color: Colors.primary,
+    fontWeight: '800',
+  },
+  voiceItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+    borderRadius: 16,
+    marginBottom: 10,
+  },
+  voiceItemActive: {
+    borderColor: Colors.primary,
+    backgroundColor: '#F0F9FF',
+  },
+  voiceIconBg: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#F3F4F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 14,
+  },
+  voiceName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 2,
+  },
+  voiceLangSub: {
+    fontSize: 13,
+    color: '#9CA3AF',
+    fontWeight: '500',
+  },
+  voiceTestBtn: {
+    backgroundColor: Colors.primary,
+    paddingVertical: 15,
+    borderRadius: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  voiceTestBtnText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '800',
+  },
+});

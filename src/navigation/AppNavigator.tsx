@@ -68,9 +68,6 @@ export default function App() {
             // Always show splash first (boot or login)
             <Root.Screen name="Splash" component={SplashScreen} />
           ) : user ? (
-            !hasSelectedLanguage ? (
-              <Root.Screen name="LanguageSelection" component={LanguageSelectionScreen} />
-            ) : (
             <>
               <Root.Screen name="Main" component={MainTab} />
 
@@ -91,7 +88,6 @@ export default function App() {
 
               <Root.Screen name="AdminStack" component={AdminStack} />
             </>
-            )
           ) : (
             <Root.Screen name="Auth" component={AuthStack} />
           )}

@@ -122,11 +122,11 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
         <View style={styles.actionRow}>
           <TouchableOpacity 
-            style={[styles.actionBtn, newCount === 0 && styles.disabledBtn]} 
+            style={[styles.actionBtn, { backgroundColor: Colors.primary }, newCount === 0 && styles.disabledBtn]} 
             disabled={newCount === 0}
             onPress={() => navigation.navigate('Quiz', { topicId, mode: 'new', title: 'Học từ mới' })}
           >
-            <Text style={[styles.actionBtnText, newCount === 0 && styles.disabledText]}>
+            <Text style={[styles.actionBtnText, { color: '#1A1A1A' }, newCount === 0 && styles.disabledText]}>
               Học từ mới ({newCount})
             </Text>
           </TouchableOpacity>
@@ -142,14 +142,6 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
             </Text>
           </TouchableOpacity>
         </View>
-
-        <TouchableOpacity 
-          style={styles.minigameBtn}
-          onPress={() => navigation.navigate('MatchingGame', { topicId, title, vocabs })}
-        >
-          <Ionicons name="game-controller-outline" size={24} color="#FFF" />
-          <Text style={styles.minigameBtnText}>Chơi Game Nối Từ (60s)</Text>
-        </TouchableOpacity>
 
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
         
@@ -200,6 +192,9 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           </TouchableOpacity>
           <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteTopic}>
             <Ionicons name="trash" size={24} color="#F44336" />
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.deleteBtn, { backgroundColor: '#FFF8E1' }]} onPress={() => navigation.navigate('SynonymsEditor')}>
+            <Ionicons name="git-branch" size={22} color="#FFA000" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('CreateTopic', { existingTopicId: topicId, existingTopicName: title })}>
             <Ionicons name="add" size={28} color="#FF9800" />

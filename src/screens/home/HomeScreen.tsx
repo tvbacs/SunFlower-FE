@@ -1,7 +1,13 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useCallback, useMemo, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, ScrollView, Modal, ActivityIndicator, TextInput, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, ScrollView, Modal, ActivityIndicator, TextInput, Alert, KeyboardAvoidingView, Platform, Animated } from 'react-native';
 import { useFocusEffect, useScrollToTop } from '@react-navigation/native';
+import dayjs from 'dayjs';
+import relativeTime from 'dayjs/plugin/relativeTime';
+import 'dayjs/locale/vi';
+
+dayjs.extend(relativeTime);
+dayjs.locale('vi');
 import axios from 'axios';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -47,6 +53,15 @@ export const HomeScreen = ({ navigation }: any) => {
 
   const [goldenTimeCount, setGoldenTimeCount] = useState(0);
   const [vocabStats, setVocabStats] = useState<any>(null);
+  const goldenTimeScale = useRef(new Animated.Value(1)).current;
+
+  const handleGoldenTimePressIn = () => {
+    Animated.spring(goldenTimeScale, { toValue: 0.94, useNativeDriver: true }).start();
+  };
+
+  const handleGoldenTimePressOut = () => {
+    Animated.spring(goldenTimeScale, { toValue: 1, friction: 3, useNativeDriver: true }).start();
+  };
 
   const fetchVocabStats = async () => {
     try {
@@ -116,7 +131,7 @@ export const HomeScreen = ({ navigation }: any) => {
       if (res.data.success && res.data.data && res.data.data.flashcards) {
         setAiFlashcards(res.data.data.flashcards);
       }
-    } catch(err) {
+    } catch (err) {
       console.log('Error AI Flashcards:', err);
     } finally {
       setIsAiLoading(false);
@@ -251,7 +266,7 @@ export const HomeScreen = ({ navigation }: any) => {
 
   const filteredPosts = useMemo(() => {
     return posts.filter(post => {
-      if (post.post_type === 'normal') return filterType === 'todo'; 
+      if (post.post_type === 'normal') return filterType === 'todo';
 
       const hasAnswered = post.answers?.some((a: any) => a.user_id === currentUserId || a.user_id?._id === currentUserId);
       if (filterType === 'todo') {
@@ -269,23 +284,33 @@ export const HomeScreen = ({ navigation }: any) => {
       {/* HEADER CHUNG */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-         <Text style={styles.appName}>SunFlower</Text>
-          <Text style={styles.appTagline}>🌻 Học & Kết nối</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {/* <Ionicons name="flower" size={26} color="#FFA000" style={{ marginRight: 6 }} /> */}
+            <Text style={styles.appName}>SunFlower</Text>
+          </View>
+          <Text style={styles.appTagline}>Học & Kết nối</Text>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <TouchableOpacity
-          style={styles.createPostBtn}
-          onPress={openActionSheet}
-        >
-          <Ionicons name="add" size={32} color="#000" />
-        </TouchableOpacity>
-          <TouchableOpacity 
-           onPress={() => navigation.navigate('Search')}
-            style={styles.createPostBtn} 
+            style={styles.createPostBtn}
+            onPress={openActionSheet}
+          >
+            <Ionicons name="add" size={32} color="#000" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Search')}
+            style={styles.createPostBtn}
             activeOpacity={0.8}
           >
             <Ionicons name="search-outline" size={30} color={Colors.text} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.createPostBtn}
+            onPress={() => navigation.navigate('Shop')}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="cart-outline" size={30} color={Colors.text} />
           </TouchableOpacity>
         </View>
       </View>
@@ -306,7 +331,6 @@ export const HomeScreen = ({ navigation }: any) => {
               onOpenOptions={handleOpenOptions}
               onPressUser={(userId: string) => {
                 if (userId === currentUserId) {
-                  // If clicking your own post, you might want to switch to the profile tab, but for now we navigate to PublicProfile or ignore.
                   navigation.navigate('Profile');
                 } else {
                   navigation.navigate('PublicProfile', { userId });
@@ -320,73 +344,103 @@ export const HomeScreen = ({ navigation }: any) => {
           onRefresh={onRefresh}
           ListHeaderComponent={
             <View>
-              {/* TOP BANNER */}
-              <View style={styles.topInfoBanner}>
-                <Text style={styles.topInfoText}>
-                  Tiến độ học tập của bạn 📊
-                </Text>
+              {/* TOP HERO BANNER */}
+              <View style={styles.heroBanner}>
+                <View style={styles.heroBannerContent}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.heroBannerLabel}>Tiến độ học tập</Text>
+                    {vocabStats ? (
+                      <>
+                        <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                          <Text style={styles.heroBigNum}>{vocabStats.learnedCount}</Text>
+                          <Text style={styles.heroTotalNum}>/{vocabStats.totalVocabs}</Text>
+                          <Text style={styles.heroUnitText}> từ</Text>
+                        </View>
+                        {/* Progress Bar */}
+                        <View style={styles.heroProgressTrack}>
+                          <View style={[styles.heroProgressFill, {
+                            width: vocabStats.totalVocabs > 0
+                              ? `${Math.min((vocabStats.learnedCount / vocabStats.totalVocabs) * 100, 100)}%`
+                              : '0%'
+                          }]} />
+                        </View>
+                        <Text style={styles.heroProgressLabel}>
+                          {vocabStats.totalVocabs > 0
+                            ? `${Math.round((vocabStats.learnedCount / vocabStats.totalVocabs) * 100)}% hoàn thành`
+                            : 'Bắt đầu học thôi!'}
+                        </Text>
+                      </>
+                    ) : (
+                      <Text style={styles.heroProgressLabel}>Đang tải...</Text>
+                    )}
+                  </View>
+
+                  {/* Golden Time Badge */}
+                  <TouchableOpacity
+                    style={{ minWidth: 100 }}
+                    activeOpacity={1}
+                    onPressIn={handleGoldenTimePressIn}
+                    onPressOut={handleGoldenTimePressOut}
+                    onPress={() => {
+                      if (goldenTimeCount > 0) {
+                        navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
+                      }
+                    }}
+                  >
+                    <Animated.View style={[
+                      styles.goldenTimeBadge,
+                      goldenTimeCount === 0 && styles.goldenTimeBadgeEmpty,
+                      { transform: [{ scale: goldenTimeScale }] }
+                    ]}>
+                      {/* 3D Shadow Layer */}
+                      <View style={[styles.goldenTimeShadow, goldenTimeCount === 0 && { backgroundColor: 'rgba(0,0,0,0.05)' }]} />
+                      
+                      <View style={[styles.goldenTimeFront, goldenTimeCount === 0 && { backgroundColor: 'rgba(255,255,255,0.3)' }]}>
+                        <View style={[styles.goldenTimeBadgeIcon, goldenTimeCount === 0 && { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+                          <Ionicons
+                            name={
+                              goldenTimeCount > 0 ? 'time' :
+                              (vocabStats?.learnedCount > 0 ? 'checkmark-circle' : 'book-outline')
+                            }
+                            size={22}
+                            color={goldenTimeCount > 0 ? '#FFD740' : 'rgba(255,255,255,0.7)'}
+                          />
+                        </View>
+                        <Text style={[styles.goldenTimeBadgeTitle, goldenTimeCount === 0 && { color: 'rgba(0,0,0,0.5)', fontSize: 16 }]}>
+                          {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Đã ôn tập' : 'Chưa có từ')}
+                        </Text>
+                        <Text style={styles.goldenTimeBadgeSub}>
+                          {goldenTimeCount > 0
+                            ? 'Bắt đầu ôn ngay!'
+                            : (vocabStats?.learnedCount > 0
+                                ? (vocabStats?.next_golden_time ? `Lần tới: ${dayjs(vocabStats.next_golden_time).fromNow()}` : 'Hoàn thành rồi!')
+                                : 'Hãy học từ vựng trước')
+                          }
+                        </Text>
+                      </View>
+                    </Animated.View>
+                  </TouchableOpacity>
+                </View>
               </View>
 
               {/* STATS CHART CARD */}
               {vocabStats && (
                 <View style={styles.statsCard}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <View>
-                      <Text style={styles.statsCardTitle}>Đã học</Text>
-                      <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginBottom: 24 }}>
-                        <Text style={styles.learnedBig}>{vocabStats.learnedCount}</Text>
-                        <Text style={styles.totalBig}>/{vocabStats.totalVocabs}</Text>
-                      </View>
-                    </View>
-
-                    <TouchableOpacity
-                      style={[
-                        styles.goldenTimeMiniBanner,
-                          {
-                            flex: 0.7,                   
-                            minWidth: 100,               
-                            minHeight: 70,               
-                          },
-                        goldenTimeCount === 0 && { backgroundColor: '#F5F5F5', borderColor: '#E5E5E5' }
-                      ]}
-                      activeOpacity={0.8}
-                      onPress={() => {
-                        if (goldenTimeCount > 0) {
-                          navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
-                        }
-                      }}
-                    >
-                      <Ionicons
-                        name={goldenTimeCount > 0 ? "time-outline" : "checkmark-circle-outline"}
-                        size={24}
-                        color={goldenTimeCount > 0 ? "#F57C00" : "#9E9E9E"}
-                      />
-                      <View style={{ marginLeft: 6 }}>
-                        <Text style={[styles.goldenTimeMiniTitle, goldenTimeCount === 0 && { color: '#757575' }]}>Thời Điểm Vàng</Text>
-                        <Text style={styles.goldenTimeMiniDesc}>
-                          {goldenTimeCount > 0 ? `Ôn ngay ${goldenTimeCount} từ!` : 'Chưa đến lúc ôn tập'}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  </View>
-
                   <Text style={styles.chartTitle}>Cấp độ nhớ</Text>
                   <View style={styles.chartWrapper}>
-                    {/* Các đường grid ngang */}
                     <View style={styles.chartGrid}>
                       <View style={styles.chartGridLine} />
                       <View style={styles.chartGridLine} />
                       <View style={styles.chartGridLine} />
                       <View style={styles.chartGridLine} />
                     </View>
-
                     <View style={styles.chartBars}>
                       {[
-                        { label: '1', key: '1', color: '#BDBDBD' },
-                        { label: '2', key: '2', color: '#FFCA28' },
-                        { label: '3', key: '3', color: '#BDBDBD' },
-                        { label: '4', key: '4', color: '#66BB6A' },
-                        { label: '5', key: '5', color: '#29B6F6' },
+                        { label: 'Lv1', key: '1', color: '#BDBDBD' },
+                        { label: 'Lv2', key: '2', color: '#FFCA28' },
+                        { label: 'Lv3', key: '3', color: '#FF7043' },
+                        { label: 'Lv4', key: '4', color: '#66BB6A' },
+                        { label: 'Lv5', key: '5', color: '#29B6F6' },
                         { label: 'Nhớ sâu', key: 'Nhớ sâu', color: '#1E88E5' },
                       ].map((bar, i) => {
                         const val = vocabStats.levels[bar.key] || 0;
@@ -394,11 +448,11 @@ export const HomeScreen = ({ navigation }: any) => {
                         const heightPct = val > 0 ? Math.max((val / maxCount) * 100, 5) : 0;
                         return (
                           <View key={i} style={styles.chartBarCol}>
-                            <Text style={styles.chartBarVal}>{val > 0 ? val : '0,0'}</Text>
+                            <Text style={styles.chartBarVal}>{val > 0 ? val : '-'}</Text>
                             <View style={styles.chartBarTrack}>
                               <View style={[styles.chartBarFill, { height: `${heightPct}%`, backgroundColor: bar.color }]} />
                             </View>
-                            <Text style={[styles.chartBarLabel, bar.key === 'Nhớ sâu' && { width: 50, textAlign: 'center' }]}>{bar.label}</Text>
+                            <Text style={[styles.chartBarLabel, bar.key === 'Nhớ sâu' && { width: 44, textAlign: 'center' }]}>{bar.label}</Text>
                           </View>
                         );
                       })}
@@ -408,37 +462,37 @@ export const HomeScreen = ({ navigation }: any) => {
               )}
               {/* AI FLASHCARDS BANNER */}
               <View style={styles.aiFlashcardContainer}>
-                 {isAiLoading ? (
-                    <ActivityIndicator style={{marginVertical: 20}} color={Colors.primary} />
-                 ) : (
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
-                      {aiFlashcards.map((fc, idx) => (
-                        <View key={idx} style={styles.aiFlashcardItem}>
-                           <View>
-                             <Text style={styles.fcWordEn}>{fc.target_word}</Text>
-                             <Text style={styles.fcPronunciation}>{fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text></Text>
-                             <Text style={styles.fcWordVi} numberOfLines={2}>{fc.native_meaning}</Text>
-                           </View>
-                           <TouchableOpacity 
-                             style={styles.fcAddBtn}
-                             onPress={() => {
-                               setSelectedAiWord({
-                                 targetWord: fc.target_word,
-                                 nativeMeaning: fc.native_meaning,
-                                 type: fc.type,
-                                 pronunciation: fc.pronunciation,
-                                 exampleTarget: fc.example_target,
-                                 exampleNative: fc.example_native
-                               });
-                               setSaveVocabModalVisible(true);
-                             }}
-                           >
-                             <Ionicons name="add" size={24} color="#FFF" />
-                           </TouchableOpacity>
+                {isAiLoading ? (
+                  <ActivityIndicator style={{ marginVertical: 20 }} color={Colors.primary} />
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
+                    {aiFlashcards.map((fc, idx) => (
+                      <View key={idx} style={styles.aiFlashcardItem}>
+                        <View>
+                          <Text style={styles.fcWordEn}>{fc.target_word}</Text>
+                          <Text style={styles.fcPronunciation}>{fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text></Text>
+                          <Text style={styles.fcWordVi} numberOfLines={2}>{fc.native_meaning}</Text>
                         </View>
-                      ))}
-                    </ScrollView>
-                 )}
+                        <TouchableOpacity
+                          style={styles.fcAddBtn}
+                          onPress={() => {
+                            setSelectedAiWord({
+                              targetWord: fc.target_word,
+                              nativeMeaning: fc.native_meaning,
+                              type: fc.type,
+                              pronunciation: fc.pronunciation,
+                              exampleTarget: fc.example_target,
+                              exampleNative: fc.example_native
+                            });
+                            setSaveVocabModalVisible(true);
+                          }}
+                        >
+                          <Ionicons name="add" size={24} color="#000" />
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </ScrollView>
+                )}
               </View>
 
               <View style={styles.filterTabs}>
@@ -555,7 +609,7 @@ export const HomeScreen = ({ navigation }: any) => {
 
       <Modal visible={isImportModalVisible} transparent animationType="fade">
         <View style={styles.modalOverlay}>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} 
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={{ backgroundColor: Colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, minHeight: 250 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
               <Text style={{ fontSize: 20, fontWeight: '700', color: Colors.text }}>Nhập mã Topic</Text>
@@ -572,8 +626,8 @@ export const HomeScreen = ({ navigation }: any) => {
                 onChangeText={setImportTopicCode}
                 autoCapitalize="none"
               />
-              <TouchableOpacity 
-                style={{ backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 16, alignItems: 'center', opacity: (!importTopicCode.trim() || isImporting) ? 0.6 : 1 }} 
+              <TouchableOpacity
+                style={{ backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 16, alignItems: 'center', opacity: (!importTopicCode.trim() || isImporting) ? 0.6 : 1 }}
                 onPress={handleImportTopic}
                 disabled={isImporting || !importTopicCode.trim()}
               >
@@ -588,10 +642,10 @@ export const HomeScreen = ({ navigation }: any) => {
         </View>
       </Modal>
 
-      <SaveVocabModal 
-         visible={isSaveVocabModalVisible}
-         onClose={() => setSaveVocabModalVisible(false)}
-         initialData={selectedAiWord}
+      <SaveVocabModal
+        visible={isSaveVocabModalVisible}
+        onClose={() => setSaveVocabModalVisible(false)}
+        initialData={selectedAiWord}
       />
     </SafeAreaView>
   );
@@ -614,7 +668,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'column',
   },
   appName: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '800',
     color: Colors.primary,
     letterSpacing: 0.5,
@@ -622,7 +676,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   appTagline: {
     fontSize: 13,
     color: Colors.textSecondary,
-    marginTop: -2,
+    marginTop: -1,
   },
   avatarBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
   headerAvatar: { width: 40, height: 40, borderRadius: 20, resizeMode: 'cover', borderWidth: 1, borderColor: '#FFDE38' },
@@ -636,58 +690,132 @@ const getStyles = (Colors: any) => StyleSheet.create({
     paddingBottom: 80,
   },
 
-  topInfoBanner: {
-    backgroundColor: '#FF9800',
-    padding: 16,
-    paddingBottom: 50,
-    marginTop: -10,
-    marginBottom: -40,
-    zIndex: 0,
+  // --- HERO BANNER ---
+  heroBanner: {
+    backgroundColor: Colors.primary,
+    paddingTop: 20,
+    paddingBottom: 60,
+    paddingHorizontal: 20,
+    marginBottom: -44,
   },
-  topInfoText: {
-    color: '#fff',
-    fontSize: 16,
+  heroBannerContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  heroBannerLabel: {
+    color: 'rgba(0,0,0,0.6)', // Softer black for label
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+  },
+  heroBigNum: {
+    fontSize: 52,
+    fontWeight: '900',
+    color: '#000',
+    lineHeight: 56,
+  },
+  heroTotalNum: {
+    fontSize: 22,
+    color: 'rgba(0,0,0,0.7)',
+    marginBottom: 8,
+    marginLeft: 2,
     fontWeight: '700',
-    textAlign: 'center',
   },
-
-  statsCard: {
-    backgroundColor: Colors.white,
-    borderRadius: 20,
-    padding: 20,
-    marginHorizontal: 16,
-    marginTop: 0,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 4,
-    zIndex: 10,
-  },
-  statsCardTitle: {
+  heroUnitText: {
     fontSize: 16,
+    color: 'rgba(0,0,0,0.5)',
+    marginBottom: 8,
     fontWeight: '700',
-    color: Colors.text,
+  },
+  heroProgressTrack: {
+    height: 10,
+    backgroundColor: 'rgba(0,0,0,0.1)',
+    borderRadius: 5,
+    marginTop: 10,
+    marginBottom: 6,
+    overflow: 'hidden',
+    maxWidth: '85%',
+  },
+  heroProgressFill: {
+    height: '100%',
+    backgroundColor: '#FFF',
+    borderRadius: 5,
+  },
+  heroProgressLabel: {
+    color: '#000',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  goldenTimeBadge: {
+    borderRadius: 22,
+    minHeight: 90,
+    justifyContent: 'center',
+  },
+  goldenTimeShadow: {
+    position: 'absolute',
+    top: 4,
+    left: 0,
+    right: 0,
+    bottom: -4,
+    backgroundColor: 'rgba(0,0,0,0.1)',
+    borderRadius: 22,
+  },
+  goldenTimeFront: {
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 22,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
+  },
+  goldenTimeBadgeEmpty: {
+    // Handled in JSX
+  },
+  goldenTimeBadgeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,222,56,0.15)',
+    justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 4,
   },
-  learnedBig: {
-    fontSize: 40,
-    fontWeight: '800',
-    color: Colors.text,
-    lineHeight: 45,
-  },
-  totalBig: {
+  goldenTimeBadgeTitle: {
     fontSize: 18,
-    color: Colors.textSecondary,
-    marginBottom: 8,
-    marginLeft: 4,
+    fontWeight: '900',
+    color: '#D97706',
+  },
+  goldenTimeBadgeSub: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#B45309',
+    marginTop: 2,
+    textAlign: 'center',
+    textTransform: 'uppercase',
+  },
+  // --- STATS CHART ---
+  statsCard: {
+    backgroundColor: Colors.white,
+    borderRadius: 24,
+    padding: 20,
+    marginHorizontal: 16,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 6,
+    zIndex: 10,
   },
   chartTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.text,
-    marginBottom: 10,
+    marginBottom: 14,
   },
   chartWrapper: {
     height: 160,

@@ -51,6 +51,17 @@ export const AdminDashboard = ({ navigation }: any) => {
           </View>
           <Ionicons name="chevron-forward" size={20} color="#999" />
         </TouchableOpacity>
+
+        <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('AdminSynonyms')}>
+          <View style={[styles.iconBox, { backgroundColor: '#FFF8E1' }]}>
+            <Ionicons name="git-branch" size={28} color="#FFA000" />
+          </View>
+          <View style={styles.cardText}>
+            <Text style={styles.cardTitle}>Sửa Từ Đồng Nghĩa</Text>
+            <Text style={styles.cardSub}>Cập nhật hàng loạt synonym cho từ vựng</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#999" />
+        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );

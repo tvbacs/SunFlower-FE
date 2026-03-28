@@ -10,7 +10,13 @@ export const SplashScreen = ({ navigation }: any) => {
   const player = useAudioPlayer(require('../../../assets/splasgsound.wav'));
 
   useEffect(() => {
-    player.play();
+    if (player) {
+      try {
+        player.play();
+      } catch (e) {
+        console.warn("Lỗi phát nhạc splash:", e);
+      }
+    }
 
     // Animation for logo and text
     Animated.parallel([
