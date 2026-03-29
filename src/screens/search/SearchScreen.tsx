@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, SafeAreaView, Keyboard, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Keyboard, Platform } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
@@ -51,7 +52,7 @@ export const SearchScreen = ({ navigation }: any) => {
   const currentLangFlag = learningLanguage === 'zh' ? '🇨🇳' : learningLanguage === 'ja' ? '🇯🇵' : learningLanguage === 'ko' ? '🇰🇷' : '🇬🇧';
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header Search Bar */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>

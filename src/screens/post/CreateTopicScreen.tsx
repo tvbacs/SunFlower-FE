@@ -34,11 +34,11 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
   const [forms, setForms] = useState([{...initialForm}]);
   const [isSavingAll, setIsSavingAll] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-
   const [isQuickImportVisible, setQuickImportVisible] = useState(false);
   const [quickImportText, setQuickImportText] = useState('');
   const [isProcessingBulk, setIsProcessingBulk] = useState(false);
   const [bulkProgress, setBulkProgress] = useState(0);
+  const [saveProgress, setSaveProgress] = useState({ current: 0, total: 0 });
 
   const handleScroll = (e: any) => {
     const x = e.nativeEvent.contentOffset.x;
@@ -94,48 +94,57 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
   };
 
   const handleQuickImport = async () => {
-    const rawWords = quickImportText.split(',').map(w => w.trim()).filter(w => w.length > 0);
+    const rawWords = quickImportText.split(',').map((w: any) => w.trim()).filter((w: any) => w.length > 0);
     if (rawWords.length === 0) return showAlert('Lỗi', 'Không tìm thấy từ vựng nào hợp lệ', 'error');
     if (rawWords.length > 30) return showAlert('Lỗi', 'Vui lòng nhập tối đa 30 từ mỗi lần để đảm bảo API không bị quá tải', 'error');
 
-    const newForms = rawWords.map(w => ({ ...initialForm, targetWord: w }));
+    const newForms = rawWords.map((w: any) => ({ ...initialForm, targetWord: w }));
     
     setQuickImportVisible(false);
-    setForms(newForms);
-    setActiveIndex(0);
-    setIsProcessingBulk(true);
     setBulkProgress(0);
 
-    let currentForms = [...newForms];
-    for (let i = 0; i < rawWords.length; i++) {
-      setBulkProgress(Math.round((i / rawWords.length) * 100));
-      try {
-        const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/ai-generate`, {
-          target_word: rawWords[i],
-          lang: learningLanguage
-        }, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        
-        if (res.data.success) {
-          const aiData = res.data.data;
-          if (aiData.native_meaning) currentForms[i].nativeMeaning = aiData.native_meaning;
-          if (aiData.type) currentForms[i].type = aiData.type;
-          if (aiData.pronunciation) currentForms[i].pronunciation = aiData.pronunciation;
-          if (aiData.example_target) currentForms[i].exampleTarget = aiData.example_target;
-          if (aiData.example_native) currentForms[i].exampleNative = aiData.example_native;
-          if (aiData.related_forms) currentForms[i].relatedForms = aiData.related_forms;
-          setForms([...currentForms]);
+    const total = rawWords.length;
+    let completed = 0;
+    
+    // Batch processing: call AI for 5 words at a time to avoid overloading
+    const batchSize = 5;
+    const currentForms = [...newForms];
+
+    for (let i = 0; i < total; i += batchSize) {
+      const batch = rawWords.slice(i, i + batchSize);
+      
+      await Promise.all(batch.map(async (word, bIdx) => {
+        const globalIdx = i + bIdx;
+        try {
+          const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/ai-generate`, {
+            target_word: word,
+            lang: learningLanguage
+          }, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          
+          if (res.data.success) {
+            const aiData = res.data.data;
+            if (aiData.native_meaning) currentForms[globalIdx].nativeMeaning = aiData.native_meaning;
+            if (aiData.type) currentForms[globalIdx].type = aiData.type;
+            if (aiData.pronunciation) currentForms[globalIdx].pronunciation = aiData.pronunciation;
+            if (aiData.example_target) currentForms[globalIdx].exampleTarget = aiData.example_target;
+            if (aiData.example_native) currentForms[globalIdx].exampleNative = aiData.example_native;
+            if (aiData.related_forms) currentForms[globalIdx].relatedForms = aiData.related_forms;
+          }
+        } catch (e) {
+          console.log(`Lỗi AI từ ${word}`, e);
+        } finally {
+          completed++;
+          setBulkProgress(Math.round((completed / total) * 100));
         }
-      } catch (e) {
-        console.log(`Lỗi AI từ ${rawWords[i]}`, e);
-      }
+      }));
+      setForms([...currentForms]);
     }
     
-    setBulkProgress(100);
     setIsProcessingBulk(false);
     setQuickImportText('');
-    showAlert('Thành công', 'AI đã xử lý xong danh sách từ!', 'success');
+    showAlert('Thành công', `AI đã hoàn tất phân tích ${total} từ!`, 'success');
   };
 
   const pickImage = async (idx: number) => {
@@ -167,11 +176,12 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
     }
 
     setIsSavingAll(true);
+    setSaveProgress({ current: 0, total: filledForms.length });
+
     try {
       let finalTopicId = createdTopicId;
 
       if (!finalTopicId) {
-        // TẠO TOPIC GIỜ MỚI THỰC SỰ CHẠY
         const resTopic = await axios.post(`${ENDPOINTS.API_URL}/topics`, {
           name: topicName,
           description: topicDesc,
@@ -183,14 +193,16 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
         
         if (resTopic.data.success) {
           finalTopicId = resTopic.data.data._id;
-          setCreatedTopicId(finalTopicId); // Lưu lại đề phòng lỗi bước gửi từ
+          setCreatedTopicId(finalTopicId);
         } else {
           throw new Error('Không thể tạo Topic trên máy chủ');
         }
       }
 
-      for (let i = 0; i < filledForms.length; i++) {
-        const f = filledForms[i];
+      let completedCount = 0;
+      // Parallelize word creation for much faster speed
+      // We use Promise.all to send all requests together
+      await Promise.all(filledForms.map(async (f) => {
         const formData = new FormData();
         formData.append('topic_id', finalTopicId as string);
         formData.append('target_word', f.targetWord);
@@ -216,13 +228,16 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
             'Content-Type': 'multipart/form-data',
           }
         });
-      }
+        
+        completedCount++;
+        setSaveProgress(prev => ({ ...prev, current: completedCount }));
+      }));
 
-      showAlert('Thành công', `Đã lưu thành công ${filledForms.length} từ vựng vào Topic! Bây giờ bạn đã có thể bắt đầu học hoặc ôn tập chủ đề này.`, 'success', () => {
+      showAlert('Thành công', `Đã lưu thành công ${filledForms.length} từ vựng vào Topic!`, 'success', () => {
         navigation.goBack();
       });
     } catch (err: any) {
-      showAlert('Lỗi', err.response?.data?.message || 'Không thể lưu từ vựng', 'error');
+      showAlert('Lỗi', err.response?.data?.message || 'Không thể lưu từ vựng. Vui lòng thử lại theo từng đợt nhỏ (5-10 từ).', 'error');
     } finally {
       setIsSavingAll(false);
     }
@@ -424,17 +439,29 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                 <Text style={styles.addMoreBtnText}>Thêm 1 từ nữa (Hiện: {forms.length} từ)</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={[styles.addMoreBtn, { backgroundColor: '#FFF3E0', borderColor: '#FF9800', marginTop: 12 }]} onPress={() => setQuickImportVisible(true)} disabled={isProcessingBulk}>
+              <TouchableOpacity style={[styles.addMoreBtn, { backgroundColor: '#FFF3E0', borderColor: '#FF9800', marginTop: 12 }]} onPress={() => setQuickImportVisible(true)} disabled={isProcessingBulk || isSavingAll}>
                 <Ionicons name="flash" size={24} color="#FF9800" />
-                <Text style={[styles.addMoreBtnText, { color: '#FF9800' }]}>Nhập nhanh (Dán danh sách)</Text>
+                <View style={{ flex: 1, marginLeft: 8 }}>
+                  <Text style={[styles.addMoreBtnText, { color: '#FF9800', textAlign: 'left' }]}>Nhập nhanh (Dán danh sách)</Text>
+                  <Text style={{ fontSize: 11, color: '#F57C00' }}>Mẹo: Thêm 5-10 từ mỗi lượt để tải nhanh nhất</Text>
+                </View>
               </TouchableOpacity>
 
               <TouchableOpacity 
-                style={[styles.doneBtn, { backgroundColor: Colors.primary, borderRadius: 12, marginTop: 40, height: 56, justifyContent: 'center' }]} 
+                style={[styles.doneBtn, { backgroundColor: Colors.primary, borderRadius: 12, marginTop: 40, height: 60, justifyContent: 'center' }]} 
                 onPress={handleSaveAllVocabs}
-                disabled={isSavingAll}
+                disabled={isSavingAll || isProcessingBulk}
               >
-                {isSavingAll ? <ActivityIndicator color="#fff" /> : <Text style={[styles.doneBtnText, {color: '#fff'}]}>Hoàn tất Topic & Lưu {forms.length} Từ</Text>}
+                {isSavingAll ? (
+                  <View style={{ alignItems: 'center' }}>
+                    <ActivityIndicator color="#fff" />
+                    <Text style={{ color: '#fff', fontSize: 12, marginTop: 4 }}>
+                      Đang lưu: {saveProgress.current}/{saveProgress.total} từ...
+                    </Text>
+                  </View>
+                ) : (
+                  <Text style={[styles.doneBtnText, {color: '#fff'}]}>Hoàn tất & Lưu {forms.length} Từ</Text>
+                )}
               </TouchableOpacity>
               <View style={{ height: 40 }} />
             </View>

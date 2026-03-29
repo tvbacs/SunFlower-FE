@@ -242,7 +242,7 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
                 </View>
               </View>
             ) : item.post_type === 'image_guess' ? (
-                <Text style={styles.exerciseQuestion}>Dựa vào bức ảnh bên trên, hãy đoán xem người đăng muốn nói về từ nào?</Text>
+                <Text style={styles.exerciseQuestion}>Bạn đoán đây là từ gì?</Text>
             ) : (
               <Text style={styles.exerciseQuestion}>
                 {item.post_type === 'fill_blank' ? item.exercise_data.question : item.exercise_data.translation_source}
@@ -486,7 +486,7 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   exerciseQuestion: {
-    fontSize: 17,
+    fontSize: 15,
     fontWeight: 'bold',
     color: '#1E293B',
     marginBottom: 10,

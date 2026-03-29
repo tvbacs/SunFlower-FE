@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView, ActivityIndicator, Animated, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Animated, Dimensions } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import axios from 'axios';
@@ -116,7 +117,7 @@ export const GamesScreen = ({ navigation }: any) => {
       <View style={[styles.bgCircle, { backgroundColor: Colors.primary, opacity: 0.1, top: -50, left: -50 }]} />
       <Animated.View style={[styles.bgCircle2, { transform: [{ rotate: spinInterpolation }] }]} />
       
-      <SafeAreaView style={{ flex: 1 }}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top']}>
         <View style={styles.header}>
           <Text style={styles.headerTitle}>Trạm Trò Chơi</Text>
           <Text style={styles.headerSubtitle}>Ôn tập từ vựng qua thử thách vui nhộn!</Text>

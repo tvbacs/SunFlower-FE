@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
 import { useAlert } from '../../contexts/AlertContext';
 import { playCorrectSound, playApplauseSound, playFailSound } from '../../utils/sound';
 import { speak, stopSpeech, speakSlow } from '../../utils/speech';
-import { CommonActions } from '@react-navigation/native';
+import { CommonActions, useFocusEffect } from '@react-navigation/native';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useCallback } from 'react';
 
 export const QuizScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
@@ -44,40 +45,32 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [pointsEarned, setPointsEarned] = useState(0);
+  const [shouldShowResultOnFocus, setShouldShowResultOnFocus] = useState(false);
 
-  // Progress bar state — tracks actual mastery progress (+1 correct, -1 wrong)
   const [progressCorrect, setProgressCorrect] = useState(0);
   const [originalSessionSize, setOriginalSessionSize] = useState(0);
   
-  // MCQ State
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  
-  // Typing State
   const [typedAnswer, setTypedAnswer] = useState('');
   
   const [isAnswering, setIsAnswering] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [isSubmittingSession, setIsSubmittingSession] = useState(false);
 
-  // Popup State
   const [showResultPopup, setShowResultPopup] = useState(false);
   const [isLastAnswerCorrect, setIsLastAnswerCorrect] = useState(false);
   
-  // Track all answers for bulk submission
   const [sessionAnswers, setSessionAnswers] = useState<{ vocab_id: string, is_correct: boolean }[]>([]);
   const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
 
-  // Listen-and-write state
   const [cannotHear, setCannotHear] = useState(false);
 
   useEffect(() => {
     fetchSession();
   }, []);
 
-  // Ref to cancel pending speak timer when user moves to next question
   const speakTimerRef = useRef<any>(null);
 
-  // Auto-play audio when a listen_and_write question appears
   useEffect(() => {
     const q = questions[currentIndex];
     if (q && q.question_type === 'listen_and_write' && q.target_word) {
@@ -85,9 +78,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
       speakTimerRef.current = setTimeout(() => speak(q.target_word), 200);
     }
-  }, [currentIndex]); // only on index change — NOT on questions array change to avoid re-firing
-
-
+  }, [currentIndex]);
 
   const fetchSession = async () => {
     try {
@@ -96,12 +87,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
       });
       if (data.success) {
         setQuestions(data.data);
-        // Synonym_match questions are a warm-up — don't count them in the progress bar
         setOriginalSessionSize(data.data.filter((q: any) => q.question_type !== 'synonym_match').length);
       }
     } catch (error) {
       console.error(error);
-      showAlert('Lỗi', 'Không thể lấy bài tập.', 'error');
+      Alert.alert('Lỗi', 'Không thể lấy bài tập.');
+      navigation.goBack();
     } finally {
       setLoading(false);
     }
@@ -118,7 +109,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
     if (isCorrect) {
       setScore(s => s + 1);
-      // Synonym questions are warm-up — don't affect progress bar
       if (!isSynonymQ) setProgressCorrect(p => Math.min(p + 1, originalSessionSize));
       playCorrectSound();
     } else {
@@ -126,11 +116,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (!isSynonymQ) setProgressCorrect(p => Math.max(0, p - 1));
       setQuestions(prev => {
         if (isSynonymQ) {
-          // Synonym wrong → just re-queue itself (no typing penalty)
           return [...prev, q];
         }
         const extraList = [q];
-        // Nếu câu ban đầu là trắc nghiệm, phạt gõ chữ thêm 1 lần nữa ở cuối bài cho nhớ
         if (q.question_type === 'word_to_meaning' || q.question_type === 'meaning_to_word') {
           const mainWord = q.target_word.split('=')[0].trim();
           const hintStr = Array(mainWord.length).fill('_').join(' ');
@@ -149,12 +137,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setIsLastAnswerCorrect(isCorrect);
     setIsAnswering(false);
 
-    // Capture word NOW (not via useEffect) to avoid stale closure
     const wordToSpeak = (q.question_type === 'image_to_target_word' || q.question_type === 'fill_blank')
       ? q.answer.split('=')[0].trim()
       : q.target_word.split('=')[0].trim();
 
-    // Show popup after sound effect (~650ms), then speak word immediately
     setTimeout(() => setShowResultPopup(true), 650);
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
     speakTimerRef.current = setTimeout(() => speak(wordToSpeak), 680);
@@ -165,7 +151,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setIsAnswering(true);
 
     const q = questions[currentIndex];
-    // Strip hint placeholder underscores before comparing
     const cleanAnswer = typedAnswer.replace(/[\s_]+$/g, '').trim();
     const possibleAnswers = q.answer.split('=').map((a: string) => a.trim().toLowerCase());
     const isCorrect = possibleAnswers.includes(cleanAnswer.toLowerCase());
@@ -176,8 +161,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       playCorrectSound();
     } else {
       playFailSound();
-      setProgressCorrect(p => Math.max(0, p - 1)); // Tụt 1 nấc progress
-      // Làm sai => Đẩy câu hỏi này xuống cuối danh sách để người dùng phải làm lại
+      setProgressCorrect(p => Math.max(0, p - 1));
       setQuestions(prev => [...prev, q]);
     }
     setSessionAnswers(prev => [...prev, { vocab_id: q.vocab_id, is_correct: isCorrect }]);
@@ -185,7 +169,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setIsLastAnswerCorrect(isCorrect);
     setIsAnswering(false);
 
-    // Capture word NOW to avoid stale closure
     const wordToSpeak = q.target_word.split('=')[0].trim();
     setTimeout(() => setShowResultPopup(true), 650);
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
@@ -193,7 +176,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
   };
 
   const handleNextQuestion = async () => {
-    // Stop any pending/ongoing speech before moving to next question
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
     stopSpeech();
 
@@ -205,8 +187,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const isBarFull = originalSessionSize > 0 && progressCorrect >= originalSessionSize;
     const isLastQ = currentIndex >= questions.length - 1;
 
-    // Even if the progress bar is full, do NOT finish yet if there are synonym questions
-    // still pending in the queue — let user complete them first (they re-queue on wrong answer).
     const hasPendingSynonyms = questions
       .slice(currentIndex + 1)
       .some((q: any) => q.question_type === 'synonym_match');
@@ -214,15 +194,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const shouldFinish = isLastQ || (isBarFull && !hasPendingSynonyms);
 
     if (shouldFinish) {
-      // IMPORTANT: await finishSession BEFORE navigating or marking finished
-      // This ensures wrong_count is reset in DB before TopicDetail re-fetches via useFocusEffect
       await finishSession();
-      setIsFinished(true);
-      // Play applause AFTER the finish UI appears — not before (avoids sound/UI desync)
-      playApplauseSound();
-
+      
       if (!hasPlayedMinigame) {
         setHasPlayedMinigame(true);
+        setShouldShowResultOnFocus(true);
+
         const uniqueVocabsMap = new Map();
         questions.forEach(q => {
           if (!uniqueVocabsMap.has(q.vocab_id)) {
@@ -234,6 +211,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           }
         });
         const sessionVocabs = Array.from(uniqueVocabsMap.values());
+        
         navigation.navigate('MatchingGame', { 
           topicId: topicId, 
           title: 'Củng cố kiến thức', 
@@ -241,23 +219,31 @@ export const QuizScreen = ({ route, navigation }: any) => {
           duration: 15,
           mode: 'reinforcement'
         });
+      } else {
+        setIsFinished(true);
+        playApplauseSound();
       }
     } else {
       setCurrentIndex(c => c + 1);
     }
   };
 
+  useFocusEffect(
+    useCallback(() => {
+      if (shouldShowResultOnFocus) {
+        setIsFinished(true);
+        setShouldShowResultOnFocus(false);
+        playApplauseSound();
+      }
+    }, [shouldShowResultOnFocus])
+  );
+
   const finishSession = async () => {
     setIsSubmittingSession(true);
     try {
-      // Lấy lần trả lời CUỐI CÙNG của mỗi từ làm kết quả chính thức.
-      // Dùng Map: key=vocab_id, value=kết quả lần cuối (overwrite mỗi lần).
-      // Lý do: nếu dùng "correct === total" thì từ làm sai rồi làm lại đúng
-      // vẫn bị tính là sai tổng thể → DB không được cập nhật level đúng.
       const lastAnswerMap = new Map<string, boolean>();
       sessionAnswers.forEach(ans => {
-        // Bỏ qua các retry question (id có đuôi "_retry")
-        const cleanId = ans.vocab_id.replace(/_retry$/, '');
+        const cleanId = String(ans.vocab_id).replace(/_retry$/, '');
         lastAnswerMap.set(cleanId, ans.is_correct);
       });
 
@@ -269,7 +255,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
         total_correct: score,
         words,
-        mode  // 'review' → không tăng level (chơi vui); 'golden_time'/'new' → tăng level bình thường
+        mode
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -279,6 +265,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       }
     } catch (err) {
       console.log('Error submitting session', err);
+      Alert.alert('Lỗi', 'Không thể lưu kết quả học tập. Vui lòng kiểm tra mạng.');
     } finally {
       setIsSubmittingSession(false);
     }

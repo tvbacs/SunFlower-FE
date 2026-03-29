@@ -238,7 +238,6 @@ export const HomeScreen = ({ navigation }: any) => {
         fetchGoldenTimeCount();
         fetchVocabStats();
         fetchUserStats();
-        fetchCommunityTopics();
       }
 
       // Listen for app coming back to foreground
@@ -434,10 +433,9 @@ export const HomeScreen = ({ navigation }: any) => {
           ) : null
         }
         ListHeaderComponent={
-            <View>
-              <View style={styles.yellowHeader}>
-                {/* TOP HERO BANNER */}
-                <View style={styles.heroBanner}>
+          <View>
+            <View style={styles.yellowHeader}>
+              <View style={styles.heroBanner}>
                 <View style={styles.heroBannerContent}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.heroBannerLabel}>Tiến độ học tập</Text>
@@ -473,136 +471,142 @@ export const HomeScreen = ({ navigation }: any) => {
                     activeOpacity={1}
                     onPressIn={handleGoldenTimePressIn}
                     onPressOut={handleGoldenTimePressOut}
-                      onPress={() => {
-                        if (goldenTimeCount > 0) {
-                          navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
-                        } else {
-                          // Correct route name is 'Learn' (label is 'Học tập')
-                          navigation.navigate('Learn');
-                        }
-                      }}
+                    onPress={() => {
+                      if (goldenTimeCount > 0) {
+                        navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
+                      } else {
+                        // Correct route name is 'Learn' (label is 'Học tập')
+                        navigation.navigate('Learn');
+                      }
+                    }}
                   >
-                      <Animated.View style={[
-                        styles.goldenTimeBadge,
-                        { transform: [{ scale: goldenTimeScale }] }
-                      ]}>
-                        {/* 3D Shadow Layer */}
-                        <View style={[styles.goldenTimeShadow, { backgroundColor: 'rgba(0,0,0,0.12)' }]} />
+                    <Animated.View style={[
+                      styles.goldenTimeBadge,
+                      { transform: [{ scale: goldenTimeScale }] }
+                    ]}>
+                      {/* 3D Shadow Layer */}
+                      <View style={[styles.goldenTimeShadow, { backgroundColor: 'rgba(0,0,0,0.12)' }]} />
 
-                        <View style={styles.goldenTimeFront}>
-                          <View style={[styles.goldenTimeBadgeIcon, {
-                            backgroundColor: goldenTimeCount > 0 ? 'rgba(255,215,64,0.2)' : 'rgba(180,83,9,0.1)'
-                          }]}>
-                            <Ionicons
-                              name={
-                                goldenTimeCount > 0 ? 'time' :
+                      <View style={styles.goldenTimeFront}>
+                        <View style={[styles.goldenTimeBadgeIcon, {
+                          backgroundColor: goldenTimeCount > 0 ? 'rgba(255,215,64,0.2)' : 'rgba(180,83,9,0.1)'
+                        }]}>
+                          <Ionicons
+                            name={
+                              goldenTimeCount > 0 ? 'time' :
                                 (vocabStats?.learnedCount > 0 ? 'checkmark-circle' : 'book-outline')
-                              }
-                              size={22}
-                              color={goldenTimeCount > 0 ? '#D97706' : '#B45309'}
-                            />
-                          </View>
-                          <Text style={[styles.goldenTimeBadgeTitle, goldenTimeCount === 0 && { color: '#92400E', fontSize: 16 }]}>
-                            {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Hẹn gặp lại!' : 'Bắt đầu học')}
-                          </Text>
-                          <Text style={styles.goldenTimeBadgeSub}>
+                            }
+                            size={22}
+                            color={goldenTimeCount > 0 ? '#D97706' : '#B45309'}
+                          />
+                        </View>
+                        <Text style={[styles.goldenTimeBadgeTitle, goldenTimeCount === 0 && { color: '#92400E', fontSize: 16 }]}>
+                          {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Hẹn gặp lại!' : 'Bắt đầu học')}
+                        </Text>
+                        <Text style={styles.goldenTimeBadgeSub}>
                           {goldenTimeCount > 0
                             ? 'Luyện tập ngay thôi! 🚀'
                             : (vocabStats?.learnedCount > 0
-                                ? (() => {
-                                    if (!vocabStats?.next_golden_time) return 'Hoàn thành rồi!';
-                                    const next = dayjs(vocabStats.next_golden_time);
-                                    const now = dayjs();
-                                    const diffMins = next.diff(now, 'minute');
+                              ? (() => {
+                                if (!vocabStats?.next_golden_time) return 'Hoàn thành rồi!';
+                                const next = dayjs(vocabStats.next_golden_time);
+                                const now = dayjs();
+                                const diffMins = next.diff(now, 'minute');
 
-                                    const nextCount = vocabStats.next_golden_time_count || 0;
-                                    const countSuffix = nextCount > 0 ? ` (+${nextCount} từ)` : '';
+                                const nextCount = vocabStats.next_golden_time_count || 0;
+                                const countSuffix = nextCount > 0 ? ` (+${nextCount} từ)` : '';
 
-                                    if (diffMins <= 0 || goldenTimeCount > 0) return '⚡ Đến hạn rồi!';
-                                    if (diffMins < 60) return `Sau ${diffMins} phút nữa${countSuffix}`;
-                                    if (next.isSame(now, 'day')) return `Lần tới: ${next.format('HH:mm')}${countSuffix}`;
-                                    return `Lần tới: ${next.format('DD/MM HH:mm')}${countSuffix}`;
-                                  })()
-                                : 'Chọn chủ đề để học từ mới')
+                                if (diffMins <= 0 || goldenTimeCount > 0) return '⚡ Đến hạn rồi!';
+                                if (diffMins < 60) return `Sau ${diffMins} phút nữa${countSuffix}`;
+                                if (next.isSame(now, 'day')) return `Lần tới: ${next.format('HH:mm')}${countSuffix}`;
+                                return `Lần tới: ${next.format('DD/MM HH:mm')}${countSuffix}`;
+                              })()
+                              : 'Chọn chủ đề để học từ mới')
                           }
                         </Text>
                       </View>
                     </Animated.View>
                   </TouchableOpacity>
                 </View>
+              </View>
+            </View>
+
+            {/* STATS CHART CARD */}
+            {vocabStats && (
+              <View style={styles.statsCard}>
+                <Text style={styles.chartTitle}>Cấp độ nhớ</Text>
+                <View style={styles.chartWrapper}>
+                  <View style={styles.chartGrid}>
+                    <View style={styles.chartGridLine} />
+                    <View style={styles.chartGridLine} />
+                    <View style={styles.chartGridLine} />
+                    <View style={styles.chartGridLine} />
+                  </View>
+                  <View style={styles.chartBars}>
+                    {[
+                      { label: 'Lv1', key: '1', color: '#BDBDBD' },
+                      { label: 'Lv2', key: '2', color: '#FFCA28' },
+                      { label: 'Lv3', key: '3', color: '#FF7043' },
+                      { label: 'Lv4', key: '4', color: '#66BB6A' },
+                      { label: 'Lv5', key: '5', color: '#29B6F6' },
+                      { label: 'Lv6', key: '6', color: '#AB47BC' },
+                      { label: 'Nhớ sâu', key: 'Nhớ sâu', color: '#1E88E5' },
+                    ].map((bar, i) => {
+                      const val = vocabStats.levels[bar.key] || 0;
+                      const maxCount = Math.max(...Object.values(vocabStats.levels) as number[], 1);
+                      const heightPct = val > 0 ? Math.max((val / maxCount) * 100, 5) : 0;
+                      return (
+                        <View key={i} style={styles.chartBarCol}>
+                          <Text style={styles.chartBarVal}>{val > 0 ? val : '-'}</Text>
+                          <View style={styles.chartBarTrack}>
+                            <View style={[styles.chartBarFill, { height: `${heightPct}%`, backgroundColor: bar.color }]} />
+                          </View>
+                          <Text style={[styles.chartBarLabel, bar.key === 'Nhớ s\u00e2u' && { width: 40, textAlign: 'center', fontSize: 9, lineHeight: 12 }]}>{bar.label}</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
                 </View>
               </View>
-
-              {/* STATS CHART CARD */}
-              {vocabStats && (
-                <View style={styles.statsCard}>
-                  <Text style={styles.chartTitle}>Cấp độ nhớ</Text>
-                  <View style={styles.chartWrapper}>
-                    <View style={styles.chartGrid}>
-                      <View style={styles.chartGridLine} />
-                      <View style={styles.chartGridLine} />
-                      <View style={styles.chartGridLine} />
-                      <View style={styles.chartGridLine} />
-                    </View>
-                    <View style={styles.chartBars}>
-                      {[
-                        { label: 'Lv1', key: '1', color: '#BDBDBD' },
-                        { label: 'Lv2', key: '2', color: '#FFCA28' },
-                        { label: 'Lv3', key: '3', color: '#FF7043' },
-                        { label: 'Lv4', key: '4', color: '#66BB6A' },
-                        { label: 'Lv5', key: '5', color: '#29B6F6' },
-                        { label: 'Lv6', key: '6', color: '#AB47BC' },
-                        { label: 'Nhớ sâu', key: 'Nhớ sâu', color: '#1E88E5' },
-                      ].map((bar, i) => {
-                        const val = vocabStats.levels[bar.key] || 0;
-                        const maxCount = Math.max(...Object.values(vocabStats.levels) as number[], 1);
-                        const heightPct = val > 0 ? Math.max((val / maxCount) * 100, 5) : 0;
-                        return (
-                          <View key={i} style={styles.chartBarCol}>
-                            <Text style={styles.chartBarVal}>{val > 0 ? val : '-'}</Text>
-                            <View style={styles.chartBarTrack}>
-                              <View style={[styles.chartBarFill, { height: `${heightPct}%`, backgroundColor: bar.color }]} />
-                            </View>
-                            <Text style={[styles.chartBarLabel, bar.key === 'Nhớ s\u00e2u' && { width: 40, textAlign: 'center', fontSize: 9, lineHeight: 12 }]}>{bar.label}</Text>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  </View>
+            )}
+            {/* COMMUNITY TOPICS — luôn hiển thị */}
+            <View style={styles.communitySection}>
+              <View style={styles.communitySectionHeader}>
+                <View style={styles.communitySectionTitleRow}>
+                  <Ionicons name="globe" size={18} color={Colors.primary} />
+                  <Text style={styles.communitySectionTitle}>Cộng đồng chia sẻ</Text>
                 </View>
-              )}
-              {/* COMMUNITY TOPICS — luôn hiển thị */}
-              <View style={styles.communitySection}>
-                <View style={styles.communitySectionHeader}>
-                  <View style={styles.communitySectionTitleRow}>
-                    <Ionicons name="globe" size={18} color={Colors.primary} />
-                    <Text style={styles.communitySectionTitle}>Cộng đồng chia sẻ</Text>
-                  </View>
-                  <Text style={styles.communitySectionSub}>Topic từ mọi người</Text>
-                </View>
+                <Text style={styles.communitySectionSub}>Topic từ mọi người</Text>
+              </View>
 
-                {isLoadingCommunity ? (
-                  <ActivityIndicator style={{ marginVertical: 16 }} color={Colors.primary} />
-                ) : communityTopics.length === 0 ? (
-                  /* Empty state */
-                  <View style={styles.communityEmpty}>
-                    <View style={styles.communityEmptyIcon}>
-                      <Ionicons name="globe-outline" size={28} color={Colors.primary} />
-                    </View>
-                    <Text style={styles.communityEmptyTitle}>Chưa có topic nào</Text>
-                    <Text style={styles.communityEmptySub}>
-                      Vào Topic, nhấn nút chia sẻ 🌐 để chia sẻ Topic của bạn với cộng đồng!
-                    </Text>
+              {isLoadingCommunity ? (
+                <ActivityIndicator style={{ marginVertical: 16 }} color={Colors.primary} />
+              ) : communityTopics.length === 0 ? (
+                /* Empty state */
+                <View style={styles.communityEmpty}>
+                  <View style={styles.communityEmptyIcon}>
+                    <Ionicons name="globe-outline" size={28} color={Colors.primary} />
                   </View>
-                ) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityScroll}>
-                    {communityTopics.map((topic, idx) => (
+                  <Text style={styles.communityEmptyTitle}>Chưa có topic nào</Text>
+                  <Text style={styles.communityEmptySub}>
+                    Vào Topic, nhấn nút chia sẻ 🌐 để chia sẻ Topic của bạn với cộng đồng!
+                  </Text>
+                </View>
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityScroll}>
+                  {communityTopics.map((topic, idx) => {
+                    const isMine = (topic.creator_id?._id || topic.creator_id) === currentUserId;
+                    return (
                       <TouchableOpacity
                         key={idx}
-                        style={[styles.communityCard, topic.is_cloned && { opacity: 0.75 }]}
-                        activeOpacity={topic.is_cloned ? 1 : 0.85}
+                        style={[styles.communityCard, (topic.is_cloned || isMine) && { opacity: 0.85 }]}
+                        activeOpacity={(topic.is_cloned || isMine) ? 1 : 0.85}
                         onPress={() => {
-                          if (topic.is_cloned) return; // Đã lưu rồi, không làm gì
+                          if (topic.is_cloned) return;
+                          if (isMine) {
+                            Alert.alert('Chào bạn!', 'Đây là Topic cá nhân của bạn đang được chia sẻ công khai cho mọi người.');
+                            return;
+                          }
                           Alert.alert(
                             'Lưu Topic về máy?',
                             `"${topic.name}" có ${topic.vocab_count || 0} từ. Bạn muốn lưu Topic này vào thư viện của mình không?`,
@@ -635,15 +639,25 @@ export const HomeScreen = ({ navigation }: any) => {
                             <Text style={styles.communityCardImgLetter}>{topic.name?.charAt(0)?.toUpperCase()}</Text>
                           </View>
                         )}
-                        {/* Badge "Đã lưu" */}
-                        {topic.is_cloned && (
+                        {/* Badge "Đã lưu" hoặc "Của tôi" */}
+                        {topic.is_cloned ? (
                           <View style={styles.communityCardSavedBadge}>
                             <Text style={styles.communityCardSavedText}>Đã lưu</Text>
                           </View>
-                        )}
+                        ) : isMine ? (
+                          <View style={[styles.communityCardSavedBadge, { backgroundColor: '#FFD700' }]}>
+                            <Text style={[styles.communityCardSavedText, { color: '#000' }]}>Của tôi</Text>
+                          </View>
+                        ) : null}
                         <View style={styles.communityCardBody}>
                           <Text style={styles.communityCardName} numberOfLines={2}>{topic.name}</Text>
-                          <Text style={styles.communityCardCount}>{topic.vocab_count || 0} từ</Text>
+                          <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
+                            <Text style={styles.communityCardCount}>{topic.vocab_count || 0} từ</Text>
+                            <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: 10 }}>
+                              <Ionicons name="download-outline" size={12} color={Colors.textSecondary} />
+                              <Text style={[styles.communityCardCount, { fontSize: 11, marginLeft: 2 }]}>{topic.clone_count || 0}</Text>
+                            </View>
+                          </View>
                         </View>
                         <View style={styles.communityCardFooter}>
                           {topic.creator_id?.avatar ? (
@@ -659,70 +673,71 @@ export const HomeScreen = ({ navigation }: any) => {
                         </View>
 
                       </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                )}
-              </View>
+                    );
+                  })}
+                </ScrollView>
+              )}
+            </View>
 
-              {/* AI FLASHCARDS BANNER */}
-              <View style={styles.aiFlashcardContainer}>
-                {isAiLoading ? (
-                  <ActivityIndicator style={{ marginVertical: 20 }} color={Colors.primary} />
-                ) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
-                    {aiFlashcards.map((fc, idx) => (
-                      <View key={idx} style={styles.aiFlashcardItem}>
-                        <View>
-                          <Text style={styles.fcWordEn}>{fc.target_word}</Text>
-                          <Text style={styles.fcPronunciation}>{fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text></Text>
-                          <Text style={styles.fcWordVi} numberOfLines={2}>{fc.native_meaning}</Text>
-                        </View>
-                        <TouchableOpacity
-                          style={styles.fcAddBtn}
-                          onPress={() => {
-                            setSelectedAiWord({
-                              targetWord: fc.target_word,
-                              nativeMeaning: fc.native_meaning,
-                              type: fc.type,
-                              pronunciation: fc.pronunciation,
-                              exampleTarget: fc.example_target,
-                              exampleNative: fc.example_native
-                            });
-                            setSaveVocabModalVisible(true);
-                          }}
-                        >
-                          <Ionicons name="add" size={24} color="#000" />
-                        </TouchableOpacity>
+            {/* AI FLASHCARDS BANNER */}
+            <View style={styles.aiFlashcardContainer}>
+              {isAiLoading ? (
+                <ActivityIndicator style={{ marginVertical: 20 }} color={Colors.primary} />
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
+                  {aiFlashcards.map((fc, idx) => (
+                    <View key={idx} style={styles.aiFlashcardItem}>
+                      <View>
+                        <Text style={styles.fcWordEn}>{fc.target_word}</Text>
+                        <Text style={styles.fcPronunciation}>{fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text></Text>
+                        <Text style={styles.fcWordVi} numberOfLines={2}>{fc.native_meaning}</Text>
                       </View>
-                    ))}
-                  </ScrollView>
-                )}
-              </View>
+                      <TouchableOpacity
+                        style={styles.fcAddBtn}
+                        onPress={() => {
+                          setSelectedAiWord({
+                            targetWord: fc.target_word,
+                            nativeMeaning: fc.native_meaning,
+                            type: fc.type,
+                            pronunciation: fc.pronunciation,
+                            exampleTarget: fc.example_target,
+                            exampleNative: fc.example_native
+                          });
+                          setSaveVocabModalVisible(true);
+                        }}
+                      >
+                        <Ionicons name="add" size={24} color="#000" />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
+            </View>
 
-              <View style={styles.filterTabs}>
-                <TouchableOpacity
-                  style={[styles.filterTab, filterType === 'todo' && styles.filterTabActive]}
-                  onPress={() => handleSetFilterType('todo')}
-                >
-                  <Text style={[styles.filterTabText, filterType === 'todo' && styles.filterTabTextActive]}>Chưa làm</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.filterTab, filterType === 'done' && styles.filterTabActive]}
-                  onPress={() => handleSetFilterType('done')}
-                >
-                  <Text style={[styles.filterTabText, filterType === 'done' && styles.filterTabTextActive]}>Đã hoàn thành</Text>
-                </TouchableOpacity>
-              </View>
+            <View style={styles.filterTabs}>
+              <TouchableOpacity
+                style={[styles.filterTab, filterType === 'todo' && styles.filterTabActive]}
+                onPress={() => handleSetFilterType('todo')}
+              >
+                <Text style={[styles.filterTabText, filterType === 'todo' && styles.filterTabTextActive]}>Chưa làm</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.filterTab, filterType === 'done' && styles.filterTabActive]}
+                onPress={() => handleSetFilterType('done')}
+              >
+                <Text style={[styles.filterTabText, filterType === 'done' && styles.filterTabTextActive]}>Đã hoàn thành</Text>
+              </TouchableOpacity>
             </View>
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="folder-open-outline" size={60} color="#E0E0E0" />
-              <Text style={styles.emptyTitle}>Chưa có bài viết nào</Text>
-              <Text style={styles.emptySub}>Không còn gì để xem ở mục này cả!</Text>
-            </View>
-          }
-        />
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons name="folder-open-outline" size={60} color="#E0E0E0" />
+            <Text style={styles.emptyTitle}>Chưa có bài viết nào</Text>
+            <Text style={styles.emptySub}>Không còn gì để xem ở mục này cả!</Text>
+          </View>
+        }
+      />
 
       <Modal
         visible={isActionSheetVisible}
@@ -889,7 +904,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
 
   listContent: {
     paddingHorizontal: 0,
-    paddingTop: 10,
+    paddingTop: 0,
     paddingBottom: 80,
   },
 
