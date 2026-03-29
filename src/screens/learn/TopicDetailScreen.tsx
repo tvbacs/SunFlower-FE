@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform, TextInput, Modal } from 'react-native';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
@@ -19,6 +19,9 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   const [vocabs, setVocabs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [isPublic, setIsPublic] = useState<boolean>(route.params?.isPublic ?? false);
+  const [isShareModalVisible, setShareModalVisible] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
   const token = useAuthStore(state => state.token);
   const { showAlert } = useAlert();
 
@@ -53,9 +56,35 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     setRefreshing(false);
   };
 
-  const handleShareTopic = async () => {
+  const handleShareCopyCode = async () => {
     await Clipboard.setStringAsync(topicId);
-    showAlert('Đã chép mã', `Mã Topic: ${topicId}\nHãy gửi mã này cho bạn bè để chia sẻ nhé!`, 'success');
+    setShareModalVisible(false);
+    showAlert('Đã sao chép mã!', `Mã Topic: ${topicId}\nGửi mã này cho bạn bè để họ lưu về thư viện của họ nhé!`, 'success');
+  };
+
+  const handleTogglePublish = async () => {
+    setIsPublishing(true);
+    try {
+      const res = await axios.patch(`${ENDPOINTS.API_URL}/topics/${topicId}/publish`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        const newIsPublic = res.data.data.is_public;
+        setIsPublic(newIsPublic);
+        setShareModalVisible(false);
+        showAlert(
+          newIsPublic ? '🌐 Đã chia sẻ!' : '🔒 Đã gỡ chia sẻ',
+          newIsPublic
+            ? 'Topic của bạn đã hiển thị trong mục Cộng đồng để mọi người lưu về dùng.'
+            : 'Topic của bạn đã được đặt thành riêng tư.',
+          'success'
+        );
+      }
+    } catch (err: any) {
+      showAlert('Lỗi', err.response?.data?.message || 'Không thể thay đổi trạng thái chia sẻ', 'error');
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   const handleDeleteTopic = () => {
@@ -98,9 +127,22 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   };
 
   const renderHeader = () => {
+    const now           = new Date();
     const newCount      = vocabs.filter(v => (v.repetition || 0) < 1).length;
-    const reviewCount   = vocabs.filter(v => (v.repetition || 0) >= 1 && (v.repetition || 0) < 4).length;
     const masteredCount = vocabs.filter(v => (v.repetition || 0) >= 4).length;
+    // Tất cả từ đã học ít nhất 1 lần (ôn tập FIFO không tăng level)
+    const learnedCount  = vocabs.filter(v => (v.repetition || 0) >= 1).length;
+    // Từ hay sai (có wrong_count > 0) — backend đã map vào vocabs response
+    const wrongCount    = vocabs.filter(v => (v.wrong_count || 0) > 0).length;
+    
+    // Từ ĐẾN HẠN ôn tập (Golden Time) trong chính chủ đề này
+    const dueCount      = vocabs.filter(v => 
+      (v.repetition || 0) >= 1 && 
+      v.next_review_at && 
+      new Date(v.next_review_at) <= now
+    ).length;
+
+    const isLearnNewDisabled = newCount === 0 || dueCount > 0;
 
     return (
       <View style={styles.headerInfo}>
@@ -116,32 +158,63 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           </View>
           <View style={styles.statItem}>
             <Text style={[styles.statValue, { color: Colors.primary }]}>{masteredCount}</Text>
-            <Text style={styles.statLabel}>Thuộc lầu</Text>
+            <Text style={styles.statLabel}>Thuộc lâu</Text>
           </View>
         </View>
 
+        {/* Hàng 1: Học từ mới / Cần ôn tập trước */}
         <View style={styles.actionRow}>
           <TouchableOpacity 
-            style={[styles.actionBtn, { backgroundColor: Colors.primary }, newCount === 0 && styles.disabledBtn]} 
-            disabled={newCount === 0}
-            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'new', title: 'Học từ mới' })}
+            style={[
+              styles.actionBtn,
+              dueCount > 0
+                ? styles.dueBtn          // active — vàng đậm, nhấn được
+                : { backgroundColor: Colors.primary },
+              isLearnNewDisabled && dueCount === 0 && styles.disabledBtn
+            ]} 
+            disabled={isLearnNewDisabled && dueCount === 0}
+            onPress={() => {
+              if (dueCount > 0) {
+                navigation.navigate('Quiz', { topicId, mode: 'golden_time', title: 'Cần ôn tập' });
+              } else {
+                navigation.navigate('Quiz', { topicId, mode: 'new', title: 'Học từ mới' });
+              }
+            }}
           >
-            <Text style={[styles.actionBtnText, { color: '#1A1A1A' }, newCount === 0 && styles.disabledText]}>
-              Học từ mới ({newCount})
+            <Text style={[
+              styles.actionBtnText,
+              { color: '#1A1A1A' },
+              isLearnNewDisabled && dueCount === 0 && styles.disabledText
+            ]}>
+              {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học từ mới (${newCount})`}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
-            style={[styles.actionBtn, styles.reviewBtn, reviewCount === 0 && styles.disabledBtn]} 
-            disabled={reviewCount === 0}
-            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'review', title: 'Ôn tập' })}
+            style={[styles.actionBtn, styles.reviewBtn, learnedCount === 0 && styles.disabledBtn]} 
+            disabled={learnedCount === 0}
+            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'review', title: 'Bài cũ' })}
           >
-            <Ionicons name="repeat" size={20} color={reviewCount > 0 ? Colors.primary : '#999'} />
-            <Text style={[styles.actionBtnText, { color: Colors.primary }, reviewCount === 0 && styles.disabledText]}>
-              Ôn tập ({reviewCount})
+            <Ionicons name="repeat" size={18} color={learnedCount > 0 ? '#4CAF50' : '#999'} />
+            <Text style={[styles.actionBtnText, { color: learnedCount > 0 ? '#2E7D32' : '#999' }, learnedCount === 0 && styles.disabledText]}>
+              Bài cũ ({learnedCount})
             </Text>
           </TouchableOpacity>
         </View>
+
+        {/* Hàng 2: Ôn tập từ hay sai — disable khi chưa có từ sai */}
+        {learnedCount > 0 && (
+          <TouchableOpacity
+            style={[styles.wrongWordsBtn, wrongCount === 0 && styles.disabledBtn]}
+            disabled={wrongCount === 0}
+            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'wrong_words', title: 'Ôn tập từ hay sai' })}
+          >
+            <Ionicons name="alert-circle" size={18} color={wrongCount > 0 ? '#FF6B35' : '#999'} />
+            <Text style={[styles.wrongWordsBtnText, wrongCount === 0 && styles.disabledText]}>
+              {wrongCount > 0 ? `Ôn tập từ hay sai (${wrongCount} từ)` : 'Ôn tập từ hay sai'}
+            </Text>
+          </TouchableOpacity>
+        )}
 
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
         
@@ -187,14 +260,14 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <TouchableOpacity style={[styles.deleteBtn, {backgroundColor: '#E8EAF6'}]} onPress={handleResetProgress}>
             <Ionicons name="refresh" size={24} color="#3F51B5" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.shareBtn} onPress={handleShareTopic}>
-            <Ionicons name="share-social" size={24} color="#2196F3" />
+          <TouchableOpacity style={[styles.shareBtn, isPublic && { backgroundColor: '#E8F5E9' }]} onPress={() => setShareModalVisible(true)}>
+            <Ionicons name={isPublic ? 'globe' : 'share-social'} size={24} color={isPublic ? '#4CAF50' : '#2196F3'} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteTopic}>
             <Ionicons name="trash" size={24} color="#F44336" />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.deleteBtn, { backgroundColor: '#FFF8E1' }]} onPress={() => navigation.navigate('SynonymsEditor')}>
-            <Ionicons name="git-branch" size={22} color="#FFA000" />
+            <Ionicons name="create" size={22} color="#FFA000" />
           </TouchableOpacity>
           <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('CreateTopic', { existingTopicId: topicId, existingTopicName: title })}>
             <Ionicons name="add" size={28} color="#FF9800" />
@@ -213,6 +286,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         renderItem={({ item }) => {
           const count      = item.repetition || 0;
           const isMastered = count >= 4;
+          const wrongCnt   = item.wrong_count || 0;
           return (
             <View style={[styles.vocabCard, isMastered && styles.masteredCard]}>
               {item.image_url ? (
@@ -248,10 +322,17 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                 </View>
                 <Text style={styles.nativeMeaning}>{item.native_meaning}</Text>
               </View>
-              <View style={[styles.badge, isMastered ? styles.badgeMastered : styles.badgeLearning]}>
-                <Text style={[styles.badgeText, isMastered && styles.badgeTextMastered]}>
-                  {isMastered ? 'Hoàn thành' : (count === 0 ? 'Mới' : `Trí nhớ: lv${count}`)}
-                </Text>
+              <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                <View style={[styles.badge, isMastered ? styles.badgeMastered : styles.badgeLearning]}>
+                  <Text style={[styles.badgeText, isMastered && styles.badgeTextMastered]}>
+                    {isMastered ? 'Hoàn thành' : (count === 0 ? 'Mới' : `lv${count}`)}
+                  </Text>
+                </View>
+                {wrongCnt > 0 && (
+                  <View style={styles.badgeWrong}>
+                    <Text style={styles.badgeWrongText}>✗ {wrongCnt}</Text>
+                  </View>
+                )}
               </View>
             </View>
           );
@@ -266,6 +347,52 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
          vocabId={vocabs.find(v => v.target_word === selectedVocabToEdit?.targetWord)?._id}
          onSuccess={fetchVocabs}
       />
+
+      {/* SHARE BOTTOM SHEET */}
+      <Modal visible={isShareModalVisible} transparent animationType="slide">
+        <TouchableOpacity
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}
+          activeOpacity={1}
+          onPress={() => setShareModalVisible(false)}
+        >
+          <View style={styles.shareSheet}>
+            <View style={styles.shareSheetHandle} />
+            <Text style={styles.shareSheetTitle}>Chia sẻ Topic</Text>
+
+            {/* Option 1: Copy code */}
+            <TouchableOpacity style={styles.shareOption} onPress={handleShareCopyCode}>
+              <View style={[styles.shareOptionIcon, { backgroundColor: '#E3F2FD' }]}>
+                <Ionicons name="copy" size={24} color="#1E88E5" />
+              </View>
+              <View style={styles.shareOptionText}>
+                <Text style={styles.shareOptionTitle}>Sao chép mã</Text>
+                <Text style={styles.shareOptionSub}>Gửi mã Topic cho bạn bè để họ lưu về máy</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+
+            {/* Option 2: Publish / unpublish */}
+            <TouchableOpacity style={styles.shareOption} onPress={handleTogglePublish} disabled={isPublishing}>
+              <View style={[styles.shareOptionIcon, { backgroundColor: isPublic ? '#E8F5E9' : '#F3E5F5' }]}>
+                {isPublishing
+                  ? <ActivityIndicator size="small" color={isPublic ? '#4CAF50' : '#8E24AA'} />
+                  : <Ionicons name={isPublic ? 'globe' : 'globe-outline'} size={24} color={isPublic ? '#4CAF50' : '#8E24AA'} />}
+              </View>
+              <View style={styles.shareOptionText}>
+                <Text style={styles.shareOptionTitle}>
+                  {isPublic ? 'Gỡ chia sẻ cộng đồng' : 'Chia sẻ ra cộng đồng'}
+                </Text>
+                <Text style={styles.shareOptionSub}>
+                  {isPublic
+                    ? 'Topic đang hiển thị công khai — nhấn để đặt riêng tư'
+                    : 'Hiển thị Topic trong mục Cộng đồng để mọi người lưu dùng'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </View>
   );
 };
@@ -372,10 +499,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 14,
     gap: 8,
   },
+  dueBtn: {
+    backgroundColor: '#F59E0B',
+    borderWidth: 0,
+    shadowColor: '#F59E0B',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.35,
+    shadowRadius: 6,
+    elevation: 4,
+  },
   reviewBtn: {
-    backgroundColor: '#FFF9D2',
+    backgroundColor: '#E8F5E9',
     borderWidth: 1,
-    borderColor: Colors.primary,
+    borderColor: '#4CAF50',
   },
   actionBtnText: {
     color: Colors.white,
@@ -389,6 +525,23 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   disabledText: {
     color: '#999',
+  },
+  wrongWordsBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFF0EB',
+    borderWidth: 1.5,
+    borderColor: '#FF6B35',
+    borderRadius: 14,
+    paddingVertical: 12,
+    marginBottom: 20,
+  },
+  wrongWordsBtnText: {
+    color: '#FF6B35',
+    fontWeight: '700',
+    fontSize: 14,
   },
   minigameBtn: {
     backgroundColor: '#FBC02D',
@@ -488,6 +641,17 @@ const getStyles = (Colors: any) => StyleSheet.create({
   badgeTextMastered: {
     color: Colors.white,
   },
+  badgeWrong: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    backgroundColor: '#FFEDE8',
+  },
+  badgeWrongText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FF6B35',
+  },
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -507,5 +671,57 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flex: 1,
     fontSize: 15,
     color: Colors.text,
+  },
+  // Share bottom sheet
+  shareSheet: {
+    backgroundColor: Colors.white,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+  },
+  shareSheetHandle: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#E0E0E0',
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  shareSheetTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: Colors.text,
+    marginBottom: 20,
+  },
+  shareOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.background,
+    gap: 14,
+  },
+  shareOptionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  shareOptionText: {
+    flex: 1,
+  },
+  shareOptionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.text,
+    marginBottom: 3,
+  },
+  shareOptionSub: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    lineHeight: 18,
   },
 });

@@ -2,7 +2,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { getDailyPronunciation } from '../../api/pronunciation.api';
+import { getLearnedVocabs } from '../../api/vocab.api';
 import { speak } from '../../utils/speech';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -16,15 +16,22 @@ export const PronunciationScreen = ({ navigation }: any) => {
   const { learningLanguage } = useSettingsStore();
 
   useEffect(() => {
-    fetchDailyWords();
+    fetchLearnedWords();
   }, [learningLanguage]);
 
-  const fetchDailyWords = async () => {
+  const fetchLearnedWords = async () => {
     setLoading(true);
     try {
-      const res = await getDailyPronunciation(learningLanguage);
+      const res = await getLearnedVocabs();
       if (res.success) {
-        setWords(res.data);
+        // Map common Vocabulary fields to what the screen expects
+        const mapped = res.data.map((v: any) => ({
+          word: v.target_word,
+          ipa: v.pronunciation,
+          mean: v.native_meaning,
+          example: v.example_target || 'No example available'
+        }));
+        setWords(mapped);
       }
     } catch (error) {
       console.error('Lỗi khi tải từ vựng phát âm:', error);
@@ -41,7 +48,7 @@ export const PronunciationScreen = ({ navigation }: any) => {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>Đang lấy các từ vựng mới...</Text>
+        <Text style={styles.loadingText}>Đang tải từ vựng của bạn...</Text>
       </View>
     );
   }
@@ -53,10 +60,10 @@ export const PronunciationScreen = ({ navigation }: any) => {
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
         <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>Học phát âm hàng ngày</Text>
-          <Text style={styles.headerSub}>Khám phá 10 từ mới thông dụng</Text>
+          <Text style={styles.headerTitle}>Luyện phát âm từ đã học</Text>
+          <Text style={styles.headerSub}>{words.length} từ vựng từ thư viện của bạn</Text>
         </View>
-        <TouchableOpacity onPress={() => fetchDailyWords()} style={styles.refreshBtn}>
+        <TouchableOpacity onPress={() => fetchLearnedWords()} style={styles.refreshBtn}>
           <Ionicons name="refresh" size={22} color={Colors.primary} />
         </TouchableOpacity>
       </View>
@@ -65,6 +72,13 @@ export const PronunciationScreen = ({ navigation }: any) => {
         data={words}
         keyExtractor={(item, index) => index.toString()}
         contentContainerStyle={{ padding: 20 }}
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons name="mic-off-outline" size={60} color="#E0E0E0" />
+            <Text style={styles.emptyTitle}>Chưa có từ vựng nào</Text>
+            <Text style={styles.emptySub}>Hãy học thêm từ mới trong các Topic để có dữ liệu luyện tập phát âm nhé!</Text>
+          </View>
+        }
         renderItem={({ item }) => (
           <View style={styles.wordCard}>
             <View style={styles.wordInfo}>
@@ -176,5 +190,25 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 15,
-  }
+  },
+  emptyContainer: {
+    flex: 1,
+    paddingTop: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: Colors.text,
+    marginTop: 20,
+  },
+  emptySub: {
+    fontSize: 15,
+    color: '#999',
+    textAlign: 'center',
+    marginTop: 10,
+    lineHeight: 22,
+  },
 });

@@ -27,13 +27,13 @@ export default function App() {
   const prevUser = useRef<any>(null);
   const prevHasSelected = useRef(hasSelectedLanguage);
 
-  // Boot: show splash for 2.5s while hydrating
+  // Boot: show splash for 1.2s while hydrating
   useEffect(() => {
     hydrate?.();
     const t = setTimeout(() => {
       setShowSplash(false);
       bootDone.current = true;
-    }, 2500);
+    }, 1200);
     return () => clearTimeout(t);
   }, []);
 
@@ -41,7 +41,7 @@ export default function App() {
   useEffect(() => {
     if (bootDone.current && user && !prevUser.current) {
       setShowSplash(true);
-      const t = setTimeout(() => setShowSplash(false), 2500);
+      const t = setTimeout(() => setShowSplash(false), 1500);
       prevUser.current = user;
       return () => clearTimeout(t);
     }
@@ -53,7 +53,7 @@ export default function App() {
   useEffect(() => {
     if (!prevHasSelected.current && hasSelectedLanguage) {
       setShowSplash(true);
-      const t = setTimeout(() => setShowSplash(false), 2500);
+      const t = setTimeout(() => setShowSplash(false), 1500);
       prevHasSelected.current = true;
       return () => clearTimeout(t);
     }

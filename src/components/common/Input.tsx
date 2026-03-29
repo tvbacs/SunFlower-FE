@@ -17,7 +17,7 @@ interface InputProps extends TextInputProps {
   label?: string;
 }
 
-export const Input: React.FC<InputProps> = ({
+export const Input: React.FC<InputProps> = React.memo(({
   icon,
   isPassword,
   error,
@@ -73,7 +73,7 @@ export const Input: React.FC<InputProps> = ({
       {error && <Text style={styles.errorText}>{error}</Text>}
     </View>
   );
-};
+});
 
 const getStyles = (Colors: any) => StyleSheet.create({
   wrapper: {

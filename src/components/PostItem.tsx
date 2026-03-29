@@ -210,6 +210,13 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
       {/* Post Content */}
       <Text style={styles.content}>{item.content}</Text>
 
+      {/* Post Image - hiển thị trước exercise để người dùng nhìn ảnh rồi mới đoán */}
+      {item.image_url ? (
+        <View style={styles.imageWrapper}>
+          <Image source={{ uri: item.image_url }} style={styles.postImagePremium} resizeMode="cover" />
+        </View>
+      ) : null}
+
       {/* Premium Interactive Exercise Block */}
       {item.post_type && item.post_type !== 'normal' && item.exercise_data && (
         <View style={styles.exerciseCard}>
@@ -332,13 +339,6 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
           </View>
         </View>
       )}
-
-      {/* Post Image */}
-      {item.image_url ? (
-        <View style={styles.imageWrapper}>
-          <Image source={{ uri: item.image_url }} style={styles.postImagePremium} resizeMode="cover" />
-        </View>
-      ) : null}
 
     </View>
   );

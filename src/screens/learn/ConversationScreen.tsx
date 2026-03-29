@@ -43,6 +43,25 @@ export const ConversationScreen = ({ navigation }: any) => {
     speak(text);
   };
 
+  const renderText = (content: string, isA: boolean) => {
+    // Tách chuỗi theo format **word** để bôi đậm
+    const parts = content.split(/(\*\*.*?\*\*)/g);
+    return (
+      <Text style={[styles.content, isA ? styles.textA : styles.textB]}>
+        {parts.map((p, i) => {
+          if (p.startsWith('**') && p.endsWith('**')) {
+            return (
+              <Text key={i} style={{ fontWeight: '900', textDecorationLine: 'underline' }}>
+                {p.slice(2, -2)}
+              </Text>
+            );
+          }
+          return p;
+        })}
+      </Text>
+    );
+  };
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -104,6 +123,20 @@ export const ConversationScreen = ({ navigation }: any) => {
               </TouchableOpacity>
             ))}
           </ScrollView>
+
+          {/* New: Practiced Words Display */}
+          {conversation?.practiced_words && conversation.practiced_words.length > 0 && (
+            <View style={styles.practicedSection}>
+              <Text style={styles.practicedLabel}>Lồng ghép từ bạn đã học:</Text>
+              <View style={styles.practicedList}>
+                {conversation.practiced_words.map((w: string, i: number) => (
+                  <View key={i} style={styles.practiceBadge}>
+                    <Text style={styles.practiceBadgeText}>{w}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
         </View>
 
         {isGenerating ? (
@@ -129,11 +162,9 @@ export const ConversationScreen = ({ navigation }: any) => {
                 msg.sender === 'A' ? styles.bubbleA : styles.bubbleB
               ]}>
                 <View style={styles.bubbleHeader}>
-                  <Text style={[styles.content, msg.sender === 'A' ? styles.textA : styles.textB]}>
-                    {msg.content}
-                  </Text>
+                  {renderText(msg.content, msg.sender === 'A')}
                   <TouchableOpacity onPress={() => playText(msg.content)} style={styles.playBtn}>
-                    <Ionicons name="volume-medium" size={20} color={msg.sender === 'A' ? '#fff' : '#fff'} />
+                    <Ionicons name="volume-medium" size={20} color={msg.sender === 'A' ? '#666' : '#fff'} />
                   </TouchableOpacity>
                 </View>
                 <View style={styles.divider} />
@@ -245,6 +276,38 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.primary,
     fontSize: 12,
     fontWeight: '600',
+  },
+  practicedSection: {
+    marginTop: 15,
+    padding: 12,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E3F2FD',
+  },
+  practicedLabel: {
+    fontSize: 12,
+    color: '#666',
+    marginBottom: 8,
+    fontWeight: '600',
+  },
+  practicedList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  practiceBadge: {
+    backgroundColor: '#E3F2FD',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#2196F3',
+  },
+  practiceBadgeText: {
+    fontSize: 12,
+    color: '#1976D2',
+    fontWeight: '700',
   },
   messageWrapper: {
     flexDirection: 'row',

@@ -100,9 +100,37 @@ export const stopSpeech = async () => {
   if (globalAudioPlayer) {
     try {
       globalAudioPlayer.pause();
+      globalAudioPlayer.remove();
     } catch (e) {}
+    globalAudioPlayer = null;
   }
   await Speech.stop();
+};
+
+/**
+ * Speak slowly (rate=0.5) via expo-speech — bypasses cloud TTS which has no rate control.
+ * Always stops cloud audio player first.
+ */
+export const speakSlow = async (text: string) => {
+  // Stop cloud audio player if running
+  if (globalAudioPlayer) {
+    try {
+      globalAudioPlayer.pause();
+      globalAudioPlayer.remove();
+    } catch (e) {}
+    globalAudioPlayer = null;
+  }
+  await Speech.stop();
+
+  const settings = useSettingsStore.getState().voice;
+  const learningLanguage = useSettingsStore.getState().learningLanguage || 'en';
+
+  Speech.speak(text, {
+    language: settings.language || learningLanguage,
+    rate: 0.5,
+    voice: settings.voiceIdentifier,
+    onError: (error) => console.error('Lỗi phát âm chậm:', error),
+  });
 };
 
 export const getAvailableVoices = async () => {

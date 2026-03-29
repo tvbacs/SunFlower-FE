@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useCallback, useMemo, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, ScrollView, Modal, ActivityIndicator, TextInput, Alert, KeyboardAvoidingView, Platform, Animated } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, ScrollView, Modal, ActivityIndicator, TextInput, Alert, KeyboardAvoidingView, Platform, Animated, AppState } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useScrollToTop } from '@react-navigation/native';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -54,6 +55,8 @@ export const HomeScreen = ({ navigation }: any) => {
   const [goldenTimeCount, setGoldenTimeCount] = useState(0);
   const [vocabStats, setVocabStats] = useState<any>(null);
   const goldenTimeScale = useRef(new Animated.Value(1)).current;
+  const [communityTopics, setCommunityTopics] = useState<any[]>([]);
+  const [isLoadingCommunity, setIsLoadingCommunity] = useState(false);
 
   const handleGoldenTimePressIn = () => {
     Animated.spring(goldenTimeScale, { toValue: 0.94, useNativeDriver: true }).start();
@@ -66,10 +69,12 @@ export const HomeScreen = ({ navigation }: any) => {
   const fetchVocabStats = async () => {
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/stats`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        params: { lang: learningLanguage }
       });
       if (res.data.success) {
         setVocabStats(res.data.data);
+        AsyncStorage.setItem(`vocabStats_${learningLanguage}`, JSON.stringify(res.data.data));
       }
     } catch (err) {
       console.log('Error fetching stats:', err);
@@ -95,7 +100,8 @@ export const HomeScreen = ({ navigation }: any) => {
   const fetchGoldenTimeCount = async () => {
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/golden-time`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        params: { lang: learningLanguage }
       });
       if (res.data.success) {
         setGoldenTimeCount(res.data.data.length);
@@ -105,18 +111,20 @@ export const HomeScreen = ({ navigation }: any) => {
     }
   };
 
-  const fetchPosts = async () => {
+  const fetchPosts = async (silent = false) => {
+    if (!silent) setIsLoading(true);
     try {
       const response = await axios.get(`${ENDPOINTS.API_URL}/posts`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (response.data.success) {
         setPosts(response.data.data);
+        AsyncStorage.setItem('cached_posts', JSON.stringify(response.data.data));
       }
     } catch (error) {
       console.log('Lỗi fetch posts:', error);
     } finally {
-      setIsLoading(false);
+      if (!silent) setIsLoading(false);
     }
   };
 
@@ -138,6 +146,42 @@ export const HomeScreen = ({ navigation }: any) => {
     }
   };
 
+  const fetchCommunityTopics = async () => {
+    setIsLoadingCommunity(true);
+    try {
+      const res = await axios.get(`${ENDPOINTS.API_URL}/topics/community`, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { lang: learningLanguage },
+      });
+      if (res.data.success) {
+        setCommunityTopics(res.data.data);
+      }
+    } catch (err) {
+      console.log('Error fetching community topics:', err);
+    } finally {
+      setIsLoadingCommunity(false);
+    }
+  };
+
+  React.useEffect(() => {
+    // Load cached data
+    const loadCache = async () => {
+      try {
+        const cachedStats = await AsyncStorage.getItem(`vocabStats_${learningLanguage}`);
+        if (cachedStats) setVocabStats(JSON.parse(cachedStats));
+
+        const cachedPosts = await AsyncStorage.getItem('cached_posts');
+        if (cachedPosts) {
+          setPosts(JSON.parse(cachedPosts));
+          setIsLoading(false); // We have something to show, stop main loading
+        }
+      } catch (e) {
+        console.log('Error loading cache:', e);
+      }
+    };
+    loadCache();
+  }, [learningLanguage]);
+
   React.useEffect(() => {
     if (token) {
       registerForPushNotificationsAsync().then((pushToken) => {
@@ -148,8 +192,12 @@ export const HomeScreen = ({ navigation }: any) => {
         }
       });
       fetchAiFlashcards();
+      // Tải lại các số liệu chính khi ngôn ngữ thay đổi
+      fetchVocabStats();
+      fetchGoldenTimeCount();
+      fetchCommunityTopics();
     }
-  }, [token]);
+  }, [token, learningLanguage]);
 
   React.useEffect(() => {
     if (vocabStats) {
@@ -157,15 +205,54 @@ export const HomeScreen = ({ navigation }: any) => {
     }
   }, [goldenTimeCount, vocabStats]);
 
+  // Auto-refresh golden time khi next_golden_time đã tới hạn
+  React.useEffect(() => {
+    if (!token || !vocabStats?.next_golden_time || goldenTimeCount > 0) return;
+
+    const nextTime = new Date(vocabStats.next_golden_time).getTime();
+    const now = Date.now();
+    const msUntilDue = nextTime - now;
+
+    if (msUntilDue <= 0) {
+      // Đã quá hạn nhưng data cũ — fetch lại ngay
+      fetchGoldenTimeCount();
+      fetchVocabStats();
+      return;
+    }
+
+    // Đặt timer refresh đúng khi golden time tới
+    const timer = setTimeout(() => {
+      fetchGoldenTimeCount();
+      fetchVocabStats();
+    }, Math.min(msUntilDue + 1000, 60 * 60 * 1000)); // max 1h
+
+    return () => clearTimeout(timer);
+  }, [vocabStats?.next_golden_time, goldenTimeCount, token]);
+
   useFocusEffect(
     useCallback(() => {
       if (token) {
-        fetchPosts();
+        // If we already have posts, fetch silently in background (no full-screen spinner)
+        const silent = posts.length > 0;
+        fetchPosts(silent);
         fetchGoldenTimeCount();
         fetchVocabStats();
         fetchUserStats();
+        fetchCommunityTopics();
       }
-    }, [token])
+
+      // Listen for app coming back to foreground
+      const sub = AppState.addEventListener('change', (nextState) => {
+        if (nextState === 'active' && token) {
+          fetchPosts(true); // silent
+          fetchGoldenTimeCount();
+          fetchVocabStats();
+          fetchUserStats();
+        }
+      });
+
+      return () => sub.remove();
+    }, [token, learningLanguage])
   );
 
   const openActionSheet = () => setActionSheetVisible(true);
@@ -250,7 +337,7 @@ export const HomeScreen = ({ navigation }: any) => {
     setRefreshing(true);
     setLocallyAnsweredIds(new Set());
     fetchAiFlashcards();
-    await Promise.all([fetchPosts(), fetchGoldenTimeCount(), fetchVocabStats(), fetchUserStats()]);
+    await Promise.all([fetchPosts(), fetchGoldenTimeCount(), fetchVocabStats(), fetchUserStats(), fetchCommunityTopics()]);
     setRefreshing(false);
   };
 
@@ -261,7 +348,7 @@ export const HomeScreen = ({ navigation }: any) => {
 
   const handleAnswerSuccess = async (postId: string) => {
     setLocallyAnsweredIds(prev => new Set(prev).add(postId));
-    await fetchPosts();
+    await fetchPosts(true); // silent refresh, no full-screen spinner
   };
 
   const filteredPosts = useMemo(() => {
@@ -296,7 +383,7 @@ export const HomeScreen = ({ navigation }: any) => {
             style={styles.createPostBtn}
             onPress={openActionSheet}
           >
-            <Ionicons name="add" size={32} color="#000" />
+            <Ionicons name="add" size={32} color={Colors.text} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => navigation.navigate('Search')}
@@ -315,37 +402,42 @@ export const HomeScreen = ({ navigation }: any) => {
         </View>
       </View>
 
-      {isLoading ? (
-        <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 40 }} />
-      ) : (
-        <FlatList
-          ref={listRef}
-          data={filteredPosts}
-          keyExtractor={(item) => item._id}
-          renderItem={({ item }) => (
-            <PostItem
-              item={item}
-              token={token}
-              currentUserId={currentUserId}
-              onAnswerSuccess={handleAnswerSuccess}
-              onOpenOptions={handleOpenOptions}
-              onPressUser={(userId: string) => {
-                if (userId === currentUserId) {
-                  navigation.navigate('Profile');
-                } else {
-                  navigation.navigate('PublicProfile', { userId });
-                }
-              }}
-            />
-          )}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          ListHeaderComponent={
+      <FlatList
+        ref={listRef}
+        data={filteredPosts}
+        keyExtractor={(item) => item._id}
+        renderItem={({ item }) => (
+          <PostItem
+            item={item}
+            token={token}
+            currentUserId={currentUserId}
+            onAnswerSuccess={handleAnswerSuccess}
+            onOpenOptions={handleOpenOptions}
+            onPressUser={(userId: string) => {
+              if (userId === currentUserId) {
+                navigation.navigate('Profile');
+              } else {
+                navigation.navigate('PublicProfile', { userId });
+              }
+            }}
+          />
+        )}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+        refreshing={refreshing}
+        onRefresh={onRefresh}
+        ListFooterComponent={
+          isLoading ? (
+            <View style={{ paddingVertical: 20 }}>
+              <ActivityIndicator size="large" color={Colors.primary} />
+            </View>
+          ) : null
+        }
+        ListHeaderComponent={
             <View>
-              {/* TOP HERO BANNER */}
-              <View style={styles.heroBanner}>
+              <View style={styles.yellowHeader}>
+                {/* TOP HERO BANNER */}
+                <View style={styles.heroBanner}>
                 <View style={styles.heroBannerContent}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.heroBannerLabel}>Tiến độ học tập</Text>
@@ -381,45 +473,63 @@ export const HomeScreen = ({ navigation }: any) => {
                     activeOpacity={1}
                     onPressIn={handleGoldenTimePressIn}
                     onPressOut={handleGoldenTimePressOut}
-                    onPress={() => {
-                      if (goldenTimeCount > 0) {
-                        navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
-                      }
-                    }}
+                      onPress={() => {
+                        if (goldenTimeCount > 0) {
+                          navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
+                        } else {
+                          // Correct route name is 'Learn' (label is 'Học tập')
+                          navigation.navigate('Learn');
+                        }
+                      }}
                   >
-                    <Animated.View style={[
-                      styles.goldenTimeBadge,
-                      goldenTimeCount === 0 && styles.goldenTimeBadgeEmpty,
-                      { transform: [{ scale: goldenTimeScale }] }
-                    ]}>
-                      {/* 3D Shadow Layer */}
-                      <View style={[styles.goldenTimeShadow, goldenTimeCount === 0 && { backgroundColor: 'rgba(0,0,0,0.05)' }]} />
-                      
-                      <View style={[styles.goldenTimeFront, goldenTimeCount === 0 && { backgroundColor: 'rgba(255,255,255,0.3)' }]}>
-                        <View style={[styles.goldenTimeBadgeIcon, goldenTimeCount === 0 && { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
-                          <Ionicons
-                            name={
-                              goldenTimeCount > 0 ? 'time' :
-                              (vocabStats?.learnedCount > 0 ? 'checkmark-circle' : 'book-outline')
-                            }
-                            size={22}
-                            color={goldenTimeCount > 0 ? '#FFD740' : 'rgba(255,255,255,0.7)'}
-                          />
-                        </View>
-                        <Text style={[styles.goldenTimeBadgeTitle, goldenTimeCount === 0 && { color: 'rgba(0,0,0,0.5)', fontSize: 16 }]}>
-                          {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Đã ôn tập' : 'Chưa có từ')}
-                        </Text>
-                        <Text style={styles.goldenTimeBadgeSub}>
+                      <Animated.View style={[
+                        styles.goldenTimeBadge,
+                        { transform: [{ scale: goldenTimeScale }] }
+                      ]}>
+                        {/* 3D Shadow Layer */}
+                        <View style={[styles.goldenTimeShadow, { backgroundColor: 'rgba(0,0,0,0.12)' }]} />
+
+                        <View style={styles.goldenTimeFront}>
+                          <View style={[styles.goldenTimeBadgeIcon, {
+                            backgroundColor: goldenTimeCount > 0 ? 'rgba(255,215,64,0.2)' : 'rgba(180,83,9,0.1)'
+                          }]}>
+                            <Ionicons
+                              name={
+                                goldenTimeCount > 0 ? 'time' :
+                                (vocabStats?.learnedCount > 0 ? 'checkmark-circle' : 'book-outline')
+                              }
+                              size={22}
+                              color={goldenTimeCount > 0 ? '#D97706' : '#B45309'}
+                            />
+                          </View>
+                          <Text style={[styles.goldenTimeBadgeTitle, goldenTimeCount === 0 && { color: '#92400E', fontSize: 16 }]}>
+                            {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Hẹn gặp lại!' : 'Bắt đầu học')}
+                          </Text>
+                          <Text style={styles.goldenTimeBadgeSub}>
                           {goldenTimeCount > 0
-                            ? 'Bắt đầu ôn ngay!'
+                            ? 'Luyện tập ngay thôi! 🚀'
                             : (vocabStats?.learnedCount > 0
-                                ? (vocabStats?.next_golden_time ? `Lần tới: ${dayjs(vocabStats.next_golden_time).fromNow()}` : 'Hoàn thành rồi!')
-                                : 'Hãy học từ vựng trước')
+                                ? (() => {
+                                    if (!vocabStats?.next_golden_time) return 'Hoàn thành rồi!';
+                                    const next = dayjs(vocabStats.next_golden_time);
+                                    const now = dayjs();
+                                    const diffMins = next.diff(now, 'minute');
+
+                                    const nextCount = vocabStats.next_golden_time_count || 0;
+                                    const countSuffix = nextCount > 0 ? ` (+${nextCount} từ)` : '';
+
+                                    if (diffMins <= 0 || goldenTimeCount > 0) return '⚡ Đến hạn rồi!';
+                                    if (diffMins < 60) return `Sau ${diffMins} phút nữa${countSuffix}`;
+                                    if (next.isSame(now, 'day')) return `Lần tới: ${next.format('HH:mm')}${countSuffix}`;
+                                    return `Lần tới: ${next.format('DD/MM HH:mm')}${countSuffix}`;
+                                  })()
+                                : 'Chọn chủ đề để học từ mới')
                           }
                         </Text>
                       </View>
                     </Animated.View>
                   </TouchableOpacity>
+                </View>
                 </View>
               </View>
 
@@ -441,6 +551,7 @@ export const HomeScreen = ({ navigation }: any) => {
                         { label: 'Lv3', key: '3', color: '#FF7043' },
                         { label: 'Lv4', key: '4', color: '#66BB6A' },
                         { label: 'Lv5', key: '5', color: '#29B6F6' },
+                        { label: 'Lv6', key: '6', color: '#AB47BC' },
                         { label: 'Nhớ sâu', key: 'Nhớ sâu', color: '#1E88E5' },
                       ].map((bar, i) => {
                         const val = vocabStats.levels[bar.key] || 0;
@@ -452,7 +563,7 @@ export const HomeScreen = ({ navigation }: any) => {
                             <View style={styles.chartBarTrack}>
                               <View style={[styles.chartBarFill, { height: `${heightPct}%`, backgroundColor: bar.color }]} />
                             </View>
-                            <Text style={[styles.chartBarLabel, bar.key === 'Nhớ sâu' && { width: 44, textAlign: 'center' }]}>{bar.label}</Text>
+                            <Text style={[styles.chartBarLabel, bar.key === 'Nhớ s\u00e2u' && { width: 40, textAlign: 'center', fontSize: 9, lineHeight: 12 }]}>{bar.label}</Text>
                           </View>
                         );
                       })}
@@ -460,6 +571,99 @@ export const HomeScreen = ({ navigation }: any) => {
                   </View>
                 </View>
               )}
+              {/* COMMUNITY TOPICS — luôn hiển thị */}
+              <View style={styles.communitySection}>
+                <View style={styles.communitySectionHeader}>
+                  <View style={styles.communitySectionTitleRow}>
+                    <Ionicons name="globe" size={18} color={Colors.primary} />
+                    <Text style={styles.communitySectionTitle}>Cộng đồng chia sẻ</Text>
+                  </View>
+                  <Text style={styles.communitySectionSub}>Topic từ mọi người</Text>
+                </View>
+
+                {isLoadingCommunity ? (
+                  <ActivityIndicator style={{ marginVertical: 16 }} color={Colors.primary} />
+                ) : communityTopics.length === 0 ? (
+                  /* Empty state */
+                  <View style={styles.communityEmpty}>
+                    <View style={styles.communityEmptyIcon}>
+                      <Ionicons name="globe-outline" size={28} color={Colors.primary} />
+                    </View>
+                    <Text style={styles.communityEmptyTitle}>Chưa có topic nào</Text>
+                    <Text style={styles.communityEmptySub}>
+                      Vào Topic, nhấn nút chia sẻ 🌐 để chia sẻ Topic của bạn với cộng đồng!
+                    </Text>
+                  </View>
+                ) : (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityScroll}>
+                    {communityTopics.map((topic, idx) => (
+                      <TouchableOpacity
+                        key={idx}
+                        style={[styles.communityCard, topic.is_cloned && { opacity: 0.75 }]}
+                        activeOpacity={topic.is_cloned ? 1 : 0.85}
+                        onPress={() => {
+                          if (topic.is_cloned) return; // Đã lưu rồi, không làm gì
+                          Alert.alert(
+                            'Lưu Topic về máy?',
+                            `"${topic.name}" có ${topic.vocab_count || 0} từ. Bạn muốn lưu Topic này vào thư viện của mình không?`,
+                            [
+                              { text: 'Huỷ', style: 'cancel' },
+                              {
+                                text: 'Lưu về máy',
+                                onPress: async () => {
+                                  try {
+                                    const res = await axios.post(`${ENDPOINTS.API_URL}/topics/clone`, { topic_id: topic._id }, {
+                                      headers: { Authorization: `Bearer ${token}` }
+                                    });
+                                    if (res.data.success) {
+                                      showAlert('Thành công', 'Đã lưu Topic vào thư viện của bạn!', 'success');
+                                      fetchCommunityTopics();
+                                    }
+                                  } catch (err: any) {
+                                    showAlert('Lỗi', err.response?.data?.message || 'Không thể lưu Topic', 'error');
+                                  }
+                                }
+                              }
+                            ]
+                          );
+                        }}
+                      >
+                        {topic.image_url ? (
+                          <Image source={{ uri: topic.image_url }} style={styles.communityCardImg} />
+                        ) : (
+                          <View style={[styles.communityCardImg, styles.communityCardImgPlaceholder]}>
+                            <Text style={styles.communityCardImgLetter}>{topic.name?.charAt(0)?.toUpperCase()}</Text>
+                          </View>
+                        )}
+                        {/* Badge "Đã lưu" */}
+                        {topic.is_cloned && (
+                          <View style={styles.communityCardSavedBadge}>
+                            <Text style={styles.communityCardSavedText}>Đã lưu</Text>
+                          </View>
+                        )}
+                        <View style={styles.communityCardBody}>
+                          <Text style={styles.communityCardName} numberOfLines={2}>{topic.name}</Text>
+                          <Text style={styles.communityCardCount}>{topic.vocab_count || 0} từ</Text>
+                        </View>
+                        <View style={styles.communityCardFooter}>
+                          {topic.creator_id?.avatar ? (
+                            <Image source={{ uri: topic.creator_id.avatar }} style={styles.communityCardAvatar} />
+                          ) : (
+                            <View style={styles.communityCardAvatarPlaceholder}>
+                              <Ionicons name="person" size={12} color="#999" />
+                            </View>
+                          )}
+                          <Text style={styles.communityCardAuthor} numberOfLines={1}>
+                            {topic.creator_id?.username || 'Ẩn danh'}
+                          </Text>
+                        </View>
+
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                )}
+              </View>
+
               {/* AI FLASHCARDS BANNER */}
               <View style={styles.aiFlashcardContainer}>
                 {isAiLoading ? (
@@ -519,7 +723,6 @@ export const HomeScreen = ({ navigation }: any) => {
             </View>
           }
         />
-      )}
 
       <Modal
         visible={isActionSheetVisible}
@@ -690,13 +893,35 @@ const getStyles = (Colors: any) => StyleSheet.create({
     paddingBottom: 80,
   },
 
-  // --- HERO BANNER ---
-  heroBanner: {
+  yellowHeader: {
     backgroundColor: Colors.primary,
     paddingTop: 20,
-    paddingBottom: 60,
-    paddingHorizontal: 20,
-    marginBottom: -44,
+    paddingBottom: 50,
+    paddingHorizontal: 16,
+  },
+  headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  headerTitle: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: Colors.white,
+  },
+  headerSub: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.8)',
+    fontWeight: '600',
+  },
+  // --- HERO BANNER ---
+  heroBanner: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    borderRadius: 24,
+    padding: 20,
+    paddingBottom: 100,
+    marginBottom: -80,
   },
   heroBannerContent: {
     flexDirection: 'row',
@@ -704,7 +929,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroBannerLabel: {
-    color: 'rgba(0,0,0,0.6)', // Softer black for label
+    color: 'rgba(0,0,0,0.6)',
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.8,
@@ -767,18 +992,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.95)',
     borderRadius: 22,
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 10,
     alignItems: 'center',
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.05)',
+    width: 150,
   },
   goldenTimeBadgeEmpty: {
     // Handled in JSX
   },
   goldenTimeBadgeIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     backgroundColor: 'rgba(255,222,56,0.15)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -792,7 +1018,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   goldenTimeBadgeSub: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#B45309',
+    color: '#92400E',
     marginTop: 2,
     textAlign: 'center',
     textTransform: 'uppercase',
@@ -803,13 +1029,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 24,
     padding: 20,
     marginHorizontal: 16,
-    marginBottom: 16,
+    marginTop: -50, // Pull it up over the yellow background
+    marginBottom: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 6,
-    zIndex: 10,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 8,
+    zIndex: 100,
   },
   chartTitle: {
     fontSize: 15,
@@ -829,7 +1056,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   chartGridLine: {
     height: 1,
-    backgroundColor: '#F0F0F0',
+    backgroundColor: Colors.border,
   },
   chartBars: {
     flex: 1,
@@ -844,7 +1071,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   chartBarVal: {
     fontSize: 10,
-    color: '#666',
+    color: Colors.textSecondary,
     marginBottom: 4,
   },
   chartBarTrack: {
@@ -861,7 +1088,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     position: 'absolute',
     bottom: -24,
     fontSize: 11,
-    color: '#333',
+    color: Colors.text,
     fontWeight: '500',
   },
 
@@ -890,7 +1117,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   filterTabs: {
     flexDirection: 'row',
-    backgroundColor: '#F0F0F0',
+    backgroundColor: Colors.border,
     borderRadius: 12,
     padding: 4,
     marginBottom: 20,
@@ -916,7 +1143,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.textSecondary,
   },
   filterTabTextActive: {
-    color: Colors.primary,
+    color: Colors.text,
+    fontWeight: '700',
   },
   aiFlashcardContainer: {
     marginBottom: 20,
@@ -927,9 +1155,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     gap: 12,
   },
   aiFlashcardItem: {
-    backgroundColor: '#fff',
+    backgroundColor: Colors.white,
     borderWidth: 1,
-    borderColor: '#EAEAEA',
+    borderColor: Colors.border,
     width: 240,
     borderRadius: 16,
     padding: 16,
@@ -951,7 +1179,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   fcPronunciation: {
     fontSize: 13,
-    color: '#666',
+    color: Colors.textSecondary,
     marginBottom: 6,
   },
   fcType: {
@@ -1245,5 +1473,166 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 14,
     color: '#999',
     marginTop: 6,
+  },
+
+  // ─── Community Topics ────────────────────────────────
+  communitySection: {
+    marginTop: 16,
+    marginBottom: 16,
+    paddingTop: 16,
+    paddingBottom: 20,
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  communitySectionHeader: {
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  communitySectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 2,
+  },
+  communitySectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.text,
+  },
+  communitySectionSub: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginLeft: 24,
+  },
+  communityScroll: {
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    gap: 12,
+  },
+  communityCard: {
+    width: 150,
+    backgroundColor: Colors.white,
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#F0F0F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  communityCardImg: {
+    width: '100%',
+    height: 80,
+    borderRadius: 10,
+    marginBottom: 10,
+    resizeMode: 'cover',
+  },
+  communityCardImgPlaceholder: {
+    backgroundColor: Colors.primary + '22',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  communityCardImgLetter: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: Colors.primary,
+  },
+  communityCardBody: {
+    flex: 1,
+    marginBottom: 8,
+  },
+  communityCardName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.text,
+    lineHeight: 20,
+    marginBottom: 3,
+  },
+  communityCardCount: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    fontWeight: '500',
+  },
+  communityCardFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  communityCardAvatar: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+  },
+  communityCardAvatarPlaceholder: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#F0F0F0',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  communityCardAuthor: {
+    fontSize: 12,
+    color: Colors.textSecondary,
+    flex: 1,
+  },
+  communityCardSaveBtn: {
+    alignSelf: 'flex-end',
+    backgroundColor: Colors.primary + '20',
+    borderRadius: 8,
+    padding: 6,
+  },
+  communityCardSavedBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#4CAF50',
+    borderRadius: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+  },
+  communityCardSavedText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  communityEmpty: {
+    marginHorizontal: 16,
+    marginVertical: 8,
+    padding: 20,
+    backgroundColor: Colors.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#F0F0F0',
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    gap: 8,
+  },
+  communityEmptyIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: Colors.primary + '15',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  communityEmptyTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.text,
+  },
+  communityEmptySub: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });

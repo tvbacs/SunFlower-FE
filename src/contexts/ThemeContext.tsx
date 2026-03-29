@@ -69,8 +69,14 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
 
   const Colors = isDarkMode ? darkColors : lightColors;
 
+  const themeValue = React.useMemo(() => ({
+    isDarkMode,
+    Colors,
+    toggleTheme
+  }), [isDarkMode, Colors]);
+
   return (
-    <ThemeContext.Provider value={{ isDarkMode, Colors, toggleTheme }}>
+    <ThemeContext.Provider value={themeValue}>
       {children}
     </ThemeContext.Provider>
   );

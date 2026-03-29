@@ -5,6 +5,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
+import { useSettingsStore } from '../../store/settingsStore';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 2; // 2 columns with paddings
@@ -61,6 +62,7 @@ const GameCard = ({ title, subtitle, icon, color, darkColor, onPress }: any) => 
 export const GamesScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
   const token = useAuthStore(state => state.token);
+  const { learningLanguage } = useSettingsStore();
   const [vocabs, setVocabs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -77,13 +79,14 @@ export const GamesScreen = ({ navigation }: any) => {
         Animated.timing(bgAnim, { toValue: 0, duration: 4000, useNativeDriver: true })
       ])
     ).start();
-  }, []);
+  }, [learningLanguage]);
 
   const fetchVocabs = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/golden-time`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/learned`, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { lang: learningLanguage }
       });
       if (res.data?.success && res.data?.data) {
         setVocabs(res.data.data);
@@ -98,7 +101,7 @@ export const GamesScreen = ({ navigation }: any) => {
   const openGame = (gameRoute: string) => {
     navigation.navigate(gameRoute, {
       vocabs: vocabs,
-      title: 'Ôn tập ngẫu nhiên'
+      title: 'Luyện tập tổng hợp'
     });
   };
 
@@ -127,10 +130,10 @@ export const GamesScreen = ({ navigation }: any) => {
             </View>
             <View style={{ flex: 1, marginLeft: 15 }}>
               <Text style={styles.statsTitle}>
-                {vocabs.length > 0 ? `${vocabs.length} từ đang đợi bạn!` : 'Sẵn sàng học chưa?'}
+                {vocabs.length > 0 ? `Bạn đã thuộc ${vocabs.length} từ!` : 'Sẵn sàng học chưa?'}
               </Text>
               <Text style={styles.statsDesc}>
-                {vocabs.length > 0 ? 'Hoàn thành các game bên dưới để củng cố trí nhớ Golden Time.' : 'Hiện không có từ vựng đến hạn. Rất tốt!'}
+                {vocabs.length > 0 ? 'Hãy luyện tập thường xuyên để không bao giờ quên nhé!' : 'Hãy bắt đầu học từ mới để mở khoá các trò chơi thú vị!'}
               </Text>
             </View>
           </View>
@@ -140,10 +143,10 @@ export const GamesScreen = ({ navigation }: any) => {
           ) : vocabs.length === 0 ? (
             <View style={styles.emptyCard}>
               <View style={styles.emptyCircle}>
-                <Ionicons name="leaf" size={40} color="#10B981" />
+                <Ionicons name="game-controller-outline" size={40} color="#10B981" />
               </View>
-              <Text style={styles.emptyTitle}>Lá phổi xanh sạch!</Text>
-              <Text style={styles.emptyText}>Mọi từ vựng đều đã được lưu vào não bộ. Dạo quanh các Chủ đề để nạp thêm lượng từ mới nhé!</Text>
+              <Text style={styles.emptyTitle}>Kho trò chơi đang khóa!</Text>
+              <Text style={styles.emptyText}>Bạn cần học ít nhất một vài từ vựng mới để mở khóa các trò chơi này. Hãy quay lại trang chủ và bắt đầu học ngay nhé!</Text>
             </View>
           ) : (
             <>

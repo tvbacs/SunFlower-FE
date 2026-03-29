@@ -122,17 +122,77 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
 
       {phase === 'theory' && (
         <>
-          <ScrollView contentContainerStyle={{ padding: 20 }}>
-            <View style={styles.theoryCard}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Text style={{ fontSize: 18, fontWeight: 'bold', color: Colors.primary }}>Lý thuyết cốt lõi</Text>
-              </View>
-              <Text style={styles.theoryText}>
-                {typeof lessonData.theory === 'string' 
-                  ? lessonData.theory 
-                  : Object.values(lessonData.theory).join('\n\n')}
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 100 }}>
+            {/* Disclaimer Badge */}
+            <View style={styles.disclaimerBox}>
+              <Ionicons name="information-circle-outline" size={18} color="#856404" />
+              <Text style={styles.disclaimerText}>
+                Nội dung do AI biên soạn tự động, chỉ mang tính chất tham khảo.
               </Text>
             </View>
+
+            {typeof lessonData.theory === 'object' ? (
+              <View>
+                {/* 1. Definition */}
+                {lessonData.theory.definition && (
+                  <View style={styles.theoryCard}>
+                    <Text style={styles.sectionLabel}>📝 Định nghĩa</Text>
+                    <Text style={styles.theoryText}>{lessonData.theory.definition}</Text>
+                  </View>
+                )}
+
+                {/* 2. Usage */}
+                {lessonData.theory.usage && Array.isArray(lessonData.theory.usage) && (
+                  <View style={styles.theoryCard}>
+                    <Text style={styles.sectionLabel}>🚀 Cách dùng & Vị trí</Text>
+                    {lessonData.theory.usage.map((item: string, i: number) => (
+                      <View key={i} style={styles.listItem}>
+                        <Text style={styles.bullet}>•</Text>
+                        <Text style={styles.listText}>{item}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {/* 3. Examples */}
+                {lessonData.theory.examples && Array.isArray(lessonData.theory.examples) && (
+                  <View style={styles.theoryCard}>
+                    <Text style={styles.sectionLabel}>💡 Ví dụ minh họa</Text>
+                    {lessonData.theory.examples.map((ex: any, i: number) => (
+                      <View key={i} style={styles.exampleItem}>
+                        <View style={styles.exampleLine}>
+                           <Ionicons name="play-circle" size={18} color={Colors.primary} style={{ marginRight: 6 }} />
+                           <Text style={styles.exampleTarget}>{ex.original}</Text>
+                        </View>
+                        <Text style={styles.exampleTranslate}>{ex.translation}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                {/* 4. Tips */}
+                {lessonData.theory.tips && Array.isArray(lessonData.theory.tips) && (
+                  <View style={styles.theoryCard}>
+                    <Text style={[styles.sectionLabel, { color: '#E65100' }]}>✨ Mẹo & Lưu ý</Text>
+                    {lessonData.theory.tips.map((tip: string, i: number) => (
+                      <View key={i} style={styles.listItem}>
+                        <Text style={[styles.bullet, { color: '#E65100' }]}>–</Text>
+                        <Text style={styles.listText}>{tip}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ) : (
+              <View style={styles.theoryCard}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
+                  <Text style={{ fontSize: 18, fontWeight: 'bold', color: Colors.primary }}>Lý thuyết cốt lõi</Text>
+                </View>
+                <Text style={styles.theoryText}>
+                  {lessonData.theory}
+                </Text>
+              </View>
+            )}
           </ScrollView>
           <View style={styles.bottomBar}>
             <TouchableOpacity style={styles.startQuizBtn} onPress={() => setPhase('quiz')}>
@@ -224,9 +284,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
   backBtn: { padding: 4, marginRight: 16 },
   headerTitle: { fontSize: 20, fontWeight: '800', color: Colors.text, flex: 1 },
-  theoryCard: { backgroundColor: Colors.white, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#F0F0F0', shadowColor: '#000', shadowOffset:{width:0, height:2}, shadowOpacity: 0.03, shadowRadius: 4, elevation: 1 },
-  theoryText: { fontSize: 15, color: '#333', lineHeight: 28 },
-  bottomBar: { padding: 20, backgroundColor: Colors.white, borderTopWidth: 1, borderColor: '#F0F0F0' },
+  disclaimerBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF3CD', padding: 12, borderRadius: 12, marginBottom: 20, borderWidth: 1, borderColor: '#FFEEBA' },
+  disclaimerText: { fontSize: 13, color: '#856404', marginLeft: 8, flex: 1, fontWeight: '500' },
+  theoryCard: { backgroundColor: Colors.white, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#F0F0F0', shadowColor: '#000', shadowOffset:{width:0, height:2}, shadowOpacity: 0.03, shadowRadius: 4, elevation: 1, marginBottom: 16 },
+  sectionLabel: { fontSize: 17, fontWeight: '800', color: Colors.primary, marginBottom: 12 },
+  theoryText: { fontSize: 15, color: '#333', lineHeight: 26 },
+  listItem: { flexDirection: 'row', marginBottom: 6, paddingLeft: 4 },
+  bullet: { fontSize: 18, color: Colors.primary, marginRight: 8, marginTop: -2 },
+  listText: { fontSize: 15, color: '#444', flex: 1, lineHeight: 24 },
+  exampleItem: { backgroundColor: '#F8F9FA', padding: 12, borderRadius: 10, marginBottom: 10, borderWidth: 1, borderColor: '#EEE' },
+  exampleLine: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+  exampleTarget: { fontSize: 16, fontWeight: '700', color: Colors.text, flex: 1 },
+  exampleTranslate: { fontSize: 14, color: '#666', fontStyle: 'italic', marginLeft: 24 },
+  bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 20, backgroundColor: Colors.white, borderTopWidth: 1, borderColor: '#F0F0F0' },
   startQuizBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: Colors.primary, paddingVertical: 18, paddingHorizontal: 24, borderRadius: 16 },
   startQuizBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   

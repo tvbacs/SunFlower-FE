@@ -200,12 +200,26 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={onRefresh}
-          contentContainerStyle={{ paddingBottom: 20, paddingTop: 10 }}
+          contentContainerStyle={{ paddingBottom: 20, paddingTop: 10, flexGrow: 1 }}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="albums-outline" size={80} color="#E5E7EB" />
+              <Text style={styles.emptyTitle}>Chưa có Topic nào</Text>
+              <Text style={styles.emptySub}>Hãy thêm các chủ đề học tập để bắt đầu hành trình của bạn nhé!</Text>
+              <TouchableOpacity 
+                style={styles.addBtnEmpty} 
+                onPress={() => navigation.navigate('CreateTopic')}
+              >
+                <Ionicons name="add-circle" size={20} color="#FFF" style={{ marginRight: 8 }} />
+                <Text style={styles.addBtnEmptyText}>Tạo Topic mới</Text>
+              </TouchableOpacity>
+            </View>
+          }
           renderItem={({ item }) => (
             <TouchableOpacity 
               style={styles.premiumTopicCard}
               activeOpacity={0.8}
-              onPress={() => navigation.navigate('TopicDetail', { topicId: item._id, title: item.name, desc: item.description })}
+              onPress={() => navigation.navigate('TopicDetail', { topicId: item._id, title: item.name, desc: item.description, isPublic: item.is_public ?? false })}
             >
               <View style={styles.topicIconFrame}>
                 <Text style={styles.topicLetter}>{item.name.charAt(0).toUpperCase()}</Text>
@@ -675,6 +689,44 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderColor: '#E5E7EB',
     marginTop: 5,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  emptyContainer: {
+    flex: 1,
+    paddingTop: 80,
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyTitle: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#374151',
+    marginTop: 20,
+  },
+  emptySub: {
+    fontSize: 16,
+    color: '#9CA3AF',
+    textAlign: 'center',
+    marginTop: 10,
+    lineHeight: 24,
+  },
+  addBtnEmpty: {
+    backgroundColor: Colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 16,
+    marginTop: 25,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  addBtnEmptyText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });
 
