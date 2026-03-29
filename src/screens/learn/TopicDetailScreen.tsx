@@ -10,6 +10,46 @@ import { speak } from '../../utils/speech';
 import { SaveVocabModal } from '../../components/SaveVocabModal';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
+import { Skeleton } from '../../components/common/Skeleton';
+
+// Tách ô Search thành Component riêng biệt phía ngoài để tránh bị re-mount khi gõ phím
+const SearchInput = ({ value, onChange, Colors, styles }: any) => {
+  const [localValue, setLocalValue] = React.useState(value);
+  const timerRef = React.useRef<any>(null);
+
+  // Sync internal value với giá trị bên ngoài (khi nhấn nút xóa)
+  React.useEffect(() => {
+    setLocalValue(value);
+  }, [value]);
+
+  const handleChange = (text: string) => {
+    setLocalValue(text);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    
+    // Đợi 2 giây gõ xong mới trigger search chính
+    timerRef.current = setTimeout(() => {
+      onChange(text);
+    }, 2000);
+  };
+
+  return (
+    <View style={[styles.searchContainer, { marginHorizontal: 0, marginTop: 8 }]}>
+      <Ionicons name="search" size={20} color={Colors.textSecondary} style={styles.searchIcon} />
+      <TextInput
+        style={styles.searchInput}
+        placeholder="Tìm kiếm từ vựng..."
+        placeholderTextColor={Colors.textSecondary}
+        value={localValue}
+        onChangeText={handleChange}
+      />
+      {localValue.length > 0 && (
+        <TouchableOpacity onPress={() => { setLocalValue(''); onChange(''); }}>
+          <Ionicons name="close-circle" size={20} color={Colors.textSecondary} />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+};
 
 export const TopicDetailScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
@@ -217,30 +257,41 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         )}
 
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
-        
-        <View style={[styles.searchContainer, { marginHorizontal: 0, marginTop: 8 }]}>
-          <Ionicons name="search" size={20} color={Colors.textSecondary} style={styles.searchIcon} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Tìm kiếm từ vựng..."
-            placeholderTextColor={Colors.textSecondary}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={20} color={Colors.textSecondary} />
-            </TouchableOpacity>
-          )}
-        </View>
+        <SearchInput 
+          value={searchQuery} 
+          onChange={setSearchQuery} 
+          Colors={Colors} 
+          styles={styles}
+        />
       </View>
     );
   };
 
   if (loading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+      <View style={styles.container}>
+        <View style={styles.navBar}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={26} color={Colors.text} />
+          </TouchableOpacity>
+        </View>
+        <View style={styles.headerInfo}>
+          <Skeleton width={200} height={32} borderRadius={8} style={{ marginBottom: 10 }} />
+          <Skeleton width="100%" height={16} borderRadius={4} style={{ marginBottom: 20 }} />
+          <View style={{ flexDirection: 'row', gap: 15, marginBottom: 20 }}>
+            <Skeleton width="48%" height={80} borderRadius={16} />
+            <Skeleton width="48%" height={80} borderRadius={16} />
+          </View>
+          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
+            <Skeleton width="48%" height={50} borderRadius={14} />
+            <Skeleton width="48%" height={50} borderRadius={14} />
+          </View>
+        </View>
+        <View style={{ paddingHorizontal: 20 }}>
+          {[1, 2, 3].map((_, i) => (
+            <Skeleton key={i} width="100%" height={80} borderRadius={16} style={{ marginBottom: 12 }} />
+          ))}
+        </View>
       </View>
     );
   }

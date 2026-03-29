@@ -21,6 +21,7 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { CommonActions } from '@react-navigation/native';
+import { Skeleton } from '../../components/common/Skeleton';
 
 export const HomeScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
@@ -461,7 +462,11 @@ export const HomeScreen = ({ navigation }: any) => {
                         </Text>
                       </>
                     ) : (
-                      <Text style={styles.heroProgressLabel}>Đang tải...</Text>
+                      <View style={{ marginTop: 8 }}>
+                        <Skeleton width={120} height={28} borderRadius={4} style={{ marginBottom: 4 }} />
+                        <Skeleton width="100%" height={12} borderRadius={6} style={{ marginBottom: 8 }} />
+                        <Skeleton width={80} height={14} borderRadius={4} />
+                      </View>
                     )}
                   </View>
 
@@ -580,7 +585,17 @@ export const HomeScreen = ({ navigation }: any) => {
               </View>
 
               {isLoadingCommunity ? (
-                <ActivityIndicator style={{ marginVertical: 16 }} color={Colors.primary} />
+                <View style={{ flexDirection: 'row', paddingLeft: 20, gap: 12 }}>
+                  {[1, 2, 3].map((_, i) => (
+                    <View key={i} style={[styles.communityCard, { backgroundColor: '#F3F4F6' }]}>
+                      <Skeleton width="100%" height={100} borderRadius={16} />
+                      <View style={{ padding: 12 }}>
+                        <Skeleton width="80%" height={16} borderRadius={4} style={{ marginBottom: 8 }} />
+                        <Skeleton width="40%" height={12} borderRadius={4} />
+                      </View>
+                    </View>
+                  ))}
+                </View>
               ) : communityTopics.length === 0 ? (
                 /* Empty state */
                 <View style={styles.communityEmpty}>

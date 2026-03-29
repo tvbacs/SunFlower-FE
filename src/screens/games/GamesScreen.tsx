@@ -7,6 +7,7 @@ import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
+import { Skeleton } from '../../components/common/Skeleton';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 2; // 2 columns with paddings
@@ -140,7 +141,13 @@ export const GamesScreen = ({ navigation }: any) => {
           </View>
 
           {loading ? (
-            <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 50 }} />
+            <View style={styles.gamesGrid}>
+              {[1, 2].map((_, i) => (
+                <View key={i} style={{ width: CARD_WIDTH }}>
+                  <Skeleton width="100%" height={200} borderRadius={24} />
+                </View>
+              ))}
+            </View>
           ) : vocabs.length === 0 ? (
             <View style={styles.emptyCard}>
               <View style={styles.emptyCircle}>

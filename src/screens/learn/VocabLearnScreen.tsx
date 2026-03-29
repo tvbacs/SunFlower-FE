@@ -9,6 +9,7 @@ import { speak } from '../../utils/speech';
 import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
+import { Skeleton } from '../../components/common/Skeleton';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 55) / 2;
@@ -134,8 +135,21 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
   if (loading) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+      <View style={styles.container}>
+        <View style={styles.mainHeader}>
+          <View style={{ flex: 1 }}>
+            <Skeleton width={120} height={34} borderRadius={8} style={{ marginBottom: 8 }} />
+            <Skeleton width={200} height={15} borderRadius={4} />
+          </View>
+        </View>
+        <Skeleton width={150} height={20} borderRadius={4} style={{ marginBottom: 20 }} />
+        <View style={styles.menuGridContainer}>
+          {[1, 2, 3, 4].map((_, i) => (
+            <View key={i} style={{ width: CARD_WIDTH, marginBottom: 15 }}>
+              <Skeleton width="100%" height={170} borderRadius={24} />
+            </View>
+          ))}
+        </View>
       </View>
     );
   }

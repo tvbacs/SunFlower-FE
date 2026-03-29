@@ -8,6 +8,7 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { useTheme } from '../../contexts/ThemeContext';
 import { AnimatedFrame } from '../../components/common/AnimatedFrame';
+import { Skeleton } from '../../components/common/Skeleton';
 
 export const LeaderboardScreen = () => {
   const { Colors } = useTheme();
@@ -161,9 +162,38 @@ export const LeaderboardScreen = () => {
 
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-      </View>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={styles.headerContainer}>
+          <Skeleton width={180} height={24} borderRadius={4} style={{ marginBottom: 8, marginTop: 30 }} />
+          <Skeleton width={220} height={14} borderRadius={4} style={{ marginBottom: 20 }} />
+          <View style={[styles.podiumContainer, { height: 200, alignItems: 'flex-end', paddingBottom: 20 }]}>
+             <View style={{ width: '30%', alignItems: 'center' }}>
+                <Skeleton width={60} height={60} borderRadius={30} style={{ marginBottom: 10 }} />
+                <Skeleton width="100%" height={60} borderRadius={10} />
+             </View>
+             <View style={{ width: '30%', alignItems: 'center' }}>
+                <Skeleton width={80} height={80} borderRadius={40} style={{ marginBottom: 10 }} />
+                <Skeleton width="100%" height={80} borderRadius={10} />
+             </View>
+             <View style={{ width: '30%', alignItems: 'center' }}>
+                <Skeleton width={60} height={60} borderRadius={30} style={{ marginBottom: 10 }} />
+                <Skeleton width="100%" height={45} borderRadius={10} />
+             </View>
+          </View>
+        </View>
+        <View style={{ padding: 16 }}>
+          {[1, 2, 3, 4].map((_, i) => (
+            <View key={i} style={[styles.listItem, { backgroundColor: '#F3F4F6' }]}>
+               <Skeleton width={30} height={20} borderRadius={4} />
+               <Skeleton width={46} height={46} borderRadius={23} style={{ marginLeft: 10, marginRight: 16 }} />
+               <View style={{ flex: 1 }}>
+                 <Skeleton width="60%" height={16} borderRadius={4} />
+               </View>
+               <Skeleton width={60} height={16} borderRadius={4} />
+            </View>
+          ))}
+        </View>
+      </SafeAreaView>
     );
   }
 
