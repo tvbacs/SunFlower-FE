@@ -35,15 +35,22 @@ export async function registerForPushNotificationsAsync() {
       finalStatus = status;
     }
     if (finalStatus !== 'granted') {
-      console.log('Failed to get push token for push notification!');
+      console.log('Failed to get notifications permissions!');
       return;
     }
+
     // Lấy token nếu cần gửi Push từ Server (FCM/APNs)
+    // Lưu ý: Push Notifications (từ server) không hỗ trợ đầy đủ trên Expo Go.
+    // Nếu bạn thấy Warning của Expo Go, đó là bình thường.
     try {
+      if (Constants.appOwnership === 'expo') {
+        console.log('Running in Expo Go: Push tokens might not work perfectly. Local notifications still work!');
+      }
+      
       const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? 'f001d2d3-14b9-492c-8141-dc6b90634dbd';
       token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
     } catch (e) {
-      console.log('Error getting push token', e);
+      console.log('Error getting push token (expected on Expo Go)', e);
     }
   } else {
     console.log('Must use physical device for Push Notifications');

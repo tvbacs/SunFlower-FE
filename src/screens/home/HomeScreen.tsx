@@ -58,6 +58,9 @@ export const HomeScreen = ({ navigation }: any) => {
   const goldenTimeScale = useRef(new Animated.Value(1)).current;
   const [communityTopics, setCommunityTopics] = useState<any[]>([]);
   const [isLoadingCommunity, setIsLoadingCommunity] = useState(false);
+  const hasFetchedAi = useRef(false);
+  const hasFetchedCommunity = useRef(false);
+  const hasFetchedInitial = useRef(false);
 
   const handleGoldenTimePressIn = () => {
     Animated.spring(goldenTimeScale, { toValue: 0.94, useNativeDriver: true }).start();
@@ -192,11 +195,13 @@ export const HomeScreen = ({ navigation }: any) => {
           }).catch(err => console.log('Lỗi lưu push token', err));
         }
       });
-      fetchAiFlashcards();
       // Tải lại các số liệu chính khi ngôn ngữ thay đổi
       fetchVocabStats();
       fetchGoldenTimeCount();
-      fetchCommunityTopics();
+      // Reset flags to trigger lazy load for new language
+      hasFetchedAi.current = false;
+      hasFetchedCommunity.current = false;
+      hasFetchedInitial.current = false;
     }
   }, [token, learningLanguage]);
 
@@ -233,12 +238,27 @@ export const HomeScreen = ({ navigation }: any) => {
   useFocusEffect(
     useCallback(() => {
       if (token) {
-        // If we already have posts, fetch silently in background (no full-screen spinner)
-        const silent = posts.length > 0;
-        fetchPosts(silent);
+        // Luôn cập nhật các thông số học tập khi màn hình được focus
         fetchGoldenTimeCount();
         fetchVocabStats();
         fetchUserStats();
+
+        if (!hasFetchedInitial.current) {
+          // If we already have cached posts, fetch silently in background
+          const silent = posts.length > 0;
+          fetchPosts(silent);
+          hasFetchedInitial.current = true;
+        }
+
+        // Lazy load heavy items if not fetched yet
+        if (!hasFetchedAi.current) {
+          setTimeout(fetchAiFlashcards, 500); // Slight delay for smoothness
+          hasFetchedAi.current = true;
+        }
+        if (!hasFetchedCommunity.current) {
+          setTimeout(fetchCommunityTopics, 800);
+          hasFetchedCommunity.current = true;
+        }
       }
 
       // Listen for app coming back to foreground
@@ -336,8 +356,8 @@ export const HomeScreen = ({ navigation }: any) => {
   const onRefresh = async () => {
     setRefreshing(true);
     setLocallyAnsweredIds(new Set());
-    fetchAiFlashcards();
     await Promise.all([fetchPosts(), fetchGoldenTimeCount(), fetchVocabStats(), fetchUserStats(), fetchCommunityTopics()]);
+    fetchAiFlashcards();
     setRefreshing(false);
   };
 
@@ -505,26 +525,20 @@ export const HomeScreen = ({ navigation }: any) => {
                             color={goldenTimeCount > 0 ? '#D97706' : '#B45309'}
                           />
                         </View>
-                        <Text style={[styles.goldenTimeBadgeTitle, goldenTimeCount === 0 && { color: '#92400E', fontSize: 16 }]}>
+                        <Text style={[styles.goldenTimeBadgeTitle, (goldenTimeCount === 0) && { color: '#92400E', fontSize: 16 }]}>
                           {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Hẹn gặp lại!' : 'Bắt đầu học')}
                         </Text>
                         <Text style={styles.goldenTimeBadgeSub}>
                           {goldenTimeCount > 0
-                            ? 'Luyện tập ngay thôi! 🚀'
+                            ? '⚡ Đến hạn rồi!'
                             : (vocabStats?.learnedCount > 0
                               ? (() => {
                                 if (!vocabStats?.next_golden_time) return 'Hoàn thành rồi!';
                                 const next = dayjs(vocabStats.next_golden_time);
                                 const now = dayjs();
-                                const diffMins = next.diff(now, 'minute');
 
-                                const nextCount = vocabStats.next_golden_time_count || 0;
-                                const countSuffix = nextCount > 0 ? ` (+${nextCount} từ)` : '';
-
-                                if (diffMins <= 0 || goldenTimeCount > 0) return '⚡ Đến hạn rồi!';
-                                if (diffMins < 60) return `Sau ${diffMins} phút nữa${countSuffix}`;
-                                if (next.isSame(now, 'day')) return `Lần tới: ${next.format('HH:mm')}${countSuffix}`;
-                                return `Lần tới: ${next.format('DD/MM HH:mm')}${countSuffix}`;
+                                if (next.isSame(now, 'day')) return `Lần tới: ${next.format('HH:mm')}`;
+                                return `Lần tới: ${next.format('DD/MM HH:mm')}`;
                               })()
                               : 'Chọn chủ đề để học từ mới')
                           }
@@ -654,7 +668,6 @@ export const HomeScreen = ({ navigation }: any) => {
                             <Text style={styles.communityCardImgLetter}>{topic.name?.charAt(0)?.toUpperCase()}</Text>
                           </View>
                         )}
-                        {/* Badge "Đã lưu" hoặc "Của tôi" */}
                         {topic.is_cloned ? (
                           <View style={styles.communityCardSavedBadge}>
                             <Text style={styles.communityCardSavedText}>Đã lưu</Text>
@@ -696,8 +709,28 @@ export const HomeScreen = ({ navigation }: any) => {
 
             {/* AI FLASHCARDS BANNER */}
             <View style={styles.aiFlashcardContainer}>
+              <View style={styles.aiHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="sparkles" size={18} color={Colors.primary} />
+                  <Text style={styles.aiTitle}>Gợi ý từ vựng</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={fetchAiFlashcards}
+                  disabled={isAiLoading}
+                  style={styles.aiReloadBtn}
+                >
+                  <Ionicons
+                    name="refresh"
+                    size={16}
+                    color={isAiLoading ? '#ccc' : Colors.black}
+                    style={isAiLoading ? { opacity: 0.5 } : {}}
+                  />
+                  <Text style={[styles.aiReloadText, isAiLoading && { color: '#ccc' }]}>Làm mới</Text>
+                </TouchableOpacity>
+              </View>
+
               {isAiLoading ? (
-                <ActivityIndicator style={{ marginVertical: 20 }} color={Colors.primary} />
+                <ActivityIndicator style={{ marginVertical: 30 }} color={Colors.primary} />
               ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
                   {aiFlashcards.map((fc, idx) => (
@@ -1179,6 +1212,32 @@ const getStyles = (Colors: any) => StyleSheet.create({
   aiFlashcardContainer: {
     marginBottom: 20,
     marginTop: 0,
+  },
+  aiHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  aiTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: Colors.text,
+  },
+  aiReloadBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: Colors.primary + '15',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  aiReloadText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.black,
   },
   aiFlashcardScroll: {
     paddingHorizontal: 16,

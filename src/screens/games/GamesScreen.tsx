@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Animated, Dimensions } from 'react-native';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Animated, Dimensions, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -8,6 +8,7 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { Skeleton } from '../../components/common/Skeleton';
+import { useFocusEffect } from '@react-navigation/native';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 2; // 2 columns with paddings
@@ -64,16 +65,16 @@ const GameCard = ({ title, subtitle, icon, color, darkColor, onPress }: any) => 
 export const GamesScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
   const token = useAuthStore(state => state.token);
-  const { learningLanguage } = useSettingsStore();
+  const learningLanguage = useSettingsStore(state => state.learningLanguage);
   const [vocabs, setVocabs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasFetched = useRef(false);
 
   // Background Animations
   const bgAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    fetchVocabs();
-    
     // Slow pulsing background decoration pulse
     Animated.loop(
       Animated.sequence([
@@ -81,10 +82,25 @@ export const GamesScreen = ({ navigation }: any) => {
         Animated.timing(bgAnim, { toValue: 0, duration: 4000, useNativeDriver: true })
       ])
     ).start();
-  }, [learningLanguage]);
+  }, []);
 
-  const fetchVocabs = async () => {
-    setLoading(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (!hasFetched.current) {
+        fetchVocabs();
+        hasFetched.current = true;
+      }
+    }, [learningLanguage])
+  );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchVocabs(true);
+    setRefreshing(false);
+  };
+
+  const fetchVocabs = async (isRefresh = false) => {
+    if (!isRefresh) setLoading(true);
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/learned`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -96,7 +112,7 @@ export const GamesScreen = ({ navigation }: any) => {
     } catch (e) {
       console.log('Error fetching games vocabs:', e);
     } finally {
-      setLoading(false);
+      if (!isRefresh) setLoading(false);
     }
   };
 
@@ -124,7 +140,18 @@ export const GamesScreen = ({ navigation }: any) => {
           <Text style={styles.headerSubtitle}>Ôn tập từ vựng qua thử thách vui nhộn!</Text>
         </View>
 
-        <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+        <ScrollView 
+          contentContainerStyle={styles.container} 
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl 
+              refreshing={refreshing} 
+              onRefresh={onRefresh} 
+              colors={[Colors.primary]} // Android
+              tintColor={Colors.primary} // iOS
+            />
+          }
+        >
           {/* Quick Stats Banner */}
           <View style={styles.statsBanner}>
             <View style={styles.statsIconBox}>

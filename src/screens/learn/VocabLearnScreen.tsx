@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal, ScrollView, TextInput, Platform, Animated, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal, ScrollView, TextInput, Platform, Animated, Dimensions, Image } from 'react-native';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
@@ -236,7 +236,11 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               onPress={() => navigation.navigate('TopicDetail', { topicId: item._id, title: item.name, desc: item.description, isPublic: item.is_public ?? false })}
             >
               <View style={styles.topicIconFrame}>
-                <Text style={styles.topicLetter}>{item.name.charAt(0).toUpperCase()}</Text>
+                {item.image_url ? (
+                  <Image source={{ uri: item.image_url }} style={styles.topicImage} />
+                ) : (
+                  <Text style={styles.topicLetter}>{item.name.charAt(0).toUpperCase()}</Text>
+                )}
               </View>
               <View style={styles.topicInfo}>
                 <Text style={styles.topicTitleText}>{item.name}</Text>
@@ -546,6 +550,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 24,
     fontWeight: '900',
     color: '#0284C7',
+  },
+  topicImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 18,
   },
   topicInfo: {
     flex: 1,

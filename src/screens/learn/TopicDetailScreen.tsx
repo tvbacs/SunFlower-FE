@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, 
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
+import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../store/authStore';
 import { useAlert } from '../../contexts/AlertContext';
 import { useFocusEffect } from '@react-navigation/native';
@@ -68,6 +69,18 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   const [isEditModalVisible, setEditModalVisible] = useState(false);
   const [selectedVocabToEdit, setSelectedVocabToEdit] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // States cho Sửa Topic
+  const [isEditOptionsVisible, setEditOptionsVisible] = useState(false);
+  const [isEditTopicInfoVisible, setEditTopicInfoVisible] = useState(false);
+  const [displayTitle, setDisplayTitle] = useState(title);
+  const [displayDesc, setDisplayDesc] = useState(desc || '');
+  const [displayImage, setDisplayImage] = useState(route.params?.imageUrl || null);
+  
+  const [editTopicName, setEditTopicName] = useState(title);
+  const [editTopicDesc, setEditTopicDesc] = useState(desc || '');
+  const [editTopicImage, setEditTopicImage] = useState<string | null>(route.params?.imageUrl || null);
+  const [isUpdatingTopic, setIsUpdatingTopic] = useState(false);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -166,6 +179,63 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     ]);
   };
 
+  const handlePickTopicImage = async () => {
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') return showAlert('Thông báo', 'Cần quyền truy cập ảnh', 'error');
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
+    });
+
+    if (!result.canceled) {
+      setEditTopicImage(result.assets[0].uri);
+    }
+  };
+
+  const handleUpdateTopicMetadata = async () => {
+    if (!editTopicName.trim()) return showAlert('Lỗi', 'Tên Topic không được để trống', 'error');
+
+    setIsUpdatingTopic(true);
+    try {
+      const formData = new FormData();
+      formData.append('name', editTopicName);
+      formData.append('description', editTopicDesc);
+
+      if (editTopicImage && editTopicImage !== displayImage) {
+        const fileName = editTopicImage.split('/').pop() || 'topic.jpg';
+        const fileType = fileName.split('.').pop() || 'jpeg';
+        formData.append('image', {
+          uri: Platform.OS === 'ios' ? editTopicImage.replace('file://', '') : editTopicImage,
+          name: fileName,
+          type: `image/${fileType}`
+        } as any);
+      }
+
+      const res = await axios.patch(`${ENDPOINTS.API_URL}/topics/${topicId}`, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
+        }
+      });
+
+      if (res.data.success) {
+        const updated = res.data.data;
+        setDisplayTitle(updated.name);
+        setDisplayDesc(updated.description);
+        setDisplayImage(updated.image_url);
+        setEditTopicInfoVisible(false);
+        showAlert('Thành công', 'Đã cập nhật thông tin Topic!', 'success');
+      }
+    } catch (err: any) {
+      showAlert('Lỗi', err.response?.data?.message || 'Không thể cập nhật Topic', 'error');
+    } finally {
+      setIsUpdatingTopic(false);
+    }
+  };
+
   const renderHeader = () => {
     const now           = new Date();
     const newCount      = vocabs.filter(v => (v.repetition || 0) < 1).length;
@@ -179,17 +249,20 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     const dueCount      = vocabs.filter(v => 
       (v.repetition || 0) >= 1 && 
       v.next_review_at && 
-      new Date(v.next_review_at) <= now
+      new Date(v.next_review_at) <= new Date(Date.now() + 2 * 60 * 1000)
     ).length;
 
     const isLearnNewDisabled = newCount === 0 || dueCount > 0;
 
     return (
       <View style={styles.headerInfo}>
+        {displayImage ? (
+          <Image source={{ uri: displayImage }} style={styles.headerBanner} />
+        ) : null}
         <View style={styles.titleRow}>
-          <Text style={styles.title}>{title}</Text>
+          <Text style={styles.title}>{displayTitle}</Text>
         </View>
-        {desc ? <Text style={styles.desc}>{desc}</Text> : null}
+        {displayDesc ? <Text style={styles.desc}>{displayDesc}</Text> : null}
 
         <View style={styles.statsRow}>
           <View style={styles.statItem}>
@@ -317,10 +390,10 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteTopic}>
             <Ionicons name="trash" size={24} color="#F44336" />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.deleteBtn, { backgroundColor: '#FFF8E1' }]} onPress={() => navigation.navigate('SynonymsEditor')}>
+          <TouchableOpacity style={[styles.deleteBtn, { backgroundColor: '#FFF8E1' }]} onPress={() => setEditOptionsVisible(true)}>
             <Ionicons name="create" size={22} color="#FFA000" />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('CreateTopic', { existingTopicId: topicId, existingTopicName: title })}>
+          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('CreateTopic', { existingTopicId: topicId, existingTopicName: displayTitle })}>
             <Ionicons name="add" size={28} color="#FF9800" />
           </TouchableOpacity>
         </View>
@@ -444,6 +517,111 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           </View>
         </TouchableOpacity>
       </Modal>
+
+      {/* EDIT OPTIONS BOTTOM SHEET */}
+      <Modal visible={isEditOptionsVisible} transparent animationType="slide">
+        <TouchableOpacity
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}
+          activeOpacity={1}
+          onPress={() => setEditOptionsVisible(false)}
+        >
+          <View style={styles.shareSheet}>
+            <View style={styles.shareSheetHandle} />
+            <Text style={styles.shareSheetTitle}>Tuỳ chọn chỉnh sửa</Text>
+
+            <TouchableOpacity 
+              style={styles.shareOption} 
+              onPress={() => {
+                setEditOptionsVisible(false);
+                setEditTopicInfoVisible(true);
+              }}
+            >
+              <View style={[styles.shareOptionIcon, { backgroundColor: '#E3F2FD' }]}>
+                <Ionicons name="settings-outline" size={24} color="#1E88E5" />
+              </View>
+              <View style={styles.shareOptionText}>
+                <Text style={styles.shareOptionTitle}>Sửa thông tin Topic</Text>
+                <Text style={styles.shareOptionSub}>Đổi tên, mô tả và ảnh đại diện Topic</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.shareOption} 
+              onPress={() => {
+                setEditOptionsVisible(false);
+                navigation.navigate('SynonymsEditor', { topicId });
+              }}
+            >
+              <View style={[styles.shareOptionIcon, { backgroundColor: '#F3E5F5' }]}>
+                <Ionicons name="copy-outline" size={24} color="#8E24AA" />
+              </View>
+              <View style={styles.shareOptionText}>
+                <Text style={styles.shareOptionTitle}>Sửa từ đồng nghĩa</Text>
+                <Text style={styles.shareOptionSub}>Chỉnh sửa danh sách các từ đồng nghĩa</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* EDIT TOPIC INFO MODAL */}
+      <Modal visible={isEditTopicInfoVisible} transparent animationType="fade">
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: Colors.white, borderRadius: 24, padding: 24 }}>
+            <Text style={{ fontSize: 20, fontWeight: '800', marginBottom: 20, color: Colors.text }}>Sửa thông tin Topic</Text>
+            
+            <Text style={styles.label}>Tên Topic</Text>
+            <TextInput
+              style={styles.input}
+              value={editTopicName}
+              onChangeText={setEditTopicName}
+              placeholder="VD: Từ vựng IELTS"
+            />
+
+            <Text style={styles.label}>Mô tả</Text>
+            <TextInput
+              style={[styles.input, { height: 80, textAlignVertical: 'top' }]}
+              value={editTopicDesc}
+              onChangeText={setEditTopicDesc}
+              multiline
+              placeholder="Ghi chú thêm về bộ từ này..."
+            />
+
+            <Text style={styles.label}>Ảnh đại diện</Text>
+            <TouchableOpacity 
+              style={{ width: '100%', height: 150, borderRadius: 16, overflow: 'hidden', backgroundColor: '#F5F5F5', marginBottom: 20 }}
+              onPress={handlePickTopicImage}
+            >
+              {editTopicImage ? (
+                <Image source={{ uri: editTopicImage }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+              ) : (
+                <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+                  <Ionicons name="camera-outline" size={40} color="#ccc" />
+                  <Text style={{ color: '#aaa', marginTop: 8 }}>Chưa có ảnh</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              <TouchableOpacity 
+                style={{ flex: 1, height: 50, borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F5F5' }}
+                onPress={() => setEditTopicInfoVisible(false)}
+              >
+                <Text style={{ fontWeight: '700', color: Colors.text }}>Huỷ</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={{ flex: 2, height: 50, borderRadius: 12, justifyContent: 'center', alignItems: 'center', backgroundColor: Colors.primary }}
+                onPress={handleUpdateTopicMetadata}
+                disabled={isUpdatingTopic}
+              >
+                {isUpdatingTopic ? <ActivityIndicator color="#fff" /> : <Text style={{ fontWeight: '700', color: '#fff' }}>Lưu thay đổi</Text>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -487,6 +665,13 @@ const getStyles = (Colors: any) => StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 16,
   },
+  headerBanner: {
+    width: '100%',
+    height: 180,
+    borderRadius: 20,
+    marginBottom: 20,
+    backgroundColor: '#F5F5F5',
+  },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -504,6 +689,23 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.textSecondary,
     marginBottom: 20,
     lineHeight: 22,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: Colors.text,
+    marginBottom: 8,
+    marginTop: 12,
+  },
+  input: {
+    backgroundColor: '#F5F5F5',
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: Colors.text,
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
   },
   statsRow: {
     flexDirection: 'row',
