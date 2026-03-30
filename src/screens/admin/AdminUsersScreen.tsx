@@ -76,7 +76,32 @@ export const AdminUsersScreen = ({ navigation }: any) => {
               <View style={styles.userInfo}>
                 <Text style={styles.username}>{item.username} {item.role === 'admin' && '👑'}</Text>
                 <Text style={styles.email}>{item.email}</Text>
-                <Text style={styles.points}>Điểm: {item.total_points}</Text>
+                
+                <View style={styles.statsRow}>
+                  <View style={styles.statItem}>
+                    <Ionicons name="flame" size={16} color="#FF9800" />
+                    <Text style={styles.statLabel}>Streak:</Text>
+                    <Text style={styles.statText}>{item.streak_days || 0} n</Text>
+                  </View>
+                  <View style={styles.statItem}>
+                    <Ionicons name="medal" size={16} color="#4CAF50" />
+                    <Text style={styles.statLabel}>Đã thuộc:</Text>
+                    <Text style={styles.statText}>{item.mastered_words || 0}</Text>
+                  </View>
+                </View>
+
+                <View style={[styles.statsRow, { marginTop: 4 }]}>
+                  <View style={styles.statItem}>
+                    <Ionicons name="book" size={16} color="#2196F3" />
+                    <Text style={styles.statLabel}>Đang học:</Text>
+                    <Text style={styles.statText}>{item.learning_words || 0}</Text>
+                  </View>
+                  <View style={styles.statItem}>
+                    <Ionicons name="star" size={16} color="#FFD700" />
+                    <Text style={styles.statLabel}>Điểm:</Text>
+                    <Text style={styles.statText}>{item.total_points}</Text>
+                  </View>
+                </View>
               </View>
               {item.role !== 'admin' && (
                 <TouchableOpacity style={styles.deleteBtn} onPress={() => handleDeleteUser(item._id)}>
@@ -107,7 +132,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
   avatar: { width: 50, height: 50, borderRadius: 25 },
   userInfo: { flex: 1, marginLeft: 12 },
   username: { fontSize: 16, fontWeight: '700', color: Colors.text },
-  email: { fontSize: 13, color: Colors.textSecondary, marginTop: 2 },
-  points: { fontSize: 13, fontWeight: '600', color: '#4CAF50', marginTop: 4 },
+  email: { fontSize: 12, color: Colors.textSecondary, marginTop: 1 },
+  statsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 16 },
+  statItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statLabel: { fontSize: 11, color: Colors.textSecondary, fontWeight: '500' },
+  statText: { fontSize: 13, fontWeight: '700', color: Colors.text },
   deleteBtn: { padding: 10, backgroundColor: '#FFEBEE', borderRadius: 8 },
 });

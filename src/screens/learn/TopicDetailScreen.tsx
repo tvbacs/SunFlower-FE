@@ -343,26 +343,39 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   if (loading) {
     return (
       <View style={styles.container}>
+        {/* Navigation Bar vẫn hiển thị khi đang load */}
         <View style={styles.navBar}>
           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
             <Ionicons name="arrow-back" size={26} color={Colors.text} />
           </TouchableOpacity>
         </View>
+
         <View style={styles.headerInfo}>
-          <Skeleton width={200} height={32} borderRadius={8} style={{ marginBottom: 10 }} />
-          <Skeleton width="100%" height={16} borderRadius={4} style={{ marginBottom: 20 }} />
-          <View style={{ flexDirection: 'row', gap: 15, marginBottom: 20 }}>
+          <Skeleton width={220} height={32} borderRadius={8} style={{ marginBottom: 12 }} />
+          <Skeleton width="90%" height={16} borderRadius={4} style={{ marginBottom: 24 }} />
+          
+          <View style={styles.statsRow}>
             <Skeleton width="48%" height={80} borderRadius={16} />
             <Skeleton width="48%" height={80} borderRadius={16} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
+
+          <View style={styles.actionRow}>
             <Skeleton width="48%" height={50} borderRadius={14} />
             <Skeleton width="48%" height={50} borderRadius={14} />
           </View>
         </View>
+
         <View style={{ paddingHorizontal: 20 }}>
-          {[1, 2, 3].map((_, i) => (
-            <Skeleton key={i} width="100%" height={80} borderRadius={16} style={{ marginBottom: 12 }} />
+          <Skeleton width={150} height={20} borderRadius={4} style={{ marginBottom: 16 }} />
+          {[1, 2, 3, 4].map((_, i) => (
+            <View key={i} style={[styles.vocabCard, { backgroundColor: '#F9FAFB', borderStyle: 'dashed', borderWidth: 1, borderColor: '#E5E7EB' }]}>
+               <Skeleton width={60} height={60} borderRadius={12} />
+               <View style={{ flex: 1, marginLeft: 12, gap: 8 }}>
+                  <Skeleton width="60%" height={18} borderRadius={4} />
+                  <Skeleton width="40%" height={14} borderRadius={4} />
+               </View>
+               <Skeleton width={40} height={20} borderRadius={10} />
+            </View>
           ))}
         </View>
       </View>

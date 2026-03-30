@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert } from 'react-native';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert, Animated } from 'react-native';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
@@ -65,6 +65,17 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   const [cannotHear, setCannotHear] = useState(false);
   const [currentHint, setCurrentHint] = useState('');
+
+  // Animation for progress bar
+  const animatedProgressValue = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(animatedProgressValue, {
+      toValue: originalSessionSize > 0 ? Math.min((progressCorrect / originalSessionSize) * 100, 100) : 0,
+      duration: 600,
+      useNativeDriver: false,
+    }).start();
+  }, [progressCorrect, originalSessionSize]);
 
   // Sentence Builder States
   const [selectedWords, setSelectedWords] = useState<string[]>([]);
@@ -422,10 +433,20 @@ export const QuizScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
         <View style={styles.progressBarOuter}>
           <View style={styles.progressBarBg}>
-            <View style={[styles.progressBarFill, { width: `${progressPercent}%` }]}>
-              {/* Glossy shine line */}
-              <View style={styles.progressBarShine} />
-            </View>
+            <Animated.View style={[
+              styles.progressBarFill, 
+              { 
+                width: animatedProgressValue.interpolate({
+                  inputRange: [0, 100],
+                  outputRange: ['0%', '100%']
+                })
+              }
+            ]}>
+              {/* Floating Sunflower head */}
+              <View style={styles.flowerIndicator}>
+                <Ionicons name="flower" size={18} color="#FFD54F" />
+              </View>
+            </Animated.View>
           </View>
         </View>
       </View>
@@ -925,31 +946,37 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flex: 1,
     height: 18,
     justifyContent: 'center',
+    paddingRight: 10,
   },
   progressBarBg: {
-    height: 14,
-    backgroundColor: '#E5E7EB',
-    borderRadius: 10,
-    overflow: 'hidden',
+    height: 12,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 6,
+    overflow: 'visible',
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#FFD738',
-    borderRadius: 10,
-    borderBottomWidth: 3,
-    borderBottomColor: '#EAB308',
+    backgroundColor: '#FFB300',
+    borderRadius: 6,
     position: 'relative',
   },
-  progressBarShine: {
+  flowerIndicator: {
     position: 'absolute',
-    top: 2,
-    left: '5%',
-    right: '5%',
-    height: 3,
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
-    borderRadius: 2,
+    right: -12,
+    top: -6,
+    backgroundColor: '#FFF',
+    borderRadius: 12,
+    width: 24,
+    height: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 3,
+    elevation: 2,
   },
   questionContainer: {
     paddingHorizontal: 24,

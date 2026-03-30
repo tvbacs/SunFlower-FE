@@ -63,7 +63,7 @@ export const SearchScreen = ({ navigation }: any) => {
           <Ionicons name="search" size={20} color="#999" style={styles.searchIcon} />
           <TextInput
             style={styles.searchInput}
-            placeholder={`Tra cứu từ vựng ${currentLangFlag}...`}
+            placeholder="Tìm kiếm đa chiều..."
             placeholderTextColor="#999"
             value={query}
             onChangeText={setQuery}
@@ -137,7 +137,7 @@ export const SearchScreen = ({ navigation }: any) => {
         ) : (
           <View style={styles.centerBox}>
             <Ionicons name="library-outline" size={80} color="#E0E0E0" />
-            <Text style={styles.emptyTitle}>Tra cứu AI Đa Chiều</Text>
+            <Text style={styles.emptyTitle}>Tìm kiếm Đa Chiều</Text>
             <Text style={styles.emptySub}>
               Gõ tiếng Việt để tìm từ ngoại ngữ,{'\n'}hoặc gõ tiếng ngoại ngữ để xem nghĩa tiếng Việt!
             </Text>

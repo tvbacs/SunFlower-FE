@@ -9,7 +9,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useTheme } from '../../contexts/ThemeContext';
 import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 
-export const ShopScreen = () => {
+export const ShopScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
 
@@ -157,6 +157,9 @@ export const ShopScreen = () => {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+          <Ionicons name="arrow-back" size={28} color={Colors.text} />
+        </TouchableOpacity>
         <View>
           <Text style={styles.headerTitle}>Cửa Hàng Thẻ</Text>
           <Text style={styles.headerSubtitle}>Mua viền, huy hiệu bằng XP</Text>
@@ -192,6 +195,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderBottomColor: '#F0F0F0'
   },
   headerTitle: { fontSize: 24, fontWeight: '800', color: Colors.text },
+  backBtn: {
+    marginRight: 16,
+    marginLeft: -4,
+    padding: 4,
+  },
   headerSubtitle: { fontSize: 13, color: Colors.textSecondary, marginTop: 2 },
   pointsBadge: {
     flexDirection: 'row',

@@ -277,9 +277,7 @@ export const CreatePostScreen = ({ navigation }: any) => {
 
     if (response?.data?.success) {
       showAlert('Thành công!', 'Bạn đã tạo bài tập thành công! Những người dùng khác đã có thể vào feed để làm bài của bạn.', 'success', () => {
-        if (navigation.goBack) {
-          navigation.goBack();
-        }
+        navigation.navigate('Home', { refresh: Date.now() });
       });
     } else {
       showAlert('Lỗi', `Tạo bài tập thất bại: ${response?.data?.message || 'Có lỗi xảy ra'}`, 'error');

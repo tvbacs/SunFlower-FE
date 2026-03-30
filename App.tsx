@@ -13,6 +13,7 @@ import { SearchScreen } from './src/screens/search/SearchScreen';
 import { AlertProvider } from './src/contexts/AlertContext';
 import { AdminStack } from './src/navigation/AdminStack';
 import { ThemeProvider } from './src/contexts/ThemeContext';
+import { LoadingProvider } from './src/contexts/LoadingContext';
 import { SplashScreen } from './src/screens/splash/SplashScreen';
 import { LanguageSelectionScreen } from './src/screens/auth/LanguageSelectionScreen';
 import { ShopScreen } from './src/screens/shop/ShopScreen';
@@ -34,37 +35,39 @@ export default function App() {
 
   return (
     <ThemeProvider>
-      <AlertProvider>
-        <NavigationContainer>
-          <Root.Navigator screenOptions={{ headerShown: false }}>
-            {showSplash ? (
-              <Root.Screen name="Splash" component={SplashScreen} />
-            ) : user ? (
-              !hasSelectedLanguage ? (
-                <Root.Screen name="LanguageSelection" component={LanguageSelectionScreen} />
+      <LoadingProvider disabled={showSplash}>
+        <AlertProvider>
+          <NavigationContainer>
+            <Root.Navigator screenOptions={{ headerShown: false }}>
+              {showSplash ? (
+                <Root.Screen name="Splash" component={SplashScreen} />
+              ) : user ? (
+                !hasSelectedLanguage ? (
+                  <Root.Screen name="LanguageSelection" component={LanguageSelectionScreen} />
+                ) : (
+                  <>
+                    <Root.Screen name="Main" component={MainTab} />
+                    <Root.Group screenOptions={{ presentation: 'modal' }}>
+                      <Root.Screen name="CreatePost" component={CreatePostScreen} />
+                      <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
+                      <Root.Screen name="Search" component={SearchScreen} />
+                      <Root.Screen name="Shop" component={ShopScreen} />
+                    </Root.Group>
+                    <Root.Group screenOptions={{ presentation: 'card' }}>
+                      <Root.Screen name="MatchingGame" component={MatchingGameScreen} />
+                      <Root.Screen name="FlashcardGame" component={FlashcardGameScreen} />
+                    </Root.Group>
+                    <Root.Screen name="PublicProfile" component={PublicProfileScreen} />
+                    <Root.Screen name="AdminStack" component={AdminStack} />
+                  </>
+                )
               ) : (
-                <>
-                  <Root.Screen name="Main" component={MainTab} />
-                  <Root.Group screenOptions={{ presentation: 'modal' }}>
-                    <Root.Screen name="CreatePost" component={CreatePostScreen} />
-                    <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
-                    <Root.Screen name="Search" component={SearchScreen} />
-                    <Root.Screen name="Shop" component={ShopScreen} />
-                  </Root.Group>
-                  <Root.Group screenOptions={{ presentation: 'card' }}>
-                    <Root.Screen name="MatchingGame" component={MatchingGameScreen} />
-                    <Root.Screen name="FlashcardGame" component={FlashcardGameScreen} />
-                  </Root.Group>
-                  <Root.Screen name="PublicProfile" component={PublicProfileScreen} />
-                  <Root.Screen name="AdminStack" component={AdminStack} />
-                </>
-              )
-            ) : (
-              <Root.Screen name="Auth" component={AuthStack} />
-            )}
-          </Root.Navigator>
-        </NavigationContainer>
-      </AlertProvider>
+                <Root.Screen name="Auth" component={AuthStack} />
+              )}
+            </Root.Navigator>
+          </NavigationContainer>
+        </AlertProvider>
+      </LoadingProvider>
     </ThemeProvider>
   );
 }

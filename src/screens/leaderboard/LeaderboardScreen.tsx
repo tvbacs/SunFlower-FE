@@ -1,6 +1,6 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, ActivityIndicator, Image, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, FlatList, ActivityIndicator, Image, RefreshControl, TouchableOpacity } from 'react-native';
 import axios from 'axios';
 import { useAuthStore } from '../../store/authStore';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -10,14 +10,16 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { AnimatedFrame } from '../../components/common/AnimatedFrame';
 import { Skeleton } from '../../components/common/Skeleton';
 
-export const LeaderboardScreen = () => {
+export const LeaderboardScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+
+  const { user, token } = useAuthStore() as any;
+  const currentUserId = user?._id;
 
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const token = useAuthStore(state => state.token);
 
   useEffect(() => {
     fetchLeaderboard();
@@ -44,6 +46,14 @@ export const LeaderboardScreen = () => {
     setRefreshing(false);
   };
 
+  const handlePressUser = (userId: string) => {
+    if (userId === currentUserId) {
+      navigation.navigate('Profile');
+    } else {
+      navigation.navigate('PublicProfile', { userId });
+    }
+  };
+
   const renderPodiumItem = (user: any, rank: number) => {
     if (!user) return <View style={[styles.podiumItemEmpty, { height: rank === 1 ? 80 : rank === 2 ? 60 : 45 }]} />;
     
@@ -54,7 +64,11 @@ export const LeaderboardScreen = () => {
     
     return (
       <View style={[styles.podiumItem, { zIndex: isFirst ? 10 : 1 }]}>
-        <View style={styles.podiumAvatarContainer}>
+        <TouchableOpacity 
+          style={styles.podiumAvatarContainer}
+          onPress={() => handlePressUser(user._id)}
+          activeOpacity={0.8}
+        >
           <Image 
             source={{ uri: user.avatar_url || 'https://i.pravatar.cc/150?u=' + user._id }} 
             style={[
@@ -76,7 +90,7 @@ export const LeaderboardScreen = () => {
               frameId={user.equipped_avatar_frame}
             />
           )}
-        </View>
+        </TouchableOpacity>
         
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
           {user.equipped_badge && SHOP_ITEMS_MAP[user.equipped_badge] && (
@@ -126,7 +140,11 @@ export const LeaderboardScreen = () => {
     return (
       <View style={styles.listItem}>
         <Text style={styles.listRank}>{rank}</Text>
-        <View style={{ position: 'relative', marginLeft: 10, marginRight: 16 }}>
+        <TouchableOpacity 
+          style={{ position: 'relative', marginLeft: 10, marginRight: 16 }}
+          onPress={() => handlePressUser(item._id)}
+          activeOpacity={0.8}
+        >
           <Image 
             source={{ uri: item.avatar_url || 'https://i.pravatar.cc/150?u=' + item._id }} 
             style={[
@@ -142,7 +160,7 @@ export const LeaderboardScreen = () => {
               frameId={item.equipped_avatar_frame}
             />
           )}
-        </View>
+        </TouchableOpacity>
         <View style={styles.listInfo}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {item.equipped_badge && SHOP_ITEMS_MAP[item.equipped_badge] && (

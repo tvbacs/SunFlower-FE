@@ -9,6 +9,7 @@ import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import { Skeleton } from '../../components/common/Skeleton';
 import { useFocusEffect } from '@react-navigation/native';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 2; // 2 columns with paddings

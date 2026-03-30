@@ -23,7 +23,7 @@ import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { CommonActions } from '@react-navigation/native';
 import { Skeleton } from '../../components/common/Skeleton';
 
-export const HomeScreen = ({ navigation }: any) => {
+export const HomeScreen = ({ navigation, route }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
 
@@ -70,48 +70,23 @@ export const HomeScreen = ({ navigation }: any) => {
     Animated.spring(goldenTimeScale, { toValue: 1, friction: 3, useNativeDriver: true }).start();
   };
 
-  const fetchVocabStats = async () => {
+  const fetchHomeMetadata = async (silent = false) => {
     try {
-      const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/stats`, {
+      const res = await axios.get(`${ENDPOINTS.API_URL}/users/home-metadata`, {
         headers: { Authorization: `Bearer ${token}` },
         params: { lang: learningLanguage }
       });
       if (res.data.success) {
-        setVocabStats(res.data.data);
-        AsyncStorage.setItem(`vocabStats_${learningLanguage}`, JSON.stringify(res.data.data));
+        const { total_points, streak_days, vocabStats: vStats, goldenTimeCount: gtCount } = res.data.data;
+        
+        setVocabStats(vStats);
+        setGoldenTimeCount(gtCount);
+        updateUser({ total_points, streak_days });
+        
+        AsyncStorage.setItem(`vocabStats_${learningLanguage}`, JSON.stringify(vStats));
       }
     } catch (err) {
-      console.log('Error fetching stats:', err);
-    }
-  };
-
-  const fetchUserStats = async () => {
-    try {
-      const res = await axios.get(`${ENDPOINTS.API_URL}/users/stats`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.data.success) {
-        updateUser({
-          total_points: res.data.data.total_points,
-          streak_days: res.data.data.streak_days,
-        });
-      }
-    } catch (err) {
-      console.log('Error fetching user stats:', err);
-    }
-  };
-
-  const fetchGoldenTimeCount = async () => {
-    try {
-      const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/golden-time`, {
-        headers: { Authorization: `Bearer ${token}` },
-        params: { lang: learningLanguage }
-      });
-      if (res.data.success) {
-        setGoldenTimeCount(res.data.data.length);
-      }
-    } catch (err) {
-      console.log('Error fetching golden time', err);
+      console.log('Error fetching home metadata:', err);
     }
   };
 
@@ -132,12 +107,15 @@ export const HomeScreen = ({ navigation }: any) => {
     }
   };
 
-  const fetchAiFlashcards = async () => {
+  const fetchAiFlashcards = async (refresh = false) => {
     setIsAiLoading(true);
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/ai-flashcards`, {
         headers: { Authorization: `Bearer ${token}` },
-        params: { lang: learningLanguage },
+        params: { 
+          lang: learningLanguage,
+          refresh: refresh ? 'true' : 'false'
+        },
         timeout: 10000
       });
       if (res.data.success && res.data.data && res.data.data.flashcards) {
@@ -196,8 +174,7 @@ export const HomeScreen = ({ navigation }: any) => {
         }
       });
       // Tải lại các số liệu chính khi ngôn ngữ thay đổi
-      fetchVocabStats();
-      fetchGoldenTimeCount();
+      fetchHomeMetadata();
       // Reset flags to trigger lazy load for new language
       hasFetchedAi.current = false;
       hasFetchedCommunity.current = false;
@@ -221,27 +198,32 @@ export const HomeScreen = ({ navigation }: any) => {
 
     if (msUntilDue <= 0) {
       // Đã quá hạn nhưng data cũ — fetch lại ngay
-      fetchGoldenTimeCount();
-      fetchVocabStats();
+      fetchHomeMetadata();
       return;
     }
 
     // Đặt timer refresh đúng khi golden time tới
     const timer = setTimeout(() => {
-      fetchGoldenTimeCount();
-      fetchVocabStats();
+      fetchHomeMetadata();
     }, Math.min(msUntilDue + 1000, 60 * 60 * 1000)); // max 1h
 
     return () => clearTimeout(timer);
   }, [vocabStats?.next_golden_time, goldenTimeCount, token]);
 
+  const lastRefreshTime = useRef<number>(0);
+
   useFocusEffect(
     useCallback(() => {
       if (token) {
         // Luôn cập nhật các thông số học tập khi màn hình được focus
-        fetchGoldenTimeCount();
-        fetchVocabStats();
-        fetchUserStats();
+        fetchHomeMetadata();
+
+        // Kiểm tra xem có yêu cầu làm mới từ màn hình khác (vd: CreatePost) không
+        const refreshTime = (route.params as any)?.refresh;
+        if (refreshTime && refreshTime > lastRefreshTime.current) {
+          lastRefreshTime.current = refreshTime;
+          fetchPosts(true);
+        }
 
         if (!hasFetchedInitial.current) {
           // If we already have cached posts, fetch silently in background
@@ -265,9 +247,7 @@ export const HomeScreen = ({ navigation }: any) => {
       const sub = AppState.addEventListener('change', (nextState) => {
         if (nextState === 'active' && token) {
           fetchPosts(true); // silent
-          fetchGoldenTimeCount();
-          fetchVocabStats();
-          fetchUserStats();
+          fetchHomeMetadata();
         }
       });
 
@@ -356,8 +336,8 @@ export const HomeScreen = ({ navigation }: any) => {
   const onRefresh = async () => {
     setRefreshing(true);
     setLocallyAnsweredIds(new Set());
-    await Promise.all([fetchPosts(), fetchGoldenTimeCount(), fetchVocabStats(), fetchUserStats(), fetchCommunityTopics()]);
-    fetchAiFlashcards();
+    await Promise.all([fetchPosts(), fetchHomeMetadata(), fetchCommunityTopics()]);
+    fetchAiFlashcards(true); // force refresh AI suggestions on pull-to-refresh
     setRefreshing(false);
   };
 
@@ -717,7 +697,7 @@ export const HomeScreen = ({ navigation }: any) => {
                   <Text style={styles.aiTitle}>Gợi ý từ vựng</Text>
                 </View>
                 <TouchableOpacity
-                  onPress={fetchAiFlashcards}
+                  onPress={() => fetchAiFlashcards(true)}
                   disabled={isAiLoading}
                   style={styles.aiReloadBtn}
                 >

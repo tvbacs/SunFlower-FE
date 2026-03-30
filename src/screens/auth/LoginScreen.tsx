@@ -10,10 +10,12 @@ import { useAlert } from '../../contexts/AlertContext';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useLoading } from '../../contexts/LoadingContext';
 
 export const LoginScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+  const { setIsLoading } = useLoading();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -29,6 +31,7 @@ export const LoginScreen = ({ navigation }: any) => {
     }
 
     setLoading(true);
+    setIsLoading(true);
     try {
       const response = await axios.post(`${ENDPOINTS.API_URL}/auth/login`, { email, password });
 
@@ -41,6 +44,7 @@ export const LoginScreen = ({ navigation }: any) => {
       showAlert('Lỗi', message, 'error');
     } finally {
       setLoading(false);
+      setIsLoading(false);
     }
   };
 

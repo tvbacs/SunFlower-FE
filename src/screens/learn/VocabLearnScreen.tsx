@@ -243,10 +243,10 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 )}
               </View>
               <View style={styles.topicInfo}>
-                <Text style={styles.topicTitleText}>{item.name}</Text>
+                <Text style={styles.topicTitleText} numberOfLines={1}>{item.name}</Text>
                 {item.description ? (
                   <Text style={styles.topicDescText} numberOfLines={1}>{item.description}</Text>
-                ) : null}
+                ) : <Text style={styles.topicDescText}>Bắt đầu học ngay bộ từ này</Text>}
               </View>
               <View style={styles.topicChevron}>
                 <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
@@ -577,6 +577,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: '#F3F4F6',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  topicProgressFill: {
+    height: '100%',
+    backgroundColor: '#10B981',
+    borderRadius: 3,
   },
 
   // Modal Styles

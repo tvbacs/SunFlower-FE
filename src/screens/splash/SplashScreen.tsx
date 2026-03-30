@@ -1,12 +1,13 @@
-import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Animated } from 'react-native';
+import React, { useEffect, useRef } from 'react';
+import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAudioPlayer } from 'expo-audio';
 
 export const SplashScreen = ({ navigation }: any) => {
-  const fadeAnim = React.useRef(new Animated.Value(0)).current;
-  const scaleAnim = React.useRef(new Animated.Value(0.5)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(0.5)).current;
+  const rotation = useRef(new Animated.Value(0)).current;
   const player = useAudioPlayer(require('../../../assets/splasgsound.wav'));
 
   useEffect(() => {
@@ -32,7 +33,23 @@ export const SplashScreen = ({ navigation }: any) => {
         useNativeDriver: true,
       })
     ]).start();
-  }, [fadeAnim, scaleAnim]);
+
+    // Loop for spinning flower
+    Animated.loop(
+      Animated.timing(rotation, {
+        toValue: 1,
+        duration: 2000,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    ).start();
+
+  }, [fadeAnim, scaleAnim, rotation]);
+
+  const rotate = rotation.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
 
   return (
     <SafeAreaView style={styles.container}>
@@ -46,7 +63,9 @@ export const SplashScreen = ({ navigation }: any) => {
         ]}
       >
         <View style={styles.iconContainer}>
-          <Ionicons name="flower" size={120} color="#FFA000" />
+          <Animated.View style={{ transform: [{ rotate }] }}>
+            <Ionicons name="flower" size={120} color="#FFA000" />
+          </Animated.View>
         </View>
         <Text style={styles.appName}>SunFlower</Text>
       </Animated.View>
