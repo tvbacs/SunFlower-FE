@@ -85,13 +85,20 @@ export const GamesScreen = ({ navigation }: any) => {
     ).start();
   }, []);
 
+  // Reset flag khi token hoặc ngôn ngữ thay đổi để đảm bảo luôn fetch lại
+  useEffect(() => {
+    hasFetched.current = false;
+    setLoading(true);
+  }, [token, learningLanguage]);
+
   useFocusEffect(
     useCallback(() => {
-      if (!hasFetched.current) {
+      // Guard: chỉ fetch khi token đã sẵn sàng
+      if (token && !hasFetched.current) {
         fetchVocabs();
         hasFetched.current = true;
       }
-    }, [learningLanguage])
+    }, [token, learningLanguage])
   );
 
   const onRefresh = async () => {

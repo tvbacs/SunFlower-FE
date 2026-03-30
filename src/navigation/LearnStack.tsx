@@ -3,9 +3,11 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { VocabLearnScreen } from '../screens/learn/VocabLearnScreen';
 import { TopicDetailScreen } from '../screens/learn/TopicDetailScreen';
-import { GrammarScreen } from '../screens/learn/GrammarScreen';
 import { QuizScreen } from '../screens/learn/QuizScreen';
 import { GrammarLessonScreen } from '../screens/grammar/GrammarLessonScreen';
+import { GrammarHubScreen } from '../screens/grammar/GrammarHubScreen';
+import { GrammarCategoryScreen } from '../screens/grammar/GrammarCategoryScreen';
+import { GrammarPartDetailScreen } from '../screens/grammar/GrammarPartDetailScreen';
 import { PronunciationScreen } from '../screens/learn/PronunciationScreen';
 import { ConversationScreen } from '../screens/learn/ConversationScreen';
 import { MatchingGameScreen } from '../screens/learn/MatchingGameScreen';
@@ -16,41 +18,50 @@ const Stack = createNativeStackNavigator();
 export const LearnStack = () => {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen 
-        name="VocabLearn" 
-        component={VocabLearnScreen} 
+      <Stack.Screen
+        name="VocabLearn"
+        component={VocabLearnScreen}
       />
       <Stack.Screen
         name="TopicDetail"
         component={TopicDetailScreen}
       />
-      <Stack.Screen 
-        name="Grammar" 
-        component={GrammarScreen} 
+      {/* Grammar hub — điểm vào mới (thay GrammarScreen AI cũ) */}
+      <Stack.Screen
+        name="Grammar"
+        component={GrammarHubScreen}
       />
-      <Stack.Screen 
-        name="Quiz" 
-        component={QuizScreen} 
+      <Stack.Screen
+        name="GrammarCategory"
+        component={GrammarCategoryScreen}
       />
-      <Stack.Screen 
-        name="GrammarLesson" 
-        component={GrammarLessonScreen} 
+      <Stack.Screen
+        name="GrammarPartDetail"
+        component={GrammarPartDetailScreen}
       />
-      <Stack.Screen 
-        name="Pronunciation" 
-        component={PronunciationScreen} 
+      <Stack.Screen
+        name="Quiz"
+        component={QuizScreen}
       />
-      <Stack.Screen 
-        name="Conversation" 
-        component={ConversationScreen} 
+      <Stack.Screen
+        name="GrammarLesson"
+        component={GrammarLessonScreen}
       />
-      <Stack.Screen 
-        name="MatchingGame" 
-        component={MatchingGameScreen} 
+      <Stack.Screen
+        name="Pronunciation"
+        component={PronunciationScreen}
       />
-      <Stack.Screen 
-        name="SynonymsEditor" 
-        component={AdminSynonymsScreen} 
+      <Stack.Screen
+        name="Conversation"
+        component={ConversationScreen}
+      />
+      <Stack.Screen
+        name="MatchingGame"
+        component={MatchingGameScreen}
+      />
+      <Stack.Screen
+        name="SynonymsEditor"
+        component={AdminSynonymsScreen}
       />
     </Stack.Navigator>
   );

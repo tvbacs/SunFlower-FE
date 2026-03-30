@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal, ScrollView, TextInput, Platform, Animated, Dimensions, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal, ScrollView, RefreshControl, TextInput, Platform, Animated, Dimensions, Image } from 'react-native';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
@@ -108,8 +108,10 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   }, []);
 
   useEffect(() => {
-    fetchTopics();
-  }, []);
+    if (token) {
+      fetchTopics();
+    }
+  }, [token, learningLanguage]);
 
   const fetchTopics = async () => {
     try {
@@ -332,53 +334,116 @@ export const VocabLearnScreen = ({ navigation }: any) => {
         </View>
       </Modal>
 
-      <Text style={styles.sectionTitle}>Chương Trình Học</Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[Colors.primary]}
+            tintColor={Colors.primary}
+          />
+        }
+      >
+        <Text style={styles.sectionTitle}>Chương Trình Học</Text>
 
-      <View style={styles.menuGridContainer}>
-        {/* Khối 1: Từ Vựng */}
-        <AnimatedMenuCard 
-          title="Topic Từ Vựng" 
-          subtitle={`${topics.length} chủ đề`}
-          icon="book"
-          color="#3B82F6"
-          darkColor="#2563EB"
-          styles={styles}
-          onPress={() => setView('topics')}
-        />
+        <View style={styles.menuGridContainer}>
+          {/* Khối 1: Từ Vựng */}
+          <AnimatedMenuCard 
+            title="Topic Từ Vựng" 
+            subtitle={`${topics.length} chủ đề`}
+            icon="book"
+            color="#3B82F6"
+            darkColor="#2563EB"
+            styles={styles}
+            onPress={() => setView('topics')}
+          />
 
-        {/* Khối 2: Ngữ Pháp */}
-        <AnimatedMenuCard 
-          title="Ngữ Pháp AI" 
-          subtitle="Cấu trúc cốt lõi"
-          icon="extension-puzzle"
-          color="#8B5CF6"
-          darkColor="#7C3AED"
-          styles={styles}
-          onPress={() => navigation.navigate('Grammar')}
-        />
+          {/* Khối 2: Ngữ Pháp */}
+          <AnimatedMenuCard 
+            title="Ngữ Pháp" 
+            subtitle="Cơ bản & TOEIC"
+            icon="extension-puzzle"
+            color="#8B5CF6"
+            darkColor="#7C3AED"
+            styles={styles}
+            onPress={() => navigation.navigate('Grammar')}
+          />
 
-        {/* Khối 3: Phát Âm */}
-        <AnimatedMenuCard 
-          title="Phát Âm" 
-          subtitle="Luyện nói 10 từ/ngày"
-          icon="mic"
-          color="#10B981"
-          darkColor="#059669"
-          styles={styles}
-          onPress={() => navigation.navigate('Pronunciation')}
-        />
+          {/* Khối 3: Phát Âm */}
+          <AnimatedMenuCard 
+            title="Phát Âm" 
+            subtitle="Luyện nói 10 từ/ngày"
+            icon="mic"
+            color="#10B981"
+            darkColor="#059669"
+            styles={styles}
+            onPress={() => navigation.navigate('Pronunciation')}
+          />
 
-        {/* Khối 4: Hội Thoại */}
-        <AnimatedMenuCard 
-          title="Hội Thoại" 
-          subtitle="Giao tiếp thực tế"
-          icon="chatbubbles"
-          color="#F59E0B"
-          darkColor="#D97706"
-          styles={styles}
-          onPress={() => navigation.navigate('Conversation')}
-        />
-      </View>
+          {/* Khối 4: Hội Thoại */}
+          <AnimatedMenuCard 
+            title="Hội Thoại" 
+            subtitle="Giao tiếp thực tế"
+            icon="chatbubbles"
+            color="#F59E0B"
+            darkColor="#D97706"
+            styles={styles}
+            onPress={() => navigation.navigate('Conversation')}
+          />
+        </View>
+
+        {/* ───── MẸO HỌC TẬP ───── */}
+        <Text style={styles.sectionTitle}>💡 Mẹo học tập</Text>
+
+        <View style={styles.tipCard}>
+          <View style={styles.tipRow}>
+            <View style={[styles.tipIconBox, { backgroundColor: '#FEF3C7' }]}>
+              <Text style={{ fontSize: 22 }}>🔥</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.tipTitle}>Học đều mỗi ngày</Text>
+              <Text style={styles.tipDesc}>15 phút mỗi ngày hiệu quả hơn học nhồi 2 giờ cuối tuần.</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.tipCard}>
+          <View style={styles.tipRow}>
+            <View style={[styles.tipIconBox, { backgroundColor: '#E0F2FE' }]}>
+              <Text style={{ fontSize: 22 }}>🔁</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.tipTitle}>Ôn tập đúng lúc</Text>
+              <Text style={styles.tipDesc}>Nhớ lại từ vựng đúng lúc quên giúp ghi nhớ sâu hơn gấp 3 lần.</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.tipCard}>
+          <View style={styles.tipRow}>
+            <View style={[styles.tipIconBox, { backgroundColor: '#F0FDF4' }]}>
+              <Text style={{ fontSize: 22 }}>🗣️</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.tipTitle}>Luyện phát âm thường xuyên</Text>
+              <Text style={styles.tipDesc}>Nghe và nhắc lại từng từ — tai nghe tốt thì nói cũng tốt theo.</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* ───── BANNER ĐỘNG VIÊN ───── */}
+        <View style={styles.motiveBanner}>
+          <Text style={styles.motiveEmoji}>🌻</Text>
+          <Text style={styles.motiveText}>
+            "Hành trình ngàn dặm bắt đầu bằng một bước chân."
+          </Text>
+          <Text style={styles.motiveAuthor}>— Lão Tử</Text>
+        </View>
+
+        <View style={{ height: 30 }} />
+      </ScrollView>
     </View>
   );
 };
@@ -755,6 +820,72 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: '#FFF',
     fontSize: 16,
     fontWeight: '700',
+  },
+  // ───── NEW STYLES FOR STUDY TIPS ─────
+  tipCard: {
+    backgroundColor: '#FFF',
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.03,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  tipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  tipIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  tipTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 2,
+  },
+  tipDesc: {
+    fontSize: 13,
+    color: '#6B7280',
+    lineHeight: 18,
+  },
+  // ───── NEW STYLES FOR MOTIVE BANNER ─────
+  motiveBanner: {
+    backgroundColor: '#F0FDFA',
+    borderRadius: 24,
+    padding: 24,
+    alignItems: 'center',
+    marginTop: 20,
+    borderWidth: 1,
+    borderColor: '#CCFBF1',
+    borderStyle: 'dashed',
+  },
+  motiveEmoji: {
+    fontSize: 32,
+    marginBottom: 12,
+  },
+  motiveText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#0F766E',
+    textAlign: 'center',
+    fontStyle: 'italic',
+    lineHeight: 24,
+  },
+  motiveAuthor: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#14B8A6',
+    marginTop: 8,
   },
 });
 

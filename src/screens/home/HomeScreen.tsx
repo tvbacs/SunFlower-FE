@@ -56,6 +56,9 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const [goldenTimeCount, setGoldenTimeCount] = useState(0);
   const [vocabStats, setVocabStats] = useState<any>(null);
   const goldenTimeScale = useRef(new Animated.Value(1)).current;
+  const quoteFadeAnim = useRef(new Animated.Value(0)).current;
+  const [aiQuote, setAiQuote] = useState<{ quote: string; author: string } | null>(null);
+  const [showAiQuote, setShowAiQuote] = useState(false);
   const [communityTopics, setCommunityTopics] = useState<any[]>([]);
   const [isLoadingCommunity, setIsLoadingCommunity] = useState(false);
   const hasFetchedAi = useRef(false);
@@ -78,11 +81,11 @@ export const HomeScreen = ({ navigation, route }: any) => {
       });
       if (res.data.success) {
         const { total_points, streak_days, vocabStats: vStats, goldenTimeCount: gtCount } = res.data.data;
-        
+
         setVocabStats(vStats);
         setGoldenTimeCount(gtCount);
         updateUser({ total_points, streak_days });
-        
+
         AsyncStorage.setItem(`vocabStats_${learningLanguage}`, JSON.stringify(vStats));
       }
     } catch (err) {
@@ -112,7 +115,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/ai-flashcards`, {
         headers: { Authorization: `Bearer ${token}` },
-        params: { 
+        params: {
           lang: learningLanguage,
           refresh: refresh ? 'true' : 'false'
         },
@@ -163,6 +166,68 @@ export const HomeScreen = ({ navigation, route }: any) => {
     };
     loadCache();
   }, [learningLanguage]);
+
+  React.useEffect(() => {
+    if (token) {
+      const fetchInitialQuote = async () => {
+        try {
+          const res = await axios.get(`${ENDPOINTS.API_URL}/ai/motivational-quote`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.data.success) {
+            setAiQuote(res.data.data);
+          }
+        } catch (err) {
+          console.log('Error fetching initial AI quote:', err);
+        }
+      };
+      fetchInitialQuote();
+    }
+  }, [token]);
+
+  // AI MOTIVATIONAL QUOTE - Loop sequence (Reusable same quote)
+  React.useEffect(() => {
+    if (!token) return;
+
+    let isMounted = true;
+    const startAnimationLoop = () => {
+      if (!isMounted) return;
+
+      // PHASE 1: Wait 3s before starting
+      setTimeout(() => {
+        if (!isMounted) return;
+        setShowAiQuote(true);
+
+        // PHASE 2: Fade In (1s)
+        Animated.timing(quoteFadeAnim, {
+          toValue: 1,
+          duration: 1000,
+          useNativeDriver: true
+        }).start(() => {
+          // PHASE 3: Visible for 6s (Easy to read)
+          setTimeout(() => {
+            if (!isMounted) return;
+
+            // PHASE 4: Fade Out (1s)
+            Animated.timing(quoteFadeAnim, {
+              toValue: 0,
+              duration: 1000,
+              useNativeDriver: true
+            }).start(() => {
+              if (!isMounted) return;
+              setShowAiQuote(false);
+
+              // PHASE 5: Hidden for 3s, then REPEAT
+              setTimeout(startAnimationLoop, 3000);
+            });
+          }, 6000);
+        });
+      }, 3000);
+    };
+
+    startAnimationLoop();
+    return () => { isMounted = false; };
+  }, [token]);
 
   React.useEffect(() => {
     if (token) {
@@ -516,8 +581,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
                               const now = dayjs();
                               const isOverdue = goldenTimeCount > 0;
 
-                              const timeStr = next.isSame(now, 'day') 
-                                ? next.format('HH:mm') 
+                              const timeStr = next.isSame(now, 'day')
+                                ? next.format('HH:mm')
                                 : next.format('DD/MM HH:mm');
 
                               return isOverdue ? `Trễ từ: ${timeStr} ⚡` : `Lần tới: ${timeStr}`;
@@ -568,6 +633,21 @@ export const HomeScreen = ({ navigation, route }: any) => {
                     })}
                   </View>
                 </View>
+
+                {/* OVERLAY LAYER: Covers entire card including title */}
+                {showAiQuote && aiQuote && (
+                  <Animated.View style={[styles.quoteOverlay, { opacity: quoteFadeAnim }]}>
+                    <View style={styles.quoteOverlayContent}>
+                      <Text style={styles.quoteTextMain} numberOfLines={4}>
+                        "{aiQuote.quote}"
+                      </Text>
+                      <View style={styles.quoteAuthorBox}>
+                        <View style={styles.quoteSeparator} />
+                        <Text style={styles.quoteAuthorName}>{aiQuote.author || 'Danh nhân thế giới'}</Text>
+                      </View>
+                    </View>
+                  </Animated.View>
+                )}
               </View>
             )}
             {/* COMMUNITY TOPICS — luôn hiển thị */}
@@ -1705,5 +1785,56 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.textSecondary,
     textAlign: 'center',
     lineHeight: 18,
+  },
+  // ───── MOTIVATIONAL QUOTE (OVERLAY) ─────
+  quoteOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255, 255, 255, 0.98)',
+    borderRadius: 24, // Cover entire card with correct radius
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 20,
+    padding: 20,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  quoteOverlayContent: {
+    alignItems: 'center',
+    width: '100%',
+  },
+  quoteDecoration: {
+    marginBottom: 12,
+    opacity: 0.9,
+  },
+  quoteTextMain: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1F2937',
+    textAlign: 'center',
+    lineHeight: 26,
+    fontStyle: 'italic',
+    paddingHorizontal: 10,
+  },
+  quoteAuthorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 16,
+    gap: 8,
+  },
+  quoteSeparator: {
+    height: 1.5,
+    width: 24,
+    backgroundColor: Colors.primary,
+    opacity: 0.3,
+  },
+  quoteAuthorName: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: Colors.primary,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
 });
