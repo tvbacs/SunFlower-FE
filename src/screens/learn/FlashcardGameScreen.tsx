@@ -25,21 +25,24 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
   // Deck State
   const cards = vocabs || [];
 
+  const isSwiping = useRef(false);
+
   const panResponder = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onPanResponderMove: (event, gesture) => {
+        if (isSwiping.current) return;
         position.setValue({ x: gesture.dx, y: gesture.dy });
       },
       onPanResponderRelease: (event, gesture) => {
+        if (isSwiping.current) return;
+
         if (gesture.dx < -120) {
           // Swipe Left (Nhớ)
           forceSwipe('left');
-          onSwipeComplete('left');
         } else if (gesture.dx > 120) {
           // Swipe Right (Quên)
           forceSwipe('right');
-          onSwipeComplete('right');
         } else {
           // Snap back
           resetPosition();
@@ -55,6 +58,7 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
   }, []);
 
   const forceSwipe = (direction: 'left' | 'right') => {
+    isSwiping.current = true;
     const x = direction === 'right' ? width + 50 : -width - 50;
     Animated.timing(position, {
       toValue: { x, y: direction === 'right' ? 50 : -50 },
@@ -85,6 +89,7 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
         }
         return prev + 1;
       });
+      isSwiping.current = false;
     }, 150);
   };
 

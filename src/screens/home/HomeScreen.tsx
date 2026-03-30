@@ -528,19 +528,21 @@ export const HomeScreen = ({ navigation }: any) => {
                         <Text style={[styles.goldenTimeBadgeTitle, (goldenTimeCount === 0) && { color: '#92400E', fontSize: 16 }]}>
                           {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Hẹn gặp lại!' : 'Bắt đầu học')}
                         </Text>
-                        <Text style={styles.goldenTimeBadgeSub}>
-                          {goldenTimeCount > 0
-                            ? '⚡ Đến hạn rồi!'
-                            : (vocabStats?.learnedCount > 0
-                              ? (() => {
-                                if (!vocabStats?.next_golden_time) return 'Hoàn thành rồi!';
-                                const next = dayjs(vocabStats.next_golden_time);
-                                const now = dayjs();
+                        <Text style={styles.goldenTimeBadgeSub} numberOfLines={1}>
+                          {vocabStats?.learnedCount > 0
+                            ? (() => {
+                              if (!vocabStats?.next_golden_time) return 'Hoàn thành rồi!';
+                              const next = dayjs(vocabStats.next_golden_time);
+                              const now = dayjs();
+                              const isOverdue = goldenTimeCount > 0;
 
-                                if (next.isSame(now, 'day')) return `Lần tới: ${next.format('HH:mm')}`;
-                                return `Lần tới: ${next.format('DD/MM HH:mm')}`;
-                              })()
-                              : 'Chọn chủ đề để học từ mới')
+                              const timeStr = next.isSame(now, 'day') 
+                                ? next.format('HH:mm') 
+                                : next.format('DD/MM HH:mm');
+
+                              return isOverdue ? `Trễ từ: ${timeStr} ⚡` : `Lần tới: ${timeStr}`;
+                            })()
+                            : 'Chọn chủ đề để học từ mới'
                           }
                         </Text>
                       </View>
