@@ -22,8 +22,12 @@ export const playFailSound = async () => {
 
 export const playApplauseSound = async () => {
   try {
-    activePlayer = createAudioPlayer(require('../../assets/applause.mp3'));
-    activePlayer.play();
+    const player = createAudioPlayer(require('../../assets/applause.mp3'));
+    player.play();
+    // Tự động dừng sau 1.8s để tránh tiếng vỗ tay quá lâu
+    setTimeout(() => {
+      try { player.pause(); } catch(e) {}
+    }, 1800);
   } catch (e) {
     console.log('Cannot play applause sound', e);
   }

@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Platform, ActivityIndicator, Alert, FlatList, Modal, TextInput, KeyboardAvoidingView, Switch } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Platform, Alert, FlatList, Modal, TextInput, KeyboardAvoidingView, Switch } from 'react-native';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -210,7 +211,7 @@ export const ProfileScreen = () => {
           disabled={uploadingAvatar}
         >
           {uploadingAvatar ? (
-            <ActivityIndicator size="small" color={Colors.white} />
+            <SunFlowerLoading size={20} />
           ) : (
             <Ionicons name="camera" size={20} color={Colors.white} />
           )}
@@ -390,7 +391,7 @@ export const ProfileScreen = () => {
                 disabled={isSubmittingFeedback || !feedbackContent.trim()}
               >
                 {isSubmittingFeedback ? (
-                  <ActivityIndicator color={Colors.white} />
+                  <SunFlowerLoading size={24} />
                 ) : (
                   <Text style={styles.submitFeedbackBtnText}>Gửi phản hồi</Text>
                 )}
@@ -424,7 +425,7 @@ export const ProfileScreen = () => {
                 disabled={isSubmittingRename || !newUsername.trim()}
               >
                 {isSubmittingRename ? (
-                  <ActivityIndicator color={Colors.white} />
+                  <SunFlowerLoading size={24} />
                 ) : (
                   <Text style={styles.submitFeedbackBtnText}>Lưu thay đổi</Text>
                 )}

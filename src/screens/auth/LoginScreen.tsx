@@ -23,7 +23,7 @@ export const LoginScreen = ({ navigation }: any) => {
   const [rememberMe, setRememberMe] = useState(false);
 
   const { showAlert } = useAlert();
-  const setUser = useAuthStore((state) => state.setUser);
+  const { setUser } = useAuthStore();
 
   const handleLogin = async () => {
     if (!email || !password) {

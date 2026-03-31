@@ -8,6 +8,7 @@ import { playCorrectSound, playApplauseSound, playFailSound } from '../../utils/
 import { speak, stopSpeech, speakSlow } from '../../utils/speech';
 import { CommonActions, useFocusEffect } from '@react-navigation/native';
 import { ENDPOINTS } from '../../constants/endpoints';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useCallback } from 'react';
 
@@ -335,8 +336,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={{ marginTop: 10, color: Colors.textSecondary }}>Đang tải bài tập...</Text>
+        <SunFlowerLoading size={60} />
+        <Text style={{ marginTop: 15, color: Colors.textSecondary, fontWeight: '600' }}>Đang tải bài tập...</Text>
       </View>
     );
   }
@@ -367,8 +368,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
         <View style={styles.resultContainer}>
           {isSubmittingSession ? (
             <>
-              <ActivityIndicator size="large" color="#FFD700" />
-              <Text style={styles.resultTitle}>Đang lưu kết quả...</Text>
+              <SunFlowerLoading size={50} />
+              <Text style={[styles.resultTitle, { marginTop: 20 }]}>Đang lưu kết quả...</Text>
             </>
           ) : (
             <>
@@ -581,7 +582,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                         💡 {masked}
                       </Text>
                     ) : null}
-                    {(currentQ.sentence_vi || currentQ.example_native) ? (
+                    {(currentQ.sentence_vi || currentQ.example_native) && currentQ.question_type !== 'fill_blank' ? (
                       <Text style={[styles.popupExample, { marginTop: 4, color: '#888', fontStyle: 'italic' }]}>
                         🇻🇳 {currentQ.sentence_vi || currentQ.example_native}
                       </Text>
@@ -596,21 +597,24 @@ export const QuizScreen = ({ route, navigation }: any) => {
         {/* Input Area */}
         {isListenMode ? (
           <View style={styles.listenSection}>
-            <View style={styles.listenBtnRow}>
+            <View style={styles.listenAudioCard}>
+              <View style={styles.audioWaveContainer}>
+                <Ionicons name="stats-chart" size={40} color="rgba(255,255,255,0.3)" />
+                <Ionicons name="stats-chart" size={60} color="rgba(255,255,255,0.4)" />
+                <Ionicons name="stats-chart" size={40} color="rgba(255,255,255,0.3)" />
+              </View>
+              
               <TouchableOpacity
                 style={styles.listenBigBtn}
                 onPress={() => speak(currentQ.target_word)}
-                activeOpacity={0.8}
+                activeOpacity={0.7}
               >
-                <Ionicons name="volume-high" size={52} color="#FFF" />
+                <View style={styles.listenBigBtnInner}>
+                  <Ionicons name="play" size={40} color="#FFA000" style={{ marginLeft: 4 }} />
+                </View>
               </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.listenSlowBtn}
-                onPress={() => speakSlow(currentQ.target_word)}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="play-back" size={20} color="#FFF" />
-              </TouchableOpacity>
+              
+              <Text style={styles.listenInstruction}>Chạm để nghe lại</Text>
             </View>
 
             {!cannotHear ? (
@@ -671,6 +675,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
           <View style={styles.typingSection}>
             {currentQ.question_type === 'fill_blank' ? (
               <View style={styles.sentenceBuilderContainer}>
+                {/* Vi translation moved outside and made bold */}
+                <Text style={styles.sentenceViMain}>
+                  {currentQ.sentence_vi || currentQ.example_native}
+                </Text>
+
                 {/* Result Area */}
                 <View style={styles.sentenceResultArea}>
                   {selectedWords.length === 0 ? (
@@ -1088,17 +1097,18 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: 'normal',
   },
   submitTypingBtn: {
+    width: '100%',
     backgroundColor: '#FFC107',
-    borderRadius: 16,
-    height: 54,
+    borderRadius: 20,
+    height: 58,
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: 20,
     shadowColor: '#F59E0B',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 8,
   },
   submitTypingBtnDisabled: {
     backgroundColor: '#E2E8F0',
@@ -1347,81 +1357,108 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: '#4CAF50',
   },
   listenSection: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingTop: 10,
+    alignItems: 'center',
   },
-  listenBtnRow: {
-    flexDirection: 'row',
+  listenAudioCard: {
+    width: '100%',
+    backgroundColor: '#FFA000',
+    borderRadius: 30,
+    paddingVertical: 40,
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'flex-end',
-    gap: 12,
-    marginBottom: 20,
+    shadowColor: '#FFA000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    elevation: 15,
+    marginBottom: 30,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  audioWaveContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 15,
+    position: 'absolute',
+    top: 40,
+    opacity: 0.2,
   },
   listenBigBtn: {
-    width: 120,
-    height: 120,
-    borderRadius: 24,
-    backgroundColor: '#FFC107',
+    width: 90,
+    height: 90,
+    borderRadius: 45,
+    backgroundColor: 'rgba(255,255,255,0.25)',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#FFC107',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    elevation: 8,
+    borderWidth: 4,
+    borderColor: 'rgba(255,255,255,0.4)',
   },
-  listenSlowBtn: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: '#FFA000',
+  listenBigBtnInner: {
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    backgroundColor: '#FFF',
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#FFA000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
+  },
+  listenInstruction: {
+    marginTop: 20,
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFF',
+    textTransform: 'uppercase',
+    letterSpacing: 1.5,
+    opacity: 0.9,
   },
   cannotHearBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'center',
-    gap: 6,
+    gap: 8,
     paddingVertical: 10,
-    paddingHorizontal: 18,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 20,
+    paddingHorizontal: 20,
+    backgroundColor: 'rgba(148, 163, 184, 0.08)',
+    borderRadius: 25,
+    marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 8,
+    borderColor: 'rgba(148, 163, 184, 0.15)',
   },
   cannotHearText: {
     fontSize: 13,
     color: '#64748B',
-    fontWeight: '500',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   fallbackWordBox: {
     alignSelf: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFF9C4',
-    paddingVertical: 14,
-    paddingHorizontal: 28,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#FFE082',
-    marginBottom: 8,
+    backgroundColor: '#FEF3C7',
+    paddingVertical: 18,
+    paddingHorizontal: 32,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: '#FDE68A',
+    marginBottom: 20,
   },
   fallbackWord: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: '#5D4037',
+    fontSize: 28,
+    fontWeight: '900',
+    color: '#92400E',
     letterSpacing: 1,
   },
   fallbackSub: {
-    fontSize: 14,
-    color: '#888',
-    marginTop: 4,
+    fontSize: 15,
+    color: '#B45309',
+    marginTop: 6,
     fontStyle: 'italic',
   },
   mcqHeader: {
@@ -1589,11 +1626,20 @@ const getStyles = (Colors: any) => StyleSheet.create({
   sentenceBuilderContainer: {
     marginTop: 10,
     width: '100%',
+    paddingHorizontal: 16,
+  },
+  sentenceViMain: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1E293B',
+    marginBottom: 16,
+    textAlign: 'center',
+    lineHeight: 26,
   },
   sentenceResultArea: {
-    minHeight: 120,
+    minHeight: 110,
     backgroundColor: '#fff',
-    borderRadius: 16,
+    borderRadius: 20,
     borderWidth: 2,
     borderColor: '#E2E8F0',
     borderStyle: 'dashed',

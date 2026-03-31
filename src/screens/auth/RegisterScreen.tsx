@@ -9,12 +9,14 @@ import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useLoading } from '../../contexts/LoadingContext';
 
 export const RegisterScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
 
   const { showAlert } = useAlert();
+  const { setIsLoading } = useLoading();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,6 +29,7 @@ export const RegisterScreen = ({ navigation }: any) => {
     }
 
     setLoading(true);
+    setIsLoading(true);
     try {
       const response = await axios.post(`${ENDPOINTS.API_URL}/auth/register`, {
         username: name,
@@ -44,6 +47,7 @@ export const RegisterScreen = ({ navigation }: any) => {
       showAlert('Lỗi', message, 'error');
     } finally {
       setLoading(false);
+      setIsLoading(false);
     }
   };
   return (

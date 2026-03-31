@@ -15,12 +15,12 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
 
-  const { topicArea } = route.params;
+  const { topicArea, lessonId, content } = route.params;
   const token = useAuthStore(state => state.token);
   const { showAlert } = useAlert();
   
-  const [loading, setLoading] = useState(true);
-  const [lessonData, setLessonData] = useState<any>(null);
+  const [loading, setLoading] = useState(!content);
+  const [lessonData, setLessonData] = useState<any>(content ? { theory: content, exercises: [] } : null);
   
   // phase: 'theory' | 'quiz' | 'result'
   const [phase, setPhase] = useState<'theory' | 'quiz' | 'result'>('theory');
@@ -32,8 +32,10 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
   const { learningLanguage } = useSettingsStore();
 
   useEffect(() => {
-    fetchLesson();
-  }, [learningLanguage]);
+    if (!content) {
+      fetchLesson();
+    }
+  }, [learningLanguage, content]);
 
   const fetchLesson = async () => {
     try {
@@ -86,6 +88,7 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
   };
 
   const readTheory = () => {
+    if (!lessonData) return;
     const text = typeof lessonData.theory === 'string' 
       ? lessonData.theory 
       : Object.values(lessonData.theory).join('. ');
@@ -97,10 +100,10 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 30 }]}>
         <ActivityIndicator size="large" color={Colors.primary} />
         <Text style={{ marginTop: 20, color: Colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>
-          AI đang biên soạn bài giảng...
+          Đang tải bài giảng...
         </Text>
         <Text style={{ marginTop: 8, color: '#999', fontSize: 14, textAlign: 'center', lineHeight: 22 }}>
-          Quá trình này thường mất khoảng 5-10 giây để AI tổng hợp lý thuyết và tự động tạo bài tập phù hợp cho bạn.
+          Quá trình này thường khá nhanh, vui lòng đợi trong giây lát...
         </Text>
       </View>
     );
@@ -122,14 +125,9 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
 
       {phase === 'theory' && (
         <>
-          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 100 }}>
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 180 }}>
             {/* Disclaimer Badge */}
-            <View style={styles.disclaimerBox}>
-              <Ionicons name="information-circle-outline" size={18} color="#856404" />
-              <Text style={styles.disclaimerText}>
-                Nội dung do AI biên soạn tự động, chỉ mang tính chất tham khảo.
-              </Text>
-            </View>
+
 
             {typeof lessonData.theory === 'object' ? (
               <View>
@@ -195,10 +193,38 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
             )}
           </ScrollView>
           <View style={styles.bottomBar}>
-            <TouchableOpacity style={styles.startQuizBtn} onPress={() => setPhase('quiz')}>
-              <Text style={styles.startQuizBtnText}>Làm bài tập vận dụng (5 câu)</Text>
-              <Ionicons name="arrow-forward" size={24} color="#fff" />
-            </TouchableOpacity>
+            {lessonData.exercises && lessonData.exercises.length > 0 && (
+              <TouchableOpacity style={styles.startQuizBtn} onPress={() => setPhase('quiz')}>
+                <Text style={styles.startQuizBtnText}>Làm bài tập vận dụng (5 câu)</Text>
+                <Ionicons name="arrow-forward" size={24} color="#fff" />
+              </TouchableOpacity>
+            )}
+            
+            {/* Special Practice Button for Toeic Part 2 Lessons */}
+            {lessonId?.startsWith('toeic_2_') && (
+              <TouchableOpacity 
+                style={[styles.startQuizBtn, { marginTop: 12, backgroundColor: '#EF4444' }]} 
+                onPress={() => {
+                  // Determint type from lessonId (e.g. toeic_2_wh_who -> who)
+                  let type = 'who';
+                  if (lessonId.includes('where')) type = 'where';
+                  else if (lessonId.includes('when')) type = 'when';
+                  else if (lessonId.includes('why')) type = 'why';
+                  else if (lessonId.includes('what')) type = 'what';
+                  else if (lessonId.includes('how')) type = 'how';
+                  else if (lessonId.includes('or')) type = 'choice_or';
+                  else if (lessonId.includes('tag')) type = 'tag_question';
+                  else if (lessonId.includes('yes_no')) type = 'yes_no';
+                  else if (lessonId.includes('suggestion')) type = 'suggestion';
+                  else if (lessonId.includes('statement')) type = 'statement';
+                  
+                  navigation.navigate('ToeicPart2', { type, title: topicArea });
+                }}
+              >
+                <Text style={styles.startQuizBtnText}>Luyện tập {topicArea} chuyên sâu</Text>
+                <Ionicons name="headset" size={24} color="#fff" />
+              </TouchableOpacity>
+            )}
           </View>
         </>
       )}

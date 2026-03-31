@@ -10,6 +10,7 @@ import { useAlert } from '../../contexts/AlertContext';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 55) / 2;
@@ -201,7 +202,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 disabled={isImporting}
               >
                 {isImporting ? (
-                  <ActivityIndicator color="#fff" />
+                  <SunFlowerLoading size={24} />
                 ) : (
                   <Text style={styles.testBtnText}>Tải về Máy</Text>
                 )}
@@ -433,14 +434,6 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           </View>
         </View>
 
-        {/* ───── BANNER ĐỘNG VIÊN ───── */}
-        <View style={styles.motiveBanner}>
-          <Text style={styles.motiveEmoji}>🌻</Text>
-          <Text style={styles.motiveText}>
-            "Hành trình ngàn dặm bắt đầu bằng một bước chân."
-          </Text>
-          <Text style={styles.motiveAuthor}>— Lão Tử</Text>
-        </View>
 
         <View style={{ height: 30 }} />
       </ScrollView>
@@ -782,6 +775,42 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderColor: '#E5E7EB',
     marginTop: 5,
     fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  toeicGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 10,
+    paddingBottom: 20,
+  },
+  toeicTypeItem: {
+    width: (width - 72) / 2,
+    backgroundColor: '#FFF',
+    borderRadius: 20,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  toeicTypeIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: '#EF4444',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  toeicTypeLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#374151',
   },
   emptyContainer: {
     flex: 1,

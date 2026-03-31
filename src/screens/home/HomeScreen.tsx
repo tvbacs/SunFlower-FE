@@ -22,6 +22,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { CommonActions } from '@react-navigation/native';
 import { Skeleton } from '../../components/common/Skeleton';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 
 export const HomeScreen = ({ navigation, route }: any) => {
   const { Colors } = useTheme();
@@ -71,6 +72,19 @@ export const HomeScreen = ({ navigation, route }: any) => {
 
   const handleGoldenTimePressOut = () => {
     Animated.spring(goldenTimeScale, { toValue: 1, friction: 3, useNativeDriver: true }).start();
+  };
+
+  const fetchAiQuote = async () => {
+    try {
+      const res = await axios.get(`${ENDPOINTS.API_URL}/ai/motivational-quote`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        setAiQuote(res.data.data);
+      }
+    } catch (err) {
+      console.log('Error fetching AI quote:', err);
+    }
   };
 
   const fetchHomeMetadata = async (silent = false) => {
@@ -169,68 +183,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
 
   React.useEffect(() => {
     if (token) {
-      const fetchInitialQuote = async () => {
-        try {
-          const res = await axios.get(`${ENDPOINTS.API_URL}/ai/motivational-quote`, {
-            headers: { Authorization: `Bearer ${token}` }
-          });
-          if (res.data.success) {
-            setAiQuote(res.data.data);
-          }
-        } catch (err) {
-          console.log('Error fetching initial AI quote:', err);
-        }
-      };
-      fetchInitialQuote();
-    }
-  }, [token]);
-
-  // AI MOTIVATIONAL QUOTE - Loop sequence (Reusable same quote)
-  React.useEffect(() => {
-    if (!token) return;
-
-    let isMounted = true;
-    const startAnimationLoop = () => {
-      if (!isMounted) return;
-
-      // PHASE 1: Wait 3s before starting
-      setTimeout(() => {
-        if (!isMounted) return;
-        setShowAiQuote(true);
-
-        // PHASE 2: Fade In (1s)
-        Animated.timing(quoteFadeAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true
-        }).start(() => {
-          // PHASE 3: Visible for 6s (Easy to read)
-          setTimeout(() => {
-            if (!isMounted) return;
-
-            // PHASE 4: Fade Out (1s)
-            Animated.timing(quoteFadeAnim, {
-              toValue: 0,
-              duration: 1000,
-              useNativeDriver: true
-            }).start(() => {
-              if (!isMounted) return;
-              setShowAiQuote(false);
-
-              // PHASE 5: Hidden for 3s, then REPEAT
-              setTimeout(startAnimationLoop, 3000);
-            });
-          }, 6000);
-        });
-      }, 3000);
-    };
-
-    startAnimationLoop();
-    return () => { isMounted = false; };
-  }, [token]);
-
-  React.useEffect(() => {
-    if (token) {
       registerForPushNotificationsAsync().then((pushToken) => {
         if (pushToken) {
           axios.patch(`${ENDPOINTS.API_URL}/users/push-token`, { push_token: pushToken }, {
@@ -238,14 +190,54 @@ export const HomeScreen = ({ navigation, route }: any) => {
           }).catch(err => console.log('Lỗi lưu push token', err));
         }
       });
-      // Tải lại các số liệu chính khi ngôn ngữ thay đổi
+      // Tải các số liệu chính và câu nói ban đầu
       fetchHomeMetadata();
+      fetchAiQuote();
       // Reset flags to trigger lazy load for new language
       hasFetchedAi.current = false;
       hasFetchedCommunity.current = false;
       hasFetchedInitial.current = false;
     }
   }, [token, learningLanguage]);
+
+  // SEQUENCE FOR QUOTE: Fade in -> Wait 8s -> Fade out -> Wait 15s -> Repeat
+  React.useEffect(() => {
+    if (!token) return;
+
+    let isMounted = true;
+    const startSequence = () => {
+      if (!isMounted) return;
+
+      // Đợi 2s đầu tiên trước khi hiện câu nói
+      setTimeout(() => {
+        if (!isMounted) return;
+        setShowAiQuote(true);
+        Animated.timing(quoteFadeAnim, {
+          toValue: 1,
+          duration: 1200,
+          useNativeDriver: true,
+        }).start(() => {
+          // Hiện trong 8s cho người dùng kịp đọc
+          setTimeout(() => {
+            if (!isMounted) return;
+            Animated.timing(quoteFadeAnim, {
+              toValue: 0,
+              duration: 1200,
+              useNativeDriver: true,
+            }).start(() => {
+              if (!isMounted) return;
+              setShowAiQuote(false);
+              // Chỉ nghỉ 5s trước khi lặp lại câu tiếp theo
+              setTimeout(startSequence, 5000);
+            });
+          }, 8000);
+        });
+      }, 2000);
+    };
+
+    startSequence();
+    return () => { isMounted = false; };
+  }, [token]);
 
   React.useEffect(() => {
     if (vocabStats) {
@@ -401,7 +393,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const onRefresh = async () => {
     setRefreshing(true);
     setLocallyAnsweredIds(new Set());
-    await Promise.all([fetchPosts(), fetchHomeMetadata(), fetchCommunityTopics()]);
+    // Refresh basic meta, posts, community and also FETCH A NEW QUOTE
+    await Promise.all([fetchPosts(), fetchHomeMetadata(), fetchCommunityTopics(), fetchAiQuote()]);
     fetchAiFlashcards(true); // force refresh AI suggestions on pull-to-refresh
     setRefreshing(false);
   };
@@ -634,16 +627,16 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   </View>
                 </View>
 
-                {/* OVERLAY LAYER: Covers entire card including title */}
+                {/* OVERLAY LAYER: Motivational Quote */}
                 {showAiQuote && aiQuote && (
                   <Animated.View style={[styles.quoteOverlay, { opacity: quoteFadeAnim }]}>
                     <View style={styles.quoteOverlayContent}>
-                      <Text style={styles.quoteTextMain} numberOfLines={4}>
+                      <Text style={styles.quoteTextMain} numberOfLines={5}>
                         "{aiQuote.quote}"
                       </Text>
                       <View style={styles.quoteAuthorBox}>
                         <View style={styles.quoteSeparator} />
-                        <Text style={styles.quoteAuthorName}>{aiQuote.author || 'Danh nhân thế giới'}</Text>
+                        <Text style={styles.quoteAuthorName}>{aiQuote.author || 'Danh nhân'}</Text>
                       </View>
                     </View>
                   </Animated.View>
@@ -792,7 +785,9 @@ export const HomeScreen = ({ navigation, route }: any) => {
               </View>
 
               {isAiLoading ? (
-                <ActivityIndicator style={{ marginVertical: 30 }} color={Colors.primary} />
+                <View style={{ marginVertical: 35 }}>
+                  <SunFlowerLoading size={40} />
+                </View>
               ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
                   {aiFlashcards.map((fc, idx) => (
@@ -1790,51 +1785,47 @@ const getStyles = (Colors: any) => StyleSheet.create({
   quoteOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(255, 255, 255, 0.98)',
-    borderRadius: 24, // Cover entire card with correct radius
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 20,
-    padding: 20,
+    padding: 24,
     shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
     elevation: 8,
   },
   quoteOverlayContent: {
     alignItems: 'center',
     width: '100%',
   },
-  quoteDecoration: {
-    marginBottom: 12,
-    opacity: 0.9,
-  },
   quoteTextMain: {
     fontSize: 18,
     fontWeight: '800',
     color: '#1F2937',
     textAlign: 'center',
-    lineHeight: 26,
+    lineHeight: 28,
     fontStyle: 'italic',
-    paddingHorizontal: 10,
+    paddingHorizontal: 5,
   },
   quoteAuthorBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: 20,
     gap: 8,
   },
   quoteSeparator: {
     height: 1.5,
-    width: 24,
+    width: 30,
     backgroundColor: Colors.primary,
-    opacity: 0.3,
+    opacity: 0.4,
   },
   quoteAuthorName: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
     color: Colors.primary,
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 1.5,
   },
 });

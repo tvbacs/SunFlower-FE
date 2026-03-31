@@ -37,7 +37,6 @@ export const Input: React.FC<InputProps> = React.memo(({
       <View
         style={[
           styles.container,
-          isFocused && styles.focusedContainer,
           error && styles.errorContainer,
         ]}
       >
@@ -91,20 +90,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     height: 60,
-    backgroundColor: Colors.surface,
+    backgroundColor: Colors.white,
     borderRadius: 16,
     paddingHorizontal: 16,
-    borderWidth: 1.5,
-    borderColor: 'transparent',
-  },
-  focusedContainer: {
-    backgroundColor: Colors.white,
+    borderWidth: 2,
     borderColor: Colors.primary,
-    shadowColor: Colors.primaryDark,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
   },
   errorContainer: {
     borderColor: Colors.error,

@@ -18,44 +18,35 @@ import { SplashScreen } from '../screens/splash/SplashScreen';
 const Root = createStackNavigator();
 
 export default function App() {
-  const { user, hydrate } = useAuthStore();   
+  const { user, hydrate, showWelcomeSplash, setShowWelcomeSplash } = useAuthStore();   
   const { hasSelectedLanguage } = useSettingsStore();
 
-  // Splash is TRUE on boot always
-  const [showSplash, setShowSplash] = useState(true);
   const bootDone = useRef(false);
-  const prevUser = useRef<any>(null);
   const prevHasSelected = useRef(hasSelectedLanguage);
 
   // Boot: show splash for 1.2s while hydrating
   useEffect(() => {
     hydrate?.();
     const t = setTimeout(() => {
-      setShowSplash(false);
+      setShowWelcomeSplash(false);
       bootDone.current = true;
-    }, 1200);
+    }, 1500);
     return () => clearTimeout(t);
   }, []);
 
-  // Re-show splash when user logs in AFTER boot
+  // SEQUENCE FOR AUTO-HIDING SPLASH (post-login / post-boot)
   useEffect(() => {
-    if (bootDone.current && user && !prevUser.current) {
-      setShowSplash(true);
-      const t = setTimeout(() => setShowSplash(false), 1500);
-      prevUser.current = user;
+    if (showWelcomeSplash && bootDone.current) {
+      const t = setTimeout(() => setShowWelcomeSplash(false), 1500);
       return () => clearTimeout(t);
     }
-    if (!user) prevUser.current = null;
-    else prevUser.current = user;
-  }, [user]);
+  }, [showWelcomeSplash]);
 
   // Re-show splash after language selection
   useEffect(() => {
     if (!prevHasSelected.current && hasSelectedLanguage) {
-      setShowSplash(true);
-      const t = setTimeout(() => setShowSplash(false), 1500);
+      setShowWelcomeSplash(true);
       prevHasSelected.current = true;
-      return () => clearTimeout(t);
     }
     prevHasSelected.current = hasSelectedLanguage;
   }, [hasSelectedLanguage]);
@@ -64,8 +55,8 @@ export default function App() {
     <AlertProvider>
       <NavigationContainer>
         <Root.Navigator screenOptions={{ headerShown: false }}>
-          {showSplash ? (
-            // Always show splash first (boot or login)
+          {showWelcomeSplash ? (
+            // Always show splash first (boot)
             <Root.Screen name="Splash" component={SplashScreen} />
           ) : user ? (
             <>

@@ -12,6 +12,7 @@ import { PronunciationScreen } from '../screens/learn/PronunciationScreen';
 import { ConversationScreen } from '../screens/learn/ConversationScreen';
 import { MatchingGameScreen } from '../screens/learn/MatchingGameScreen';
 import { AdminSynonymsScreen } from '../screens/admin/AdminSynonymsScreen';
+import { ToeicPart2Screen } from '../screens/learn/ToeicPart2Screen';
 
 const Stack = createNativeStackNavigator();
 
@@ -62,6 +63,10 @@ export const LearnStack = () => {
       <Stack.Screen
         name="SynonymsEditor"
         component={AdminSynonymsScreen}
+      />
+      <Stack.Screen
+        name="ToeicPart2"
+        component={ToeicPart2Screen}
       />
     </Stack.Navigator>
   );

@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, ScrollView, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ScrollView, TextInput } from 'react-native';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { getDailyConversation } from '../../api/conversation.api';
 import { speak } from '../../utils/speech';
@@ -65,7 +66,7 @@ export const ConversationScreen = ({ navigation }: any) => {
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+        <SunFlowerLoading size={80} />
         <Text style={styles.loadingText}>Đang tạo cuộc hội thoại mới cho bạn...</Text>
       </View>
     );
@@ -141,7 +142,7 @@ export const ConversationScreen = ({ navigation }: any) => {
 
         {isGenerating ? (
           <View style={{ padding: 40, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color={Colors.primary} />
+            <SunFlowerLoading size={30} />
             <Text style={{ marginTop: 10, color: '#999' }}>AI đang soạn hội thoại...</Text>
           </View>
         ) : (

@@ -22,17 +22,21 @@ interface AuthState {
   hydrate: () => Promise<void>; 
   showWelcomeSplash: boolean;
   setShowWelcomeSplash: (show: boolean) => void;
+  isAuthenticating: boolean;
+  setIsAuthenticating: (show: boolean) => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   token: null,
   showWelcomeSplash: true,
+  isAuthenticating: false,
 
   setShowWelcomeSplash: (show) => set({ showWelcomeSplash: show }),
+  setIsAuthenticating: (show) => set({ isAuthenticating: show }),
 
   setUser: (userData, token, remember = false) => {
-    set({ user: userData, token: token || null, showWelcomeSplash: true });
+    set({ user: userData, token: token || null, showWelcomeSplash: false });
 
     if (userData && remember) {
       AsyncStorage.setItem('user', JSON.stringify(userData));

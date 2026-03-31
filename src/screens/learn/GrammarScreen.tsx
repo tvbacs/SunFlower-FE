@@ -8,6 +8,7 @@ import { useNavigation } from '@react-navigation/native';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 
 export const GrammarScreen = () => {
   const { Colors } = useTheme();
@@ -74,7 +75,8 @@ export const GrammarScreen = () => {
         
         {loading ? (
           <View style={styles.centered}>
-            <ActivityIndicator size="large" color={Colors.primary} />
+            <SunFlowerLoading size={60} />
+            <Text style={{ marginTop: 15, color: Colors.textSecondary, fontWeight: '600' }}>Đang tải chủ đề...</Text>
           </View>
         ) : (
           <FlatList

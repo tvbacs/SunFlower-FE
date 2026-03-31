@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, FlatList, ActivityIndicator, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, FlatList, StatusBar } from 'react-native';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
@@ -75,7 +76,9 @@ export const PublicProfileScreen = ({ route, navigation }: any) => {
             <Ionicons name="arrow-back" size={24} color={Colors.text} />
             </TouchableOpacity>
         </View>
-        <ActivityIndicator size="large" color={Colors.primary} style={{ marginTop: 40 }} />
+        <View style={{ marginTop: 60, alignItems: 'center' }}>
+          <SunFlowerLoading size={80} />
+        </View>
       </SafeAreaView>
     );
   }
