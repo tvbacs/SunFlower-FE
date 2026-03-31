@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert, Animated } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert, Animated, Vibration } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -44,7 +44,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   const [questions, setQuestions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  
+
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [pointsEarned, setPointsEarned] = useState(0);
@@ -52,17 +52,18 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   const [progressCorrect, setProgressCorrect] = useState(0);
   const [originalSessionSize, setOriginalSessionSize] = useState(0);
-  
+
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [typedAnswer, setTypedAnswer] = useState('');
-  
+
   const [isAnswering, setIsAnswering] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [isSubmittingSession, setIsSubmittingSession] = useState(false);
 
   const [showResultPopup, setShowResultPopup] = useState(false);
   const [isLastAnswerCorrect, setIsLastAnswerCorrect] = useState(false);
-  
+  const [isSkipped, setIsSkipped] = useState(false);
+
   const [sessionAnswers, setSessionAnswers] = useState<{ vocab_id: string, is_correct: boolean }[]>([]);
   const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
 
@@ -106,21 +107,21 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   const initSentenceBuilder = (q: any) => {
     setSelectedWords([]);
-    
+
     // Replace blanks in sentence if they exist with the actual answer
     // e.g. "The main ___ of project" -> "The main objective of project"
     const fullSentence = q.sentence.replace(/_{2,}/g, q.answer.split('=')[0].trim());
-    
+
     // Split sentence into words and clean punctuation
     // Use regex to separate words from trailing punctuation like '.' or '?'
     const words = fullSentence.split(/\s+/).filter(Boolean);
-    
+
     // Get 2 distractors from other questions in session (English words ONLY)
     const distractors: string[] = [];
     const otherVocabs = questions
       .filter(item => item.vocab_id !== q.vocab_id)
       .map(item => item.target_word.split('=')[0].trim());
-    
+
     // Shuffle other vocabs and pick 2
     const shuffledOthers = [...new Set(otherVocabs)].filter(w => w !== q.answer.split('=')[0].trim()).sort(() => 0.5 - Math.random());
     distractors.push(...shuffledOthers.slice(0, 2));
@@ -183,7 +184,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       });
     }
     setSessionAnswers(prev => [...prev, { vocab_id: q.vocab_id, is_correct: isCorrect }]);
-    
+
     setIsLastAnswerCorrect(isCorrect);
     setIsAnswering(false);
 
@@ -199,16 +200,16 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const handleTypingSubmit = async () => {
     if (isAnswering) return;
     const q = questions[currentIndex];
-    
+
     // Check if enough data to submit
     if (q.question_type === 'fill_blank') {
-       if (selectedWords.length === 0) return;
+      if (selectedWords.length === 0) return;
     } else {
-       if (!typedAnswer.trim()) return;
+      if (!typedAnswer.trim()) return;
     }
 
     setIsAnswering(true);
-    
+
     let isCorrect = false;
     if (q.question_type === 'fill_blank') {
       const userSentence = selectedWords.join(' ').toLowerCase().replace(/[.,!?;]$/, '');
@@ -230,7 +231,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       setQuestions(prev => [...prev, q]);
     }
     setSessionAnswers(prev => [...prev, { vocab_id: q.vocab_id, is_correct: isCorrect }]);
-    
+
     setIsLastAnswerCorrect(isCorrect);
     setIsAnswering(false);
 
@@ -238,6 +239,22 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setTimeout(() => setShowResultPopup(true), 650);
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
     speakTimerRef.current = setTimeout(() => speak(wordToSpeak), 680);
+  };
+
+  const handleSkip = () => {
+    const q = questions[currentIndex];
+    Vibration.vibrate(100);
+    
+    setIsLastAnswerCorrect(false);
+    setIsSkipped(true);
+    
+    // Skip without penalty
+    const wordToSpeak = (q.question_type === 'image_to_target_word' || q.question_type === 'fill_blank')
+      ? q.answer.split('=')[0].trim()
+      : q.target_word.split('=')[0].trim();
+      
+    setShowResultPopup(true);
+    speak(wordToSpeak);
   };
 
   const handleNextQuestion = async () => {
@@ -248,6 +265,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setSelectedOption(null);
     setTypedAnswer('');
     setCannotHear(false);
+    setIsSkipped(false);
 
     const isBarFull = originalSessionSize > 0 && progressCorrect >= originalSessionSize;
     const isLastQ = currentIndex >= questions.length - 1;
@@ -259,7 +277,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
     if (shouldFinish) {
       await finishSession();
-      
+
       if (!hasPlayedMinigame) {
         setHasPlayedMinigame(true);
         setShouldShowResultOnFocus(true);
@@ -275,10 +293,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
           }
         });
         const sessionVocabs = Array.from(uniqueVocabsMap.values());
-        
-        navigation.navigate('MatchingGame', { 
-          topicId: topicId, 
-          title: 'Củng cố kiến thức', 
+
+        navigation.navigate('MatchingGame', {
+          topicId: topicId,
+          title: 'Củng cố kiến thức',
           vocabs: sessionVocabs,
           duration: 15,
           mode: 'reinforcement'
@@ -381,7 +399,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
               {pointsEarned > 0 && (
                 <Text style={styles.resultPoints}>+{pointsEarned} điểm XP</Text>
               )}
-              
+
               <TouchableOpacity
                 style={[styles.doneBtn, { marginTop: 30, backgroundColor: '#8E24AA' }]}
                 onPress={() => {
@@ -396,9 +414,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     }
                   });
                   const sessionVocabs = Array.from(uniqueVocabsMap.values());
-                  navigation.navigate('MatchingGame', { 
-                    topicId: topicId, 
-                    title: 'Củng cố kiến thức', 
+                  navigation.navigate('MatchingGame', {
+                    topicId: topicId,
+                    title: 'Củng cố kiến thức',
                     vocabs: sessionVocabs,
                     duration: 15,
                     mode: 'reinforcement'
@@ -423,7 +441,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const progressPercent = originalSessionSize > 0
     ? Math.min((progressCorrect / originalSessionSize) * 100, 100)
     : 0;
-  
+
   const isListenMode = currentQ.question_type === 'listen_and_write';
   const isTypingMode = !currentQ.options || currentQ.options.length === 0;
 
@@ -437,8 +455,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
         <View style={styles.progressBarOuter}>
           <View style={styles.progressBarBg}>
             <Animated.View style={[
-              styles.progressBarFill, 
-              { 
+              styles.progressBarFill,
+              {
                 width: animatedProgressValue.interpolate({
                   inputRange: [0, 100],
                   outputRange: ['0%', '100%']
@@ -548,8 +566,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
               )}
 
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: currentQ.question_type === 'fill_blank' ? 0 : ((currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0) }}>
-                <TouchableOpacity 
-                  onPress={() => playPronunciation(currentQ.target_word)} 
+                <TouchableOpacity
+                  onPress={() => playPronunciation(currentQ.target_word)}
                   style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#FFECB3', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 }}
                 >
                   <Ionicons name="volume-medium" size={18} color="#FFA000" />
@@ -575,7 +593,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   currentQ.target_word,
                   ...(currentQ.synonym ? currentQ.synonym.split('=') : [])
                 ].map((w: string) => w?.trim()).filter(Boolean);
-                
+
                 const masked = wordsToMask.reduce((acc: string, word: string) => {
                   return acc.replace(
                     new RegExp(word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
@@ -611,7 +629,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 <Ionicons name="stats-chart" size={60} color="rgba(255,255,255,0.4)" />
                 <Ionicons name="stats-chart" size={40} color="rgba(255,255,255,0.3)" />
               </View>
-              
+
               <TouchableOpacity
                 style={styles.listenBigBtn}
                 onPress={() => speak(currentQ.target_word)}
@@ -621,7 +639,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   <Ionicons name="play" size={40} color="#FFA000" style={{ marginLeft: 4 }} />
                 </View>
               </TouchableOpacity>
-              
+
               <Text style={styles.listenInstruction}>Chạm để nghe lại</Text>
             </View>
 
@@ -695,8 +713,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   ) : (
                     <View style={styles.sentenceChipsRow}>
                       {selectedWords.map((word, idx) => (
-                        <TouchableOpacity 
-                          key={`selected-${idx}`} 
+                        <TouchableOpacity
+                          key={`selected-${idx}`}
                           style={styles.wordChipSelected}
                           onPress={() => {
                             const newSelected = [...selectedWords];
@@ -712,11 +730,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   )}
                 </View>
 
+
                 {/* Pool Area */}
                 <View style={styles.sentencePoolArea}>
                   {wordPool.map((word, idx) => (
-                    <TouchableOpacity 
-                      key={`pool-${idx}`} 
+                    <TouchableOpacity
+                      key={`pool-${idx}`}
                       style={styles.wordChipPool}
                       onPress={() => {
                         setSelectedWords(prev => [...prev, word]);
@@ -729,6 +748,15 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     </TouchableOpacity>
                   ))}
                 </View>
+
+                {!showResultPopup && (
+                  <TouchableOpacity 
+                    style={[styles.skipBtn, { marginTop: 12, marginBottom: 16 }]} 
+                    onPress={handleSkip}
+                  >
+                    <Text style={styles.skipBtnText}>Mình không biết</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             ) : (
               <>
@@ -739,8 +767,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 ) : null}
 
                 <View style={[styles.inputWrapper, { marginTop: 10 }]}>
-                  <TextInput 
-                    style={styles.typingInput} 
+                  <TextInput
+                    style={styles.typingInput}
                     placeholder="Câu trả lời"
                     placeholderTextColor="#999"
                     value={typedAnswer}
@@ -749,8 +777,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     autoCorrect={false}
                     onSubmitEditing={handleTypingSubmit}
                   />
-                  <TouchableOpacity 
-                    style={styles.hintBtn} 
+                  <TouchableOpacity
+                    style={styles.hintBtn}
                     onPress={() => {
                       const fullWord = (currentQ.ai_target || currentQ.answer.split('=')[0].trim());
                       const hintLength = Math.ceil(fullWord.length / 3);
@@ -766,12 +794,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
               </>
             )}
 
-            <TouchableOpacity 
+            <TouchableOpacity
               style={[
-                styles.submitTypingBtn, 
+                styles.submitTypingBtn,
                 (currentQ.question_type === 'fill_blank' ? selectedWords.length === 0 : !typedAnswer.trim()) && styles.submitTypingBtnDisabled
-              ]} 
-              onPress={handleTypingSubmit} 
+              ]}
+              onPress={handleTypingSubmit}
               disabled={isAnswering || (currentQ.question_type === 'fill_blank' ? selectedWords.length === 0 : !typedAnswer.trim())}
             >
               {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitTypingText}>Kiểm tra</Text>}
@@ -782,9 +810,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <View style={styles.gridOptionsContainer}>
               {(currentQ.options_rich || currentQ.options.map((t: string) => ({ text: t, image_url: null }))).map((opt: any, idx: number) => {
                 const optText = typeof opt === 'string' ? opt : opt.text;
-                const optImg  = typeof opt === 'string' ? null  : opt.image_url;
+                const optImg = typeof opt === 'string' ? null : opt.image_url;
                 let isCorrectOpt = selectedOption !== null && idx === currentQ.correct_index;
-                let isWrongOpt   = selectedOption !== null && idx === selectedOption && !isCorrectOpt;
+                let isWrongOpt = selectedOption !== null && idx === selectedOption && !isCorrectOpt;
                 return (
                   <TouchableOpacity
                     key={idx}
@@ -794,7 +822,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     style={[
                       styles.gridOptionBtn,
                       isCorrectOpt && styles.gridOptionCorrect,
-                      isWrongOpt   && styles.gridOptionWrong,
+                      isWrongOpt && styles.gridOptionWrong,
                     ]}
                   >
                     {optImg ? (
@@ -806,7 +834,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     )}
                     <View style={styles.gridOptionBody}>
                       {isCorrectOpt && <Ionicons name="checkmark-circle" size={16} color="#fff" style={{ marginBottom: 2 }} />}
-                      {isWrongOpt   && <Ionicons name="close-circle"     size={16} color="#fff" style={{ marginBottom: 2 }} />}
+                      {isWrongOpt && <Ionicons name="close-circle" size={16} color="#fff" style={{ marginBottom: 2 }} />}
                       <Text
                         style={[
                           styles.gridOptionText,
@@ -825,7 +853,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <View style={styles.optionsContainer}>
               {(currentQ.options_rich || currentQ.options.map((t: string) => ({ text: t, image_url: null }))).map((opt: any, idx: number) => {
                 const optText = typeof opt === 'string' ? opt : opt.text;
-                const optImg  = typeof opt === 'string' ? null  : opt.image_url;
+                const optImg = typeof opt === 'string' ? null : opt.image_url;
                 let btnStyle: any = styles.optionBtn;
                 let textStyle: any = styles.optionText;
                 if (selectedOption !== null) {
@@ -864,22 +892,28 @@ export const QuizScreen = ({ route, navigation }: any) => {
       {/* RESULT POPUP MODAL */}
       <Modal visible={showResultPopup} transparent animationType="slide">
         <View style={styles.popupOverlay}>
-          <View style={[styles.popupContainer, isLastAnswerCorrect ? styles.bgSuccess : styles.bgError]}>
+          <View style={[
+            styles.popupContainer, 
+            isLastAnswerCorrect ? styles.bgSuccess : (isSkipped ? styles.bgSkip : styles.bgError)
+          ]}>
             <View style={styles.popupHeader}>
               <View style={styles.statusIconContainer}>
-                <Ionicons 
-                  name={isLastAnswerCorrect ? "checkmark-circle" : "close-circle"} 
-                  size={28} 
-                  color={isLastAnswerCorrect ? "#4CAF50" : "#F44336"} 
+                <Ionicons
+                  name={isLastAnswerCorrect ? "checkmark-circle" : (isSkipped ? "help-circle" : "close-circle")}
+                  size={28}
+                  color={isLastAnswerCorrect ? "#4CAF50" : (isSkipped ? "#2196F3" : "#F44336")}
                 />
               </View>
-              <Text style={[styles.popupHeaderText, { color: isLastAnswerCorrect ? '#2E7D32' : '#C62828' }]}>
-                {isLastAnswerCorrect ? 'Tuyệt vời!' : 'Chưa chính xác'}
+              <Text style={[styles.popupHeaderText, { color: isLastAnswerCorrect ? '#2E7D32' : (isSkipped ? '#1976D2' : '#C62828') }]}>
+                {isLastAnswerCorrect ? 'Tuyệt vời!' : (isSkipped ? 'Bỏ qua câu này' : 'Chưa chính xác')}
               </Text>
             </View>
-            
+
             <View style={styles.wordInfoContainer}>
-              <Text style={[styles.popupWordEn, { color: isLastAnswerCorrect ? '#1B5E20' : '#B71C1C', textAlign: 'center', marginBottom: 4, fontSize: 24 }]}>
+              <Text style={[
+                styles.popupWordEn, 
+                { color: isLastAnswerCorrect ? '#1B5E20' : (isSkipped ? '#0D47A1' : '#B71C1C'), textAlign: 'center', marginBottom: 4, fontSize: 24 }
+              ]}>
                 {currentQ.target_word.split('=')[0].trim()}
               </Text>
 
@@ -898,8 +932,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
             </View>
 
             <View style={styles.popupFooter}>
-              <TouchableOpacity 
-                style={[styles.continueBtn, { backgroundColor: isLastAnswerCorrect ? '#4CAF50' : '#F44336' }]} 
+              <TouchableOpacity
+                style={[
+                  styles.continueBtn, 
+                  { backgroundColor: isLastAnswerCorrect ? '#4CAF50' : (isSkipped ? '#2196F3' : '#F44336') }
+                ]}
                 onPress={handleNextQuestion}
                 activeOpacity={0.8}
               >
@@ -1049,6 +1086,17 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '700',
     fontSize: 12,
   },
+  skipBtn: {
+    marginTop: 12,
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  skipBtnText: {
+    color: '#94A3B8',
+    fontSize: 15,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
   hintBlock: {
     backgroundColor: '#FFFDE7',
     paddingVertical: 8,
@@ -1140,6 +1188,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   bgError: {
     backgroundColor: '#FFF5F5',
+  },
+  bgSkip: {
+    backgroundColor: '#E3F2FD',
   },
   popupHeaderText: {
     fontSize: 20,
@@ -1643,7 +1694,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   sentencePoolArea: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
+    justifyContent: 'flex-start',
     gap: 10,
     paddingVertical: 10,
   },

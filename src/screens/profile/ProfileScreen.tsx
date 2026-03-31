@@ -489,6 +489,7 @@ export const ProfileScreen = () => {
                 Bên cạnh đó, cộng đồng SunFlower là nơi bạn có thể chia sẻ kiến thức, mẹo học và giúp đỡ những người học khác. Chúc bạn có những phút giây học tập thật thú vị!
               </Text>
               <Text style={{ fontSize: 14, color: Colors.primary, marginTop: 30, textAlign: 'center', fontWeight: 'bold' }}>Phiên bản 1.0.0</Text>
+              <Text style={{ fontSize: 13, color: Colors.textSecondary, marginTop: 6, textAlign: 'center' }}>Ngày khởi tạo: 25/03/2026</Text>
             </ScrollView>
           </View>
         </View>
