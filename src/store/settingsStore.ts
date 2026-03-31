@@ -7,6 +7,7 @@ interface VoiceSettings {
   pitch: number;
   rate: number;
   voiceIdentifier?: string;
+  gender: 'female' | 'male';
 }
 
 interface SettingsState {
@@ -25,6 +26,7 @@ export const useSettingsStore = create<SettingsState>()(
         language: 'en-US',
         pitch: 1.0,
         rate: 0.75, // Slower for better learning
+        gender: 'female',
       },
       learningLanguage: 'en',
       hasSelectedLanguage: false,

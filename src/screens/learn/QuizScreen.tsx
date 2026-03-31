@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert, Animated } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
@@ -15,6 +16,7 @@ import { useCallback } from 'react';
 export const QuizScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+  const insets = useSafeAreaInsets();
 
   const { showAlert } = useAlert();
   const { topicId, mode } = route.params;
@@ -428,7 +430,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* Header / Progress Bar */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top || 20 }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="close" size={28} color={Colors.textSecondary} />
         </TouchableOpacity>
@@ -471,7 +473,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
           {currentQ.question_type === 'fill_blank' && (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', width: '100%', marginTop: 10 }}>
-              <Text style={styles.questionText}>✍️ Hoàn thành câu dưới đây:</Text>
+              <Text style={styles.questionText}>Hoàn thành câu dưới đây:</Text>
             </View>
           )}
 
@@ -526,7 +528,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
               {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && (
                 <Text style={[styles.nativeMeaning, { marginBottom: 8 }]}>
                   🇻🇳 {currentQ.native_meaning}
-                  {currentQ.type ? <Text style={{fontWeight: 'normal', color: '#666'}}> ({currentQ.type})</Text> : null}
                 </Text>
               )}
               {currentQ.question_type === 'word_to_meaning' && currentQ.type && (
@@ -546,18 +547,25 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 </View>
               )}
 
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: (currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: currentQ.question_type === 'fill_blank' ? 0 : ((currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0) }}>
                 <TouchableOpacity 
                   onPress={() => playPronunciation(currentQ.target_word)} 
                   style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#FFECB3', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 }}
                 >
                   <Ionicons name="volume-medium" size={18} color="#FFA000" />
                 </TouchableOpacity>
-                <View style={{ marginLeft: 12 }}>
-                  <Text style={{ fontSize: 11, color: '#A0522D', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 1 }}>Phát âm:</Text>
-                  <Text style={[styles.popupPronun, { marginLeft: 0, color: '#5D4037', fontWeight: '600' }]}>
-                    {currentQ.chosen_pronun !== undefined ? currentQ.chosen_pronun : (currentQ.pronunciation || '/.../')}
-                  </Text>
+                <View style={{ marginLeft: 12, flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <View>
+                    <Text style={{ fontSize: 11, color: '#A0522D', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 1 }}>Phát âm:</Text>
+                    <Text style={[styles.popupPronun, { marginLeft: 0, color: '#5D4037', fontWeight: '600' }]}>
+                      {currentQ.chosen_pronun !== undefined ? currentQ.chosen_pronun : (currentQ.pronunciation || '/.../')}
+                    </Text>
+                  </View>
+                  {currentQ.type ? (
+                    <Text style={[styles.wordType, { color: '#A0522D', fontWeight: '700', fontSize: 13, marginRight: 4 }]}>
+                      ({currentQ.type})
+                    </Text>
+                  ) : null}
                 </View>
               </View>
 
@@ -575,14 +583,14 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   );
                 }, exampleText);
 
+                if (currentQ.question_type === 'fill_blank' || !exampleText) return null;
+
                 return (
-                  <View style={{ marginTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(0,0,0,0.05)', paddingTop: 10 }}>
-                    {exampleText && currentQ.question_type !== 'fill_blank' ? (
-                      <Text style={[styles.popupExample, { color: '#5D4037' }]}>
-                        💡 {masked}
-                      </Text>
-                    ) : null}
-                    {(currentQ.sentence_vi || currentQ.example_native) && currentQ.question_type !== 'fill_blank' ? (
+                  <View style={{ marginTop: 6, paddingTop: 6 }}>
+                    <Text style={[styles.popupExample, { color: '#5D4037' }]}>
+                      💡 {masked}
+                    </Text>
+                    {(currentQ.sentence_vi || currentQ.example_native) ? (
                       <Text style={[styles.popupExample, { marginTop: 4, color: '#888', fontStyle: 'italic' }]}>
                         🇻🇳 {currentQ.sentence_vi || currentQ.example_native}
                       </Text>
@@ -858,65 +866,36 @@ export const QuizScreen = ({ route, navigation }: any) => {
         <View style={styles.popupOverlay}>
           <View style={[styles.popupContainer, isLastAnswerCorrect ? styles.bgSuccess : styles.bgError]}>
             <View style={styles.popupHeader}>
-              <View style={styles.popupHeaderLeft}>
-                <View style={[styles.statusIconContainer, { backgroundColor: isLastAnswerCorrect ? 'rgba(76, 175, 80, 0.1)' : 'rgba(244, 67, 54, 0.1)' }]}>
-                  <Ionicons 
-                    name={isLastAnswerCorrect ? "checkmark-circle" : "close-circle"} 
-                    size={42} 
-                    color={isLastAnswerCorrect ? "#4CAF50" : "#F44336"} 
-                  />
-                </View>
-                <Text style={[styles.popupHeaderText, { color: isLastAnswerCorrect ? '#2E7D32' : '#C62828' }]}>
-                  {isLastAnswerCorrect ? 'Tuyệt vời!' : 'Chưa chính xác'}
-                </Text>
+              <View style={styles.statusIconContainer}>
+                <Ionicons 
+                  name={isLastAnswerCorrect ? "checkmark-circle" : "close-circle"} 
+                  size={28} 
+                  color={isLastAnswerCorrect ? "#4CAF50" : "#F44336"} 
+                />
               </View>
-              
-              <TouchableOpacity 
-                onPress={() => playPronunciation((currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'fill_blank') ? currentQ.answer : currentQ.target_word)} 
-                style={styles.speakerBtn}
-              >
-                <Ionicons name="volume-high" size={28} color="#1E88E5" />
-              </TouchableOpacity>
+              <Text style={[styles.popupHeaderText, { color: isLastAnswerCorrect ? '#2E7D32' : '#C62828' }]}>
+                {isLastAnswerCorrect ? 'Tuyệt vời!' : 'Chưa chính xác'}
+              </Text>
             </View>
             
-            <ScrollView style={styles.popupBody} bounces={false} showsVerticalScrollIndicator={false}>
-              <View style={styles.wordInfoContainer}>
-                <Text style={[styles.popupWordEn, { color: isLastAnswerCorrect ? '#1B5E20' : '#B71C1C' }]}>
-                  {currentQ.target_word.split('=')[0].trim()}
-                </Text>
-                
-                <View style={styles.popupDictRow}>
-                  {currentQ.type ? <Text style={styles.popupTypeBadge}>{currentQ.type}</Text> : null}
-                  <Text style={styles.popupPronun}>{currentQ.pronunciation || '/.../'}</Text>
+            <View style={styles.wordInfoContainer}>
+              <Text style={[styles.popupWordEn, { color: isLastAnswerCorrect ? '#1B5E20' : '#B71C1C', textAlign: 'center', marginBottom: 4, fontSize: 24 }]}>
+                {currentQ.target_word.split('=')[0].trim()}
+              </Text>
+
+              {currentQ.target_word.includes('=') && (
+                <View style={[styles.synonymsRow, { justifyContent: 'center' }]}>
+                  {currentQ.target_word.split('=').slice(1).map((s: string, i: number) => (
+                    <View key={i} style={styles.synonymBadge}>
+                      <Text style={styles.synonymBadgeText}>{s.trim()}</Text>
+                    </View>
+                  ))}
                 </View>
+              )}
 
-                {currentQ.target_word.includes('=') && (
-                  <View style={styles.synonymsRow}>
-                    <Text style={styles.synonymsLabel}>Đồng nghĩa: </Text>
-                    {currentQ.target_word.split('=').slice(1).map((s: string, i: number) => (
-                      <View key={i} style={styles.synonymBadge}>
-                        <Text style={styles.synonymBadgeText}>{s.trim()}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-
-                <View style={styles.divider} />
-                <Text style={styles.popupWordVi}>🇻🇳 {currentQ.native_meaning}</Text>
-                
-                {currentQ.example_target ? (
-                  <View style={styles.exampleBox}>
-                    <Text style={styles.exampleTitle}>Ví dụ:</Text>
-                    <Text style={styles.popupExample}>{currentQ.example_target}</Text>
-                    {(currentQ.example_native || currentQ.sentence_vi) ? (
-                      <Text style={styles.exampleNative}>
-                        {currentQ.example_native || currentQ.sentence_vi}
-                      </Text>
-                    ) : null}
-                  </View>
-                ) : null}
-              </View>
-            </ScrollView>
+              <View style={[styles.divider, { marginVertical: 8 }]} />
+              <Text style={[styles.popupWordVi, { textAlign: 'center', fontSize: 18 }]}>🇻🇳 {currentQ.native_meaning}</Text>
+            </View>
 
             <View style={styles.popupFooter}>
               <TouchableOpacity 
@@ -1054,21 +1033,21 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   typingInput: {
     flex: 1,
-    fontSize: 17,
+    fontSize: 15,
     color: Colors.text,
   },
   hintBtn: {
-    paddingVertical: 10,
-    paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     backgroundColor: '#FFC107',
-    borderRadius: 16,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   hintText: {
     color: '#1A1A1A',
     fontWeight: '700',
-    fontSize: 14,
+    fontSize: 12,
   },
   hintBlock: {
     backgroundColor: '#FFFDE7',
@@ -1122,29 +1101,30 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   popupOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    padding: 24,
   },
   popupContainer: {
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
-    maxHeight: '90%',
-    minHeight: 460,
+    borderRadius: 24,
     elevation: 32,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: -8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
     overflow: 'hidden',
+    paddingTop: 12,
+    paddingBottom: 5,
+    width: '90%',
+    alignSelf: 'center',
   },
   popupHeader: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
+    justifyContent: 'center',
+    gap: 8,
   },
   popupHeaderLeft: {
     flexDirection: 'row',
@@ -1152,9 +1132,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
     gap: 12,
   },
   statusIconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1165,9 +1142,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: '#FFF5F5',
   },
   popupHeaderText: {
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '900',
     letterSpacing: -0.5,
+    marginLeft: -4,
   },
   popupBody: {
     flex: 1,
@@ -1282,10 +1260,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   popupFooter: {
     padding: 16,
     paddingHorizontal: 24,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 16,
-    backgroundColor: '#fff',
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    paddingBottom: 15,
+    backgroundColor: 'transparent',
+    borderTopWidth: 0,
   },
   continueBtn: {
     height: 60,
@@ -1299,7 +1276,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 8,
   },
   continueBtnText: {
-    fontSize: 18,
+    fontSize: 14,
     fontWeight: '900',
     color: '#fff',
     letterSpacing: 1,

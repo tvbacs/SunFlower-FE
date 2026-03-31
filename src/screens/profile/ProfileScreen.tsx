@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Platform, Alert, FlatList, Modal, TextInput, KeyboardAvoidingView, Switch } from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Platform, Alert, FlatList, Modal, TextInput, KeyboardAvoidingView, Switch, ActivityIndicator } from 'react-native';
+
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import * as ImagePicker from 'expo-image-picker';
 import axios from 'axios';
@@ -39,6 +40,11 @@ export const ProfileScreen = () => {
   const [isVoiceSettingsVisible, setVoiceSettingsVisible] = useState(false);
 
   const { voice, updateVoice, learningLanguage } = useSettingsStore();
+
+  const [selectedPostOptions, setSelectedPostOptions] = useState<any>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+
 
   React.useEffect(() => {
     if (activeTab === 'posts') {
@@ -145,7 +151,30 @@ export const ProfileScreen = () => {
     }
   };
 
+  const handleOpenOptions = (post: any) => setSelectedPostOptions(post);
+  const handleCloseOptions = () => setSelectedPostOptions(null);
+
+  const handleDeletePost = async () => {
+    if (!selectedPostOptions) return;
+    setIsDeleting(true);
+    try {
+      const res = await axios.delete(`${ENDPOINTS.API_URL}/posts/${selectedPostOptions._id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        showAlert('Thành công', 'Đã xoá bài viết của bạn', 'success');
+        setPosts(posts.filter(p => p._id !== selectedPostOptions._id));
+        handleCloseOptions();
+      }
+    } catch (err: any) {
+      showAlert('Lỗi', err.response?.data?.message || 'Không thể xoá bài viết', 'error');
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const onRefresh = async () => {
+
     if (!token) return;
     setRefreshing(true);
     try {
@@ -313,7 +342,8 @@ export const ProfileScreen = () => {
           <View style={[styles.iconWrapper, { backgroundColor: '#FFF8E1' }]}>
             <Ionicons name="mic" size={20} color="#FFA000" />
           </View>
-          <Text style={styles.menuText}>Cài đặt giọng đọc AI</Text>
+          <Text style={styles.menuText}>Chọn giọng đọc</Text>
+
           <Ionicons name="chevron-forward" size={20} color="#CCC" />
         </TouchableOpacity>
 
@@ -348,8 +378,9 @@ export const ProfileScreen = () => {
             token={token}
             currentUserId={user?._id}
             onAnswerSuccess={fetchPosts}
-            onOpenOptions={(post: any) => showAlert('Thông báo', 'Hành động trên bài viết chưa hỗ trợ.', 'success')}
+            onOpenOptions={handleOpenOptions}
           />
+
         )}
         ListEmptyComponent={
           activeTab === 'menu' ? (
@@ -468,14 +499,33 @@ export const ProfileScreen = () => {
         <View style={styles.modalOverlay}>
           <View style={[styles.feedbackContainer, { padding: 0, flex: 0, minHeight: 480 }]}>
             <View style={[styles.feedbackHeader, { padding: 24, paddingBottom: 16 }]}>
-              <Text style={styles.feedbackTitle}>Đặt giọng đọc AI 🎤</Text>
+              <Text style={styles.feedbackTitle}>Chọn giọng đọc 🎤</Text>
+
               <TouchableOpacity onPress={() => setVoiceSettingsVisible(false)}>
                 <Ionicons name="close" size={28} color={Colors.text} />
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ paddingHorizontal: 24, maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+            <ScrollView style={{ paddingHorizontal: 24, maxHeight: 400 }} showsVerticalScrollIndicator={false}>
+              <Text style={styles.voiceSettingLabel}>Giới tính giọng nói:</Text>
+              <View style={[styles.voiceRateRow, { marginBottom: 10 }]}>
+                {[
+                  { id: 'female', name: 'Giọng Nữ', icon: 'woman' },
+                  { id: 'male', name: 'Giọng Nam', icon: 'man' }
+                ].map(g => (
+                  <TouchableOpacity
+                    key={g.id}
+                    style={[styles.voiceRateBtn, voice.gender === g.id && styles.voiceRateBtnActive, { flex: 1, flexDirection: 'row', gap: 8, justifyContent: 'center' }]}
+                    onPress={() => updateVoice({ gender: g.id as any })}
+                  >
+                    <Ionicons name={g.icon as any} size={18} color={voice.gender === g.id ? Colors.primary : '#6B7280'} />
+                    <Text style={[styles.voiceRateBtnText, voice.gender === g.id && styles.voiceRateBtnTextActive]}>{g.name}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
               <Text style={styles.voiceSettingLabel}>Tốc độ đọc: {voice.rate}</Text>
+
               <View style={styles.voiceRateRow}>
                 {[0.7, 0.8, 0.9, 1.0, 1.1].map(r => (
                   <TouchableOpacity
@@ -526,7 +576,37 @@ export const ProfileScreen = () => {
           </View>
         </View>
       </Modal>
+
+      {/* POST OPTIONS MODAL */}
+      <Modal
+        visible={!!selectedPostOptions}
+        transparent
+        animationType="fade"
+      >
+        <TouchableOpacity
+          style={styles.actionSheetOverlay}
+          activeOpacity={1}
+          onPress={handleCloseOptions}
+        >
+
+          <View style={styles.actionSheet}>
+            <View style={styles.actionSheetHandle} />
+            <Text style={styles.actionSheetTitle}>Tuỳ chọn bài viết</Text>
+
+            <TouchableOpacity style={styles.actionItem} onPress={handleDeletePost} disabled={isDeleting}>
+              <View style={[styles.actionIconContainer, { backgroundColor: '#FFEBEE' }]}>
+                {isDeleting ? <ActivityIndicator color="#F44336" /> : <Ionicons name="trash" size={24} color="#F44336" />}
+              </View>
+              <View style={styles.actionTextContainer}>
+                <Text style={[styles.actionItemText, { color: '#F44336' }]}>Xoá bài viết</Text>
+                <Text style={styles.actionItemSubtext}>Bài viết sẽ bị xoá vĩnh viễn khỏi hệ thống</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
+
   );
 };
 
@@ -768,7 +848,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderColor: '#E5E7EB',
   },
   voiceRateBtnActive: {
-    backgroundColor: '#F0F9FF',
+    backgroundColor: Colors.primary + '10',
+
     borderColor: Colors.primary,
   },
   voiceRateBtnText: {
@@ -792,7 +873,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   voiceItemActive: {
     borderColor: Colors.primary,
-    backgroundColor: '#F0F9FF',
+    backgroundColor: Colors.primary + '10',
+
   },
   voiceIconBg: {
     width: 40,
@@ -832,4 +914,60 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
   },
-});
+  
+  // Action Sheet Styles
+  actionSheetOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+
+  actionSheet: {
+    backgroundColor: Colors.white ?? '#FFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    paddingBottom: 40,
+  },
+  actionSheetHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#E0E0E0',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 20,
+  },
+  actionSheetTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: Colors.text ?? '#000',
+    marginBottom: 20,
+  },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  actionIconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  actionTextContainer: {
+    flex: 1,
+  },
+  actionItemText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: Colors.text ?? '#000',
+  },
+  actionItemSubtext: {
+    fontSize: 13,
+    color: '#9CA3AF',
+    marginTop: 2,
+  },
+});
+

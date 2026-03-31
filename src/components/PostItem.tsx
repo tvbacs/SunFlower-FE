@@ -242,7 +242,7 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
                 </View>
               </View>
             ) : item.post_type === 'image_guess' ? (
-                <Text style={styles.exerciseQuestion}>Bạn đoán đây là từ gì?</Text>
+                null
             ) : (
               <Text style={styles.exerciseQuestion}>
                 {item.post_type === 'fill_blank' ? item.exercise_data.question : item.exercise_data.translation_source}
@@ -309,7 +309,8 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
             {item.post_type === 'image_guess' && (
               <View style={styles.translateContainer}>
                 <TextInput
-                  style={[styles.translateInputPremium, hasAnswered && styles.translateInputDisabled, { minHeight: 80 }]}
+                  style={[styles.translateInputPremium, hasAnswered && styles.translateInputDisabled, { minHeight: 55 }]}
+
                   placeholder="Gõ từ bạn đoán được..."
                   placeholderTextColor="#9CA3AF"
                   value={hasAnswered ? myAnswer?.answer_text : answerText}
@@ -561,7 +562,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E2E8F0',
     marginBottom: 12,
-    minHeight: 120,
+    minHeight: 100,
+
     textAlignVertical: 'top',
   },
   translateInputDisabled: {

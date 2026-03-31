@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal, View, Text, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, ScrollView,
-  KeyboardAvoidingView, Platform, Image
+  Modal, View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView,
+  KeyboardAvoidingView, Platform
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
@@ -9,8 +9,8 @@ import { useAuthStore } from '../store/authStore';
 import { useAlert } from '../contexts/AlertContext';
 import { ENDPOINTS } from '../constants/endpoints';
 import { useSettingsStore } from '../store/settingsStore';
-import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../contexts/ThemeContext';
+import { VocabForm } from './VocabForm';
 
 export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = false, vocabId, onSuccess }: any) => {
   const { Colors } = useTheme();
@@ -22,17 +22,17 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
   const [topics, setTopics] = useState<any[]>([]);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
   
-  const [targetWord, setWordEn] = useState('');
-  const [nativeMeaning, setWordVi] = useState('');
-  const [type, setType] = useState('noun');
-  const [pronunciation, setPronunciation] = useState('');
-  const [exampleTarget, setExampleEn] = useState('');
-  const [exampleNative, setExampleVi] = useState('');
-  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [formData, setFormData] = useState({
+    targetWord: '',
+    nativeMeaning: '',
+    type: 'noun',
+    pronunciation: '',
+    exampleTarget: '',
+    exampleNative: '',
+    imageUri: null as string | null,
+  });
   
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
   const { learningLanguage } = useSettingsStore();
 
   useEffect(() => {
@@ -40,17 +40,21 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       if (!isEditMode) fetchTopics();
       
       if (initialData) {
-        setWordEn(initialData.targetWord + (initialData.synonym ? ` = ${initialData.synonym}` : ''));
-        setWordVi(initialData.nativeMeaning || '');
-        setType(initialData.type || 'noun');
-        setPronunciation(initialData.pronunciation || '');
-        setExampleEn(initialData.exampleTarget || '');
-        setExampleVi(initialData.exampleNative || '');
-        setImageUri(initialData.imageUrl || null);
+        setFormData({
+            targetWord: initialData.targetWord + (initialData.synonym ? ` = ${initialData.synonym}` : ''),
+            nativeMeaning: initialData.nativeMeaning || '',
+            type: initialData.type || 'noun',
+            pronunciation: initialData.pronunciation || '',
+            exampleTarget: initialData.exampleTarget || '',
+            exampleNative: initialData.exampleNative || '',
+            imageUri: initialData.imageUrl || null,
+        });
       } else {
-        setWordEn(''); setWordVi(''); setType('noun'); 
-        setPronunciation(''); setExampleEn(''); setExampleVi('');
-        setImageUri(null);
+        setFormData({
+            targetWord: '', nativeMeaning: '', type: 'noun', 
+            pronunciation: '', exampleTarget: '', exampleNative: '',
+            imageUri: null,
+        });
       }
     }
   }, [visible, token, initialData, isEditMode]);
@@ -72,92 +76,47 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
     }
   };
 
-  const handlePickImage = async () => {
-    try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 0.8,
-      });
-
-      if (!result.canceled) {
-        setImageUri(result.assets[0].uri);
-      }
-    } catch (error) {
-      showAlert('Lỗi', 'Không thể chọn ảnh, vui lòng thử lại', 'error');
-    }
-  };
-
-  const handleAIGenerate = async () => {
-    if (!targetWord.trim()) return showAlert('Chú ý', 'Vui lòng nhập từ tiếng Anh trước khi dùng AI.', 'error');
-    setIsGeneratingAI(true);
-    try {
-      const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/ai-generate`, {
-        target_word: targetWord
-      }, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      if (res.data.success) {
-        const aiData = res.data.data;
-        if (aiData.error) {
-          showAlert('Từ vựng không hợp lệ', aiData.error, 'error');
-          return;
-        }
-        if (aiData.native_meaning) setWordVi(aiData.native_meaning);
-        if (aiData.type) setType(aiData.type);
-        if (aiData.pronunciation) setPronunciation(aiData.pronunciation);
-        if (aiData.example_target) setExampleEn(aiData.example_target);
-        if (aiData.example_native) setExampleVi(aiData.example_native);
-      }
-    } catch (err: any) {
-      showAlert('Lỗi', 'Không thể tạo dữ liệu AI', 'error');
-    } finally {
-      setIsGeneratingAI(false);
-    }
+  const handleFieldChange = (field: string, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleSave = async () => {
-    if (!isEditMode && !selectedTopicId) return showAlert('Lỗi', 'Vui lòng chọn 1 Topic để lưu', 'error');
-    if (!targetWord.trim() || !nativeMeaning.trim()) return showAlert('Lỗi', 'Vui lòng nhập từ gốc và nghĩa', 'error');
-    
+    if (!formData.targetWord.trim()) return showAlert('Chú ý', 'Vui lòng nhập từ mới.', 'error');
+    if (!isEditMode && !selectedTopicId) return showAlert('Chú ý', 'Vui lòng chọn hoặc tạo Topic để lưu.', 'error');
+
     setIsSaving(true);
     try {
-      const formData = new FormData();
-      if (!isEditMode && selectedTopicId) {
-        formData.append('topic_id', selectedTopicId);
+      const data = new FormData();
+      if (!isEditMode) data.append('topic_id', selectedTopicId as string);
+      
+      const wordParts = formData.targetWord.split('=').map(p => p.trim());
+      data.append('target_word', wordParts[0]);
+      if (wordParts.length > 1) {
+          data.append('synonym', wordParts.slice(1).join(', '));
       }
-      formData.append('target_word', targetWord);
-      formData.append('native_meaning', nativeMeaning);
-      formData.append('type', type);
-      formData.append('pronunciation', pronunciation);
-      formData.append('example_target', exampleTarget);
-      formData.append('example_native', exampleNative);
 
-      if (imageUri && !imageUri.startsWith('http')) {
-        const filename = imageUri.split('/').pop() || 'image.jpg';
-        const match = /\.(\w+)$/.exec(filename);
-        const typeMatch = match ? `image/${match[1]}` : `image/jpeg`;
-        
-        formData.append('image', {
-          uri: Platform.OS === 'android' ? imageUri : imageUri.replace('file://', ''),
-          name: filename,
-          type: typeMatch,
+      data.append('native_meaning', formData.nativeMeaning);
+      data.append('type', formData.type);
+      data.append('pronunciation', formData.pronunciation);
+      data.append('example_target', formData.exampleTarget);
+      data.append('example_native', formData.exampleNative);
+
+      if (formData.imageUri && (!initialData || formData.imageUri !== initialData.imageUrl)) {
+        const fileName = formData.imageUri.split('/').pop() || 'vocab.jpg';
+        const fileType = fileName.split('.').pop() || 'jpeg';
+        data.append('image', {
+          uri: Platform.OS === 'ios' ? formData.imageUri.replace('file://', '') : formData.imageUri,
+          name: fileName,
+          type: `image/${fileType}`
         } as any);
       }
-      
+
       const res = isEditMode
-        ? await axios.patch(`${ENDPOINTS.API_URL}/vocabulary/${vocabId}`, formData, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'multipart/form-data',
-            }
+        ? await axios.patch(`${ENDPOINTS.API_URL}/vocabulary/${vocabId}`, data, {
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' }
           })
-        : await axios.post(`${ENDPOINTS.API_URL}/vocabulary`, formData, {
-            headers: {
-              Authorization: `Bearer ${token}`,
-              'Content-Type': 'multipart/form-data',
-            }
+        : await axios.post(`${ENDPOINTS.API_URL}/vocabulary`, data, {
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' }
           });
 
       if (res.data.success) {
@@ -185,7 +144,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
 
           <ScrollView style={styles.formContent} showsVerticalScrollIndicator={false}>
             {!isEditMode && (
-              <>
+              <View style={{ marginBottom: 20 }}>
                 <Text style={styles.label}>Lưu vào Topic nào?</Text>
                 {topics.length === 0 ? (
                   <Text style={styles.warningText}>Bạn chưa có Topic nào. Hãy tạo Topic trước nhé!</Text>
@@ -204,108 +163,18 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
                     ))}
                   </ScrollView>
                 )}
-              </>
+              </View>
             )}
 
-            <Text style={styles.label}>Ảnh minh hoạ</Text>
-            <TouchableOpacity style={styles.imageUploadBtn} onPress={handlePickImage}>
-              {imageUri ? (
-                <>
-                  <Image source={{ uri: imageUri }} style={styles.uploadedImage} />
-                  <View style={styles.changeImageOverlay}>
-                    <Ionicons name="camera" size={20} color="#fff" />
-                    <Text style={{color: "#fff", fontSize: 12, fontWeight: '600'}}>Đổi ảnh</Text>
-                  </View>
-                </>
-              ) : (
-                <>
-                  <Ionicons name="image-outline" size={32} color="#B0BEC5" />
-                  <Text style={styles.imageUploadText}>Chọn ảnh từ thư viện</Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 8, marginTop: 12 }}>
-              <Text style={[styles.label, { marginBottom: 0, marginTop: 0 }]}>Từ gốc (Tiếng Anh)</Text>
-              <Text style={{ fontSize: 12, color: '#888', fontStyle: 'italic' }}>Mẹo: car = auto (từ đồng nghĩa)</Text>
-            </View>
-            
-            <TextInput
-              style={[styles.input, { width: '100%', marginBottom: 12 }]}
-              placeholder="VD: Environment = Setting"
-              placeholderTextColor="#B0BEC5"
-              value={targetWord}
-              onChangeText={setWordEn}
+            <VocabForm 
+                data={formData}
+                onChange={handleFieldChange}
+                onSave={handleSave}
+                isSaving={isSaving}
+                showSaveButton={true}
             />
             
-            <TouchableOpacity style={[styles.aiBtn, { width: '100%', justifyContent: 'center' }]} onPress={handleAIGenerate} disabled={isGeneratingAI}>
-              {isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
-                <>
-                  <Ionicons name="sparkles" size={16} color="#fff" />
-                  <Text style={styles.aiBtnText}>Điền tự động</Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.row}>
-              <View style={{ flex: 1, paddingRight: 6 }}>
-                <Text style={styles.label}>Nghĩa (Tiếng Việt)</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="VD: Môi trường"
-                  placeholderTextColor="#B0BEC5"
-                  value={nativeMeaning}
-                  onChangeText={setWordVi}
-                />
-              </View>
-              <View style={{ flex: 1, paddingLeft: 6 }}>
-                <Text style={styles.label}>Từ loại</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="VD: noun"
-                  placeholderTextColor="#B0BEC5"
-                  value={type}
-                  onChangeText={setType}
-                />
-              </View>
-            </View>
-
-            <Text style={styles.label}>Cách đọc (Pronunciation)</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="VD: /ɪnˈvaɪrənmənt/"
-              placeholderTextColor="#B0BEC5"
-              value={pronunciation}
-              onChangeText={setPronunciation}
-            />
-
-            <Text style={styles.label}>Câu ví dụ (Vi / En)</Text>
-            <TextInput
-              style={[styles.input, { minHeight: 60, marginBottom: 8 }]}
-              placeholder="Tiếng Anh..."
-              placeholderTextColor="#B0BEC5"
-              multiline
-              value={exampleTarget}
-              onChangeText={setExampleEn}
-            />
-            <TextInput
-              style={[styles.input, { minHeight: 60 }]}
-              placeholder="Tiếng Việt..."
-              placeholderTextColor="#B0BEC5"
-              multiline
-              value={exampleNative}
-              onChangeText={setExampleVi}
-            />
-
-            <TouchableOpacity 
-              style={[styles.primaryBtn, (!isEditMode && (!selectedTopicId || topics.length === 0)) && styles.disabledBtn]} 
-              onPress={handleSave}
-              disabled={isSaving || (!isEditMode && (!selectedTopicId || topics.length === 0))}
-            >
-              {isSaving ? <ActivityIndicator color="#fff" /> : <Text style={styles.primaryBtnText}>{isEditMode ? "Cập nhật" : "Lưu Từ Vựng"}</Text>}
-            </TouchableOpacity>
-            
-            <View style={{ height: 30 }} />
+            <View style={{ height: 40 }} />
           </ScrollView>
         </KeyboardAvoidingView>
       </View>
@@ -323,7 +192,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: Colors.white,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    height: '85%',
+    maxHeight: '90%',
+    minHeight: '60%',
   },
   header: {
     flexDirection: 'row',
@@ -331,12 +201,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     padding: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    borderBottomColor: Colors.border,
   },
   title: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: Colors.text,
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#1E293B',
   },
   closeBtn: {
     padding: 4,
@@ -346,122 +216,37 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
+    fontWeight: '700',
+    color: '#1E293B',
     marginBottom: 8,
-    marginTop: 12,
-  },
-  warningText: {
-    color: '#FF9800',
-    fontStyle: 'italic',
-    marginBottom: 10,
   },
   topicScroll: {
-    flexDirection: 'row',
-    marginBottom: 10,
+    paddingVertical: 4,
   },
   topicPill: {
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    backgroundColor: '#F5F5F5',
-    marginRight: 10,
+    backgroundColor: '#F1F5F9',
+    marginRight: 8,
     borderWidth: 1,
-    borderColor: '#EAEAEA',
+    borderColor: '#E2E8F0',
   },
   topicPillActive: {
-    backgroundColor: '#E3F2FD',
-    borderColor: Colors.primary,
+    backgroundColor: '#FFDE38',
+    borderColor: '#FFDE38',
   },
   topicPillText: {
-    color: Colors.textSecondary,
+    fontSize: 13,
     fontWeight: '600',
+    color: '#64748B',
   },
   topicPillTextActive: {
-    color: Colors.primary,
+    color: '#000',
   },
-  input: {
-    backgroundColor: Colors.background,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: Colors.text,
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
-    marginBottom: 4,
-  },
-  rowItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  aiBtn: {
-    backgroundColor: '#000',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    height: 48,
-    borderRadius: 12,
-    gap: 6,
-  },
-  aiBtnText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  primaryBtn: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    marginTop: 24,
-  },
-  primaryBtnText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 16,
-  },
-  disabledBtn: {
-    backgroundColor: '#ccc',
-  },
-  imageUploadBtn: {
-    height: 120,
-    backgroundColor: Colors.background,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
-    borderStyle: 'dashed',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-    overflow: 'hidden',
-  },
-  imageUploadText: {
-    marginTop: 8,
-    color: Colors.textSecondary,
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  uploadedImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
-  changeImageOverlay: {
-    position: 'absolute',
-    bottom: 8,
-    right: 8,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4
+  warningText: {
+    color: '#F44336',
+    fontSize: 13,
+    fontStyle: 'italic',
   }
 });

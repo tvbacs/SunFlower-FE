@@ -8,8 +8,9 @@ import { useAuthStore } from '../../store/authStore';
 import { useAlert } from '../../contexts/AlertContext';
 import { useFocusEffect } from '@react-navigation/native';
 import { speak } from '../../utils/speech';
-import { SaveVocabModal } from '../../components/SaveVocabModal';
+
 import { ENDPOINTS } from '../../constants/endpoints';
+
 import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
 
@@ -66,9 +67,9 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   const token = useAuthStore(state => state.token);
   const { showAlert } = useAlert();
 
-  const [isEditModalVisible, setEditModalVisible] = useState(false);
-  const [selectedVocabToEdit, setSelectedVocabToEdit] = useState<any>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
+
 
   // States cho Sửa Topic
   const [isEditOptionsVisible, setEditOptionsVisible] = useState(false);
@@ -239,8 +240,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   const renderHeader = () => {
     const now           = new Date();
     const newCount      = vocabs.filter(v => (v.repetition || 0) < 1).length;
-    const masteredCount = vocabs.filter(v => (v.repetition || 0) >= 4).length;
     // Tất cả từ đã học ít nhất 1 lần (ôn tập FIFO không tăng level)
+
     const learnedCount  = vocabs.filter(v => (v.repetition || 0) >= 1).length;
     // Từ hay sai (có wrong_count > 0) — backend đã map vào vocabs response
     const wrongCount    = vocabs.filter(v => (v.wrong_count || 0) > 0).length;
@@ -256,33 +257,28 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
     return (
       <View style={styles.headerInfo}>
-        {displayImage ? (
-          <Image source={{ uri: displayImage }} style={styles.headerBanner} />
-        ) : null}
+        {/* Removed blurry banner for a cleaner look */}
+
         <View style={styles.titleRow}>
           <Text style={styles.title}>{displayTitle}</Text>
         </View>
         {displayDesc ? <Text style={styles.desc}>{displayDesc}</Text> : null}
 
-        <View style={styles.statsRow}>
-          <View style={styles.statItem}>
-            <Text style={styles.statValue}>{vocabs.length}</Text>
-            <Text style={styles.statLabel}>Tổng số từ</Text>
+        <View style={styles.headerCard}>
+          <View style={styles.headerCardLeft}>
+            <View style={styles.statIconBox}>
+              <Ionicons name="book" size={20} color={Colors.primary} />
+            </View>
+            <View>
+              <Text style={styles.statValue}>{vocabs.length}</Text>
+              <Text style={styles.statLabel}>Từ vựng</Text>
+            </View>
           </View>
-          <View style={styles.statItem}>
-            <Text style={[styles.statValue, { color: Colors.primary }]}>{masteredCount}</Text>
-            <Text style={styles.statLabel}>Thuộc lâu</Text>
-          </View>
-        </View>
 
-        {/* Hàng 1: Học từ mới / Cần ôn tập trước */}
-        <View style={styles.actionRow}>
           <TouchableOpacity 
             style={[
-              styles.actionBtn,
-              dueCount > 0
-                ? styles.dueBtn          // active — vàng đậm, nhấn được
-                : { backgroundColor: Colors.primary },
+              styles.mainActionBtn,
+              dueCount > 0 ? styles.dueBtn : { backgroundColor: Colors.primary },
               isLearnNewDisabled && dueCount === 0 && styles.disabledBtn
             ]} 
             disabled={isLearnNewDisabled && dueCount === 0}
@@ -295,39 +291,41 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
             }}
           >
             <Text style={[
-              styles.actionBtnText,
+              styles.mainActionBtnText,
               { color: '#1A1A1A' },
               isLearnNewDisabled && dueCount === 0 && styles.disabledText
             ]}>
-              {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học từ mới (${newCount})`}
-            </Text>
-          </TouchableOpacity>
+              {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (${newCount})`}
 
-          <TouchableOpacity 
-            style={[styles.actionBtn, styles.reviewBtn, learnedCount === 0 && styles.disabledBtn]} 
-            disabled={learnedCount === 0}
-            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'review', title: 'Bài cũ' })}
-          >
-            <Ionicons name="repeat" size={18} color={learnedCount > 0 ? '#4CAF50' : '#999'} />
-            <Text style={[styles.actionBtnText, { color: learnedCount > 0 ? '#2E7D32' : '#999' }, learnedCount === 0 && styles.disabledText]}>
-              Bài cũ ({learnedCount})
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Hàng 2: Ôn tập từ hay sai — disable khi chưa có từ sai */}
-        {learnedCount > 0 && (
-          <TouchableOpacity
-            style={[styles.wrongWordsBtn, wrongCount === 0 && styles.disabledBtn]}
-            disabled={wrongCount === 0}
-            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'wrong_words', title: 'Ôn tập từ hay sai' })}
+        {/* Hàng 2: Bài cũ & Ôn tập từ hay sai */}
+        <View style={styles.secondaryActionRow}>
+          <TouchableOpacity 
+            style={[styles.smallActionBtn, styles.reviewBtn, learnedCount === 0 && styles.disabledBtn]} 
+            disabled={learnedCount === 0}
+            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'review', title: 'Bài cũ' })}
           >
-            <Ionicons name="alert-circle" size={18} color={wrongCount > 0 ? '#FF6B35' : '#999'} />
-            <Text style={[styles.wrongWordsBtnText, wrongCount === 0 && styles.disabledText]}>
-              {wrongCount > 0 ? `Ôn tập từ hay sai (${wrongCount} từ)` : 'Ôn tập từ hay sai'}
+            <Ionicons name="repeat" size={16} color={learnedCount > 0 ? '#4CAF50' : '#999'} />
+            <Text style={[styles.smallActionBtnText, { color: learnedCount > 0 ? '#2E7D32' : '#999' }, learnedCount === 0 && styles.disabledText]}>
+              Bài cũ ({learnedCount})
             </Text>
           </TouchableOpacity>
-        )}
+
+          <TouchableOpacity
+            style={[styles.smallActionBtn, styles.wrongWordsBtn, (wrongCount === 0 || learnedCount === 0) && styles.disabledBtn]}
+            disabled={wrongCount === 0 || learnedCount === 0}
+            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'wrong_words', title: 'Ôn tập từ hay sai' })}
+          >
+            <Ionicons name="alert-circle" size={16} color={wrongCount > 0 ? '#FF6B35' : '#999'} />
+            <Text style={[styles.smallActionBtnText, { color: wrongCount > 0 ? '#FF6B35' : '#999' }, (wrongCount === 0 || learnedCount === 0) && styles.disabledText]} numberOfLines={1}>
+              Từ hay sai ({wrongCount})
+            </Text>
+          </TouchableOpacity>
+        </View>
+
 
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
         <SearchInput 
@@ -354,15 +352,13 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <Skeleton width={220} height={32} borderRadius={8} style={{ marginBottom: 12 }} />
           <Skeleton width="90%" height={16} borderRadius={4} style={{ marginBottom: 24 }} />
           
-          <View style={styles.statsRow}>
-            <Skeleton width="48%" height={80} borderRadius={16} />
-            <Skeleton width="48%" height={80} borderRadius={16} />
+          <Skeleton width="100%" height={80} borderRadius={22} style={{ marginBottom: 16 }} />
+
+          <View style={{ flexDirection: 'row', gap: 12, marginBottom: 24 }}>
+            <Skeleton width="48%" height={50} borderRadius={14} />
+            <Skeleton width="48%" height={50} borderRadius={14} />
           </View>
 
-          <View style={styles.actionRow}>
-            <Skeleton width="48%" height={50} borderRadius={14} />
-            <Skeleton width="48%" height={50} borderRadius={14} />
-          </View>
         </View>
 
         <View style={{ paddingHorizontal: 20 }}>
@@ -394,10 +390,12 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <Ionicons name="arrow-back" size={26} color={Colors.text} />
         </TouchableOpacity>
         <View style={{ flexDirection: 'row', gap: 12 }}>
-          <TouchableOpacity style={[styles.deleteBtn, {backgroundColor: '#E8EAF6'}]} onPress={handleResetProgress}>
+          <TouchableOpacity style={[styles.deleteBtn, {backgroundColor: '#F5F5F5'}]} onPress={handleResetProgress}>
+
             <Ionicons name="refresh" size={24} color="#3F51B5" />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.shareBtn, isPublic && { backgroundColor: '#E8F5E9' }]} onPress={() => setShareModalVisible(true)}>
+          <TouchableOpacity style={[styles.shareBtn, isPublic && { backgroundColor: '#E8F5E9' }, !isPublic && { backgroundColor: '#F5F5F5' }]} onPress={() => setShareModalVisible(true)}>
+
             <Ionicons name={isPublic ? 'globe' : 'share-social'} size={24} color={isPublic ? '#4CAF50' : '#2196F3'} />
           </TouchableOpacity>
           <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteTopic}>
@@ -425,65 +423,87 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           const isMastered = count >= 4;
           const wrongCnt   = item.wrong_count || 0;
           return (
-            <View style={[styles.vocabCard, isMastered && styles.masteredCard]}>
+            <View style={styles.vocabCard}>
               {item.image_url ? (
                 <Image source={{ uri: item.image_url }} style={styles.vocabImg} />
               ) : (
-                <View style={styles.vocabImgPlaceholder}>
-                  <Text style={styles.vocabImgPlaceholderText}>{item.target_word.charAt(0).toUpperCase()}</Text>
+                <View style={[styles.vocabImgPlaceholder, { backgroundColor: Colors.primary + '10' }]}>
+                  <Text style={[styles.vocabImgPlaceholderText, { color: Colors.primary }]}>{item.target_word.charAt(0).toUpperCase()}</Text>
                 </View>
               )}
+
               <View style={styles.vocabContent}>
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={styles.targetWord}>{item.target_word}</Text>
-                  <TouchableOpacity onPress={() => speak(item.target_word)} style={{ marginLeft: 8 }}>
-                    <Ionicons name="volume-medium" size={20} color={Colors.primary} />
-                  </TouchableOpacity>
-                  <TouchableOpacity 
-                    onPress={() => {
-                      setSelectedVocabToEdit({
-                        targetWord: item.target_word,
-                        nativeMeaning: item.native_meaning,
-                        type: item.type,
-                        pronunciation: item.pronunciation,
-                        exampleTarget: item.example_target,
-                        exampleNative: item.example_native,
-                        imageUrl: item.image_url
-                      });
-                      setEditModalVisible(true);
-                    }} 
-                    style={{ marginLeft: 8 }}
+                {/* Left Part: Text (Shrinkable) */}
+                <View style={{ flex: 1, flexShrink: 1, marginRight: 10 }}>
+                  <Text 
+                    style={styles.targetWord} 
+                    numberOfLines={1} 
+                    ellipsizeMode="tail"
                   >
-                    <Ionicons name="pencil" size={18} color="#999" />
-                  </TouchableOpacity>
-                </View>
-                <Text style={styles.nativeMeaning}>{item.native_meaning}</Text>
-              </View>
-              <View style={{ alignItems: 'flex-end', gap: 4 }}>
-                <View style={[styles.badge, isMastered ? styles.badgeMastered : styles.badgeLearning]}>
-                  <Text style={[styles.badgeText, isMastered && styles.badgeTextMastered]}>
-                    {isMastered ? 'Hoàn thành' : (count === 0 ? 'Mới' : `lv${count}`)}
+                    {item.target_word}
+                  </Text>
+                  <Text 
+                    style={styles.nativeMeaning} 
+                    numberOfLines={1} 
+                    ellipsizeMode="tail"
+                  >
+                    {item.native_meaning}
                   </Text>
                 </View>
-                {wrongCnt > 0 && (
-                  <View style={styles.badgeWrong}>
-                    <Text style={styles.badgeWrongText}>✗ {wrongCnt}</Text>
+                
+                {/* Right Part: Actions & Badge (Fixed) */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
+                  <TouchableOpacity onPress={() => speak(item.target_word)} style={styles.iconBtn}>
+                    <Ionicons name="volume-medium-outline" size={20} color="#000" />
+                  </TouchableOpacity>
+                  
+                  <TouchableOpacity 
+                    onPress={() => {
+                      navigation.navigate('EditVocab', {
+                        vocabId: item._id,
+                        topicId: topicId,
+                        initialData: {
+                          targetWord: item.target_word,
+                          nativeMeaning: item.native_meaning,
+                          type: item.type,
+                          pronunciation: item.pronunciation,
+                          exampleTarget: item.example_target,
+                          exampleNative: item.example_native,
+                          imageUrl: item.image_url
+                        }
+                      });
+                    }} 
+                    style={styles.iconBtn}
+                  >
+                    <Ionicons name="create-outline" size={20} color="#000" />
+                  </TouchableOpacity>
+
+
+                  <View style={{ marginLeft: 6, minWidth: 45, alignItems: 'center' }}>
+                    <View style={[styles.badge, styles.badgeLearning, count >= 4 && { backgroundColor: Colors.primary + '15' }]}>
+                      <Text style={[styles.badgeText, count >= 4 && { color: Colors.primary, fontWeight: '700' }]}>
+                        {count === 0 ? 'Mới' : `lv${count}`}
+                      </Text>
+                    </View>
+
+                    {wrongCnt > 0 && (
+                      <View style={styles.badgeWrong}>
+                        <Text style={styles.badgeWrongText}>✗ {wrongCnt}</Text>
+                      </View>
+                    )}
                   </View>
-                )}
+                </View>
               </View>
+
+
+
             </View>
           );
         }}
       />
 
-      <SaveVocabModal 
-         visible={isEditModalVisible}
-         onClose={() => setEditModalVisible(false)}
-         initialData={selectedVocabToEdit}
-         isEditMode={true}
-         vocabId={vocabs.find(v => v.target_word === selectedVocabToEdit?.targetWord)?._id}
-         onSuccess={fetchVocabs}
-      />
+      {/* REMOVED SaveVocabModal - NOW REDIRECTS TO FULL SCREEN */}
+
 
       {/* SHARE BOTTOM SHEET */}
       <Modal visible={isShareModalVisible} transparent animationType="slide">
@@ -664,11 +684,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   shareBtn: {
     padding: 6,
-    backgroundColor: '#E3F2FD',
+    backgroundColor: '#F5F5F5',
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
+
   addBtn: {
     padding: 4,
     backgroundColor: '#FFF3E0',
@@ -720,95 +741,94 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EAEAEA',
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 20,
-    marginBottom: 24,
-  },
-  statItem: {
-    flex: 1,
+  headerCard: {
     backgroundColor: Colors.white,
-    padding: 16,
-    borderRadius: 16,
+    padding: 12,
+    borderRadius: 22,
+    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
     elevation: 2,
     borderWidth: 1,
     borderColor: '#F0F0F0',
   },
+  headerCardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  statIconBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: Colors.primary + '15',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   statValue: {
-    fontSize: 24,
-    fontWeight: '800',
+    fontSize: 22,
+    fontWeight: '900',
     color: Colors.text,
-    marginBottom: 4,
   },
   statLabel: {
-    fontSize: 13,
+    fontSize: 12,
     color: Colors.textSecondary,
-    fontWeight: '500',
+    fontWeight: '600',
   },
-  actionRow: {
+  mainActionBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mainActionBtnText: {
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  secondaryActionRow: {
     flexDirection: 'row',
     gap: 12,
-    marginBottom: 30,
+    marginBottom: 24,
   },
-  actionBtn: {
+  smallActionBtn: {
     flex: 1,
-    backgroundColor: Colors.primary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 14,
+    paddingVertical: 12,
     borderRadius: 14,
-    gap: 8,
+    gap: 6,
+    borderWidth: 1,
+  },
+  smallActionBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   dueBtn: {
-    backgroundColor: '#F59E0B',
-    borderWidth: 0,
-    shadowColor: '#F59E0B',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    elevation: 4,
+    backgroundColor: '#FFD54F',
   },
   reviewBtn: {
     backgroundColor: '#E8F5E9',
-    borderWidth: 1,
     borderColor: '#4CAF50',
   },
-  actionBtnText: {
-    color: Colors.white,
-    fontWeight: '700',
-    fontSize: 15,
+  wrongWordsBtn: {
+    backgroundColor: '#FFF0EB',
+    borderColor: '#FF6B35',
   },
   disabledBtn: {
-    backgroundColor: '#EAEAEA',
-    borderColor: '#EAEAEA',
-    borderWidth: 0,
+    backgroundColor: '#F5F5F5',
+    borderColor: '#E0E0E0',
   },
   disabledText: {
-    color: '#999',
+    color: '#BDBDBD',
   },
-  wrongWordsBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#FFF0EB',
-    borderWidth: 1.5,
-    borderColor: '#FF6B35',
-    borderRadius: 14,
-    paddingVertical: 12,
-    marginBottom: 20,
-  },
-  wrongWordsBtnText: {
-    color: '#FF6B35',
-    fontWeight: '700',
-    fontSize: 14,
-  },
+
   minigameBtn: {
     backgroundColor: '#FBC02D',
     padding: 16,
@@ -852,7 +872,20 @@ const getStyles = (Colors: any) => StyleSheet.create({
     shadowRadius: 4,
     elevation: 1,
   },
+  iconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: Colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginLeft: 6,
+  },
   masteredCard: {
+
+
+
+
     backgroundColor: '#F9FFF9',
     borderColor: '#E2F1E2',
   },
@@ -877,7 +910,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
   vocabContent: {
     flex: 1,
     marginLeft: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
+
   targetWord: {
     fontSize: 16,
     fontWeight: '700',

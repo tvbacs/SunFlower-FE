@@ -172,7 +172,8 @@ export const VocabLearnScreen = ({ navigation }: any) => {
             style={styles.importTopicBtnPremium} 
             onPress={() => setShowImportModal(true)}
           >
-            <Ionicons name="download-outline" size={22} color="#FFF" />
+            <Ionicons name="download-outline" size={22} color="#000" />
+
           </TouchableOpacity>
         </View>
 
@@ -181,11 +182,13 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           <View style={styles.modalOverlay}>
             <View style={[styles.modalContent, { marginBottom: Platform.OS === 'ios' ? 250 : 100 }]}>
               <View style={styles.modalHeader}>
-                <Text style={modalStyles.modalTitle}>Nhập Topic bằng mã 🌻</Text>
+                <Text style={[modalStyles.modalTitle, { flex: 1, marginRight: 10 }]}>Nhập Topic bằng mã</Text>
+
                 <TouchableOpacity onPress={() => setShowImportModal(false)} style={styles.closeBtn}>
-                  <Ionicons name="close" size={24} color="#666" />
+                  <Ionicons name="close" size={22} color="#666" />
                 </TouchableOpacity>
               </View>
+
 
               <Text style={modalStyles.sectionLabel}>Dán mã Topic vào đây:</Text>
               <TextInput
@@ -204,8 +207,9 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 {isImporting ? (
                   <SunFlowerLoading size={24} />
                 ) : (
-                  <Text style={styles.testBtnText}>Tải về Máy</Text>
+                  <Text style={[styles.testBtnText, { color: '#000' }]}>Tải về Máy</Text>
                 )}
+
               </TouchableOpacity>
             </View>
           </View>
@@ -227,8 +231,9 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 style={styles.addBtnEmpty} 
                 onPress={() => navigation.navigate('CreateTopic')}
               >
-                <Ionicons name="add-circle" size={20} color="#FFF" style={{ marginRight: 8 }} />
+                <Ionicons name="add-circle" size={20} color="#000" style={{ marginRight: 8 }} />
                 <Text style={styles.addBtnEmptyText}>Tạo Topic mới</Text>
+
               </TouchableOpacity>
             </View>
           }
@@ -236,26 +241,57 @@ export const VocabLearnScreen = ({ navigation }: any) => {
             <TouchableOpacity 
               style={styles.premiumTopicCard}
               activeOpacity={0.8}
-              onPress={() => navigation.navigate('TopicDetail', { topicId: item._id, title: item.name, desc: item.description, isPublic: item.is_public ?? false })}
+              onPress={() => navigation.navigate('TopicDetail', { 
+                topicId: item._id, 
+                title: item.name, 
+                desc: item.description, 
+                isPublic: item.is_public ?? false,
+                imageUrl: item.image_url
+              })}
             >
-              <View style={styles.topicIconFrame}>
+              <View style={[styles.topicIconFrame, { backgroundColor: item.image_url ? 'transparent' : '#EEF2FF' }]}>
                 {item.image_url ? (
                   <Image source={{ uri: item.image_url }} style={styles.topicImage} />
                 ) : (
-                  <Text style={styles.topicLetter}>{item.name.charAt(0).toUpperCase()}</Text>
+                  <View style={styles.topicLetterBg}>
+                    <Text style={[styles.topicLetter, { color: '#4F46E5' }]}>{item.name.charAt(0).toUpperCase()}</Text>
+                  </View>
                 )}
               </View>
+
+
+
               <View style={styles.topicInfo}>
-                <Text style={styles.topicTitleText} numberOfLines={1}>{item.name}</Text>
-                {item.description ? (
-                  <Text style={styles.topicDescText} numberOfLines={1}>{item.description}</Text>
-                ) : <Text style={styles.topicDescText}>Bắt đầu học ngay bộ từ này</Text>}
+                <View style={styles.topicTitleRow}>
+                  <Text style={styles.topicTitleText} numberOfLines={1}>{item.name}</Text>
+                  {item.is_public ? (
+                    <Ionicons name="globe-outline" size={14} color="#3B82F6" style={{ marginLeft: 6 }} />
+                  ) : (
+                    <Ionicons name="lock-closed-outline" size={14} color="#94A3B8" style={{ marginLeft: 6 }} />
+                  )}
+                </View>
+
+                
+                <View style={styles.topicMetaRow}>
+                  <View style={[styles.countBadge, { backgroundColor: '#EFF6FF' }]}>
+                    <Ionicons name="book-outline" size={12} color="#3B82F6" />
+                    <Text style={[styles.countText, { color: '#3B82F6' }]}>{item.vocab_count || 0} từ</Text>
+                  </View>
+                  {item.description ? (
+                    <Text style={styles.topicDescText} numberOfLines={1}> • {item.description}</Text>
+                  ) : (
+                    <Text style={styles.topicDescText} numberOfLines={1}> • Bắt đầu học ngay</Text>
+                  )}
+                </View>
+
               </View>
+
               <View style={styles.topicChevron}>
-                <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
+                <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
               </View>
             </TouchableOpacity>
           )}
+
         />
       </View>
     );
@@ -269,8 +305,9 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           <Text style={styles.headerSubtitle}>Mài dũa ngoại ngữ mỗi ngày 🌻</Text>
         </View>
         <TouchableOpacity style={styles.settingsIconBtn} onPress={() => setShowSettings(true)}>
-          <Ionicons name="settings" size={26} color="#4B5563" />
+          <Ionicons name="settings" size={26} color="#000" />
         </TouchableOpacity>
+
       </View>
 
       {/* Voice Settings Modal */}
@@ -278,11 +315,13 @@ export const VocabLearnScreen = ({ navigation }: any) => {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
-              <Text style={styles.modalTitle}>Giọng đọc AI (TOEIC) 🎙️</Text>
+              <Text style={[styles.modalTitle, { flex: 1, marginRight: 10 }]}>Chọn giọng đọc (TOEIC) 🎙️</Text>
+
               <TouchableOpacity onPress={() => setShowSettings(false)} style={styles.closeBtn}>
-                <Ionicons name="close" size={24} color="#666" />
+                <Ionicons name="close" size={22} color="#666" />
               </TouchableOpacity>
             </View>
+
 
             <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
               <Text style={styles.sectionLabel}>Tốc độ đọc: {voice.rate}</Text>
@@ -298,7 +337,8 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 ))}
               </View>
 
-              <Text style={styles.sectionLabel}>Giọng đọc Cloud AI ({learningLanguage.toUpperCase()}):</Text>
+              <Text style={styles.sectionLabel}>Chọn giọng đọc ({learningLanguage.toUpperCase()}):</Text>
+
               {[
                 { id: 'en-US', name: 'Tiếng Anh (Mỹ)' },
                 { id: 'en-GB', name: 'Tiếng Anh (Anh)' },
@@ -327,9 +367,11 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               ))}
             </ScrollView>
             
-            <TouchableOpacity style={styles.testBtnPremium} onPress={() => speak("Hello, welcome to Sun Flower. This is your new AI voice.")}>
-              <Ionicons name="volume-high" size={22} color="#FFF" style={{ marginRight: 8 }} />
-              <Text style={styles.testBtnText}>Nghe thử giọng này</Text>
+            <TouchableOpacity style={styles.testBtnPremium} onPress={() => speak("Hello, welcome to Sun Flower. This is your new voice.")}>
+
+              <Ionicons name="volume-high" size={22} color="#000" style={{ marginRight: 8 }} />
+              <Text style={[styles.testBtnText, { color: '#000' }]}>Nghe thử giọng này</Text>
+
             </TouchableOpacity>
           </View>
         </View>
@@ -445,8 +487,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F9FAFB',
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
   },
+
   mainHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -468,18 +511,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
   settingsIconBtn: {
     width: 48,
     height: 48,
-    backgroundColor: '#FFF',
+    backgroundColor: '#FFDE38', // Nổi bật với màu vàng SunFlower
     borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: '#FFDE38',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
+    shadowOpacity: 0.3,
     shadowRadius: 8,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: '#F3F4F6'
+    elevation: 4,
+    borderWidth: 1.5,
+    borderColor: '#FFF'
   },
+
   sectionTitle: {
     fontSize: 20,
     fontWeight: '800',
@@ -568,92 +612,124 @@ const getStyles = (Colors: any) => StyleSheet.create({
   importTopicBtnPremium: {
     width: 44,
     height: 44,
-    backgroundColor: '#FF9800', // Warning/Action hue
+    backgroundColor: '#FFDE38', // Đồng bộ màu vàng
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#FF9800',
+    shadowColor: '#FFDE38',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 3,
   },
+
   
-  // Premium Topic Card
   premiumTopicCard: {
-    backgroundColor: '#FFF',
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 14,
+    backgroundColor: Colors.white,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    borderRadius: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 2,
+    marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderColor: '#F1F5F9',
   },
   topicIconFrame: {
-    width: 54,
-    height: 54,
+    width: 64,
+    height: 64,
     borderRadius: 18,
-    backgroundColor: '#E0F2FE',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  topicLetterBg: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
   },
   topicLetter: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: '#0284C7',
+    fontSize: 28,
+    fontWeight: '800',
+  },
+  publicBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    backgroundColor: '#3B82F6',
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: Colors.white,
   },
   topicImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 18,
+    resizeMode: 'cover',
   },
   topicInfo: {
     flex: 1,
+    marginLeft: 16,
+    justifyContent: 'center',
+  },
+  topicTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
   },
   topicTitleText: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#1F2937',
-    marginBottom: 4,
+    letterSpacing: -0.2,
+  },
+
+  topicMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  countBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+    gap: 4,
+  },
+  countText: {
+    fontSize: 12,
+    fontWeight: '800',
   },
   topicDescText: {
     fontSize: 14,
     color: '#6B7280',
     fontWeight: '500',
-  },
-  topicChevron: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#F3F4F6',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  topicProgressFill: {
-    height: '100%',
-    backgroundColor: '#10B981',
-    borderRadius: 3,
+    flex: 1,
   },
 
+  topicChevron: {
+    marginLeft: 4,
+  },
+
+
   // Modal Styles
+
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(17, 24, 39, 0.6)', // Thicker darkness
-    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(17, 24, 39, 0.6)', 
+    justifyContent: 'center', // Căn giữa để modal nổi bật
   },
+
   modalContent: {
     backgroundColor: '#FFF',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderRadius: 24, // Bo tròn đều các góc
+    marginHorizontal: 20, // Tạo khoảng cách 2 bên
     padding: 24,
-    paddingBottom: 40,
+    paddingBottom: 30,
+
     shadowColor: '#000',
     shadowOpacity: 0.1,
     shadowRadius: 20,
@@ -699,16 +775,18 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderColor: '#E5E7EB',
   },
   activeBtn: {
-    backgroundColor: '#F0F9FF',
-    borderColor: '#3B82F6',
+    backgroundColor: Colors.primary + '10',
+    borderColor: Colors.primary,
   },
+
   smallBtnText: {
     fontSize: 14,
     fontWeight: '600',
     color: '#6B7280',
   },
   activeText: {
-    color: '#3B82F6',
+    color: Colors.primary,
+
     fontWeight: '800',
   },
   voiceItem: {
@@ -722,8 +800,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 10,
   },
   activeVoice: {
-    borderColor: '#3B82F6',
-    backgroundColor: '#F0F9FF',
+    borderColor: Colors.primary,
+
+    backgroundColor: Colors.primary + '10',
+
   },
   voiceIconBg: {
     width: 40,
@@ -746,24 +826,26 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '500',
   },
   testBtnPremium: {
-    backgroundColor: '#3B82F6',
+    backgroundColor: '#FFDE38', // Màu vàng rực rỡ
     paddingVertical: 16,
     borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 20,
-    shadowColor: '#3B82F6',
+    shadowColor: '#FFDE38',
+
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 4,
   },
   testBtnText: {
-    color: '#FFF',
+    color: '#000', // Đổi chữ sang màu đen để dễ đọc trên nền vàng
     fontSize: 16,
     fontWeight: '800',
   },
+
   importInput: {
     backgroundColor: '#F9FAFB',
     borderRadius: 16,
@@ -846,10 +928,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 4,
   },
   addBtnEmptyText: {
-    color: '#FFF',
+    color: '#000', // Đen đồng bộ
     fontSize: 16,
     fontWeight: '700',
   },
+
   // ───── NEW STYLES FOR STUDY TIPS ─────
   tipCard: {
     backgroundColor: '#FFF',

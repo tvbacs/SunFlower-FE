@@ -24,6 +24,8 @@ import { CommonActions } from '@react-navigation/native';
 import { Skeleton } from '../../components/common/Skeleton';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 
+const AXIOS_TIMEOUT = 12000; // 12s timeout for safer network handling
+
 export const HomeScreen = ({ navigation, route }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
@@ -65,6 +67,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const hasFetchedAi = useRef(false);
   const hasFetchedCommunity = useRef(false);
   const hasFetchedInitial = useRef(false);
+  const lastFetchMetadataTime = useRef(0); // Cooldown for auto-refresh
 
   const handleGoldenTimePressIn = () => {
     Animated.spring(goldenTimeScale, { toValue: 0.94, useNativeDriver: true }).start();
@@ -77,7 +80,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const fetchAiQuote = async () => {
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/ai/motivational-quote`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: AXIOS_TIMEOUT
       });
       if (res.data.success) {
         setAiQuote(res.data.data);
@@ -88,10 +92,16 @@ export const HomeScreen = ({ navigation, route }: any) => {
   };
 
   const fetchHomeMetadata = async (silent = false) => {
+    // Throttle: don't fetch if just did it recently (< 15s) unless forced
+    const now = Date.now();
+    if (silent && now - lastFetchMetadataTime.current < 15000) return;
+    lastFetchMetadataTime.current = now;
+
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/users/home-metadata`, {
         headers: { Authorization: `Bearer ${token}` },
-        params: { lang: learningLanguage }
+        params: { lang: learningLanguage },
+        timeout: AXIOS_TIMEOUT
       });
       if (res.data.success) {
         const { total_points, streak_days, vocabStats: vStats, goldenTimeCount: gtCount } = res.data.data;
@@ -139,7 +149,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
         setAiFlashcards(res.data.data.flashcards);
       }
     } catch (err) {
-      console.log('Error AI Flashcards:', err);
+      console.log('Error AO Flashcards:', err);
     } finally {
       setIsAiLoading(false);
     }
@@ -151,6 +161,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
       const res = await axios.get(`${ENDPOINTS.API_URL}/topics/community`, {
         headers: { Authorization: `Bearer ${token}` },
         params: { lang: learningLanguage },
+        timeout: AXIOS_TIMEOUT
       });
       if (res.data.success) {
         setCommunityTopics(res.data.data);
@@ -254,8 +265,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
     const msUntilDue = nextTime - now;
 
     if (msUntilDue <= 0) {
-      // Đã quá hạn nhưng data cũ — fetch lại ngay
-      fetchHomeMetadata();
+      // Đã quá hạn nhưng data cũ — fetch lại nhưng có giới hạn tần suất
+      fetchHomeMetadata(true); // silent
       return;
     }
 
@@ -323,7 +334,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
     setIsDeleting(true);
     try {
       const res = await axios.delete(`${ENDPOINTS.API_URL}/posts/${selectedPostOptions._id}`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: AXIOS_TIMEOUT
       });
       if (res.data.success) {
         showAlert('Thành công', 'Đã xoá bài viết', 'success');
@@ -346,7 +358,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
       const res = await axios.post(`${ENDPOINTS.API_URL}/topics/clone`, {
         topic_id: importTopicCode.trim()
       }, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: AXIOS_TIMEOUT
       });
       if (res.data.success) {
         showAlert('Thành công', 'Đã lưu Topic thành công vào thư viện của bạn!', 'success');
@@ -368,7 +381,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
         post_id: selectedPostOptions._id,
         reason: 'Nội dung vi phạm, sai sự thật, spam...',
       }, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: AXIOS_TIMEOUT
       });
       if (res.data.success) {
         showAlert('Thông báo', 'Đã gửi báo cáo cho bài viết này. Quản trị viên sẽ xem xét.', 'success');
@@ -701,7 +715,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
                                 onPress: async () => {
                                   try {
                                     const res = await axios.post(`${ENDPOINTS.API_URL}/topics/clone`, { topic_id: topic._id }, {
-                                      headers: { Authorization: `Bearer ${token}` }
+                                      headers: { Authorization: `Bearer ${token}` },
+                                      timeout: AXIOS_TIMEOUT
                                     });
                                     if (res.data.success) {
                                       showAlert('Thành công', 'Đã lưu Topic vào thư viện của bạn!', 'success');
@@ -1049,7 +1064,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroBannerLabel: {
-    color: 'rgba(0,0,0,0.6)',
+    color: 'rgba(0,0,0,0.85)',
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.8,

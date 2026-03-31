@@ -13,6 +13,7 @@ import { ConversationScreen } from '../screens/learn/ConversationScreen';
 import { MatchingGameScreen } from '../screens/learn/MatchingGameScreen';
 import { AdminSynonymsScreen } from '../screens/admin/AdminSynonymsScreen';
 import { ToeicPart2Screen } from '../screens/learn/ToeicPart2Screen';
+import { EditVocabScreen } from '../screens/learn/EditVocabScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -27,7 +28,11 @@ export const LearnStack = () => {
         name="TopicDetail"
         component={TopicDetailScreen}
       />
-      {/* Grammar hub — điểm vào mới (thay GrammarScreen AI cũ) */}
+      <Stack.Screen
+        name="EditVocab"
+        component={EditVocabScreen}
+      />
+
       <Stack.Screen
         name="Grammar"
         component={GrammarHubScreen}

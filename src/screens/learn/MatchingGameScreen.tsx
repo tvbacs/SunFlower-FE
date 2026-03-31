@@ -173,7 +173,8 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
            <View style={{ width: 40 }} />
         ) : (
            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-             <Ionicons name="arrow-back" size={26} color="#FFF" />
+             <Ionicons name="arrow-back" size={26} color="#000" />
+
            </TouchableOpacity>
         )}
         <Text style={styles.headerTitle}>Matching Game</Text>
@@ -285,8 +286,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#FFF',
+    color: '#000',
   },
+
   introContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -325,9 +327,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 6,
   },
   startBtnText: {
-    color: '#FFF',
+    color: '#000',
     fontSize: 20,
     fontWeight: '800',
+
     letterSpacing: 1,
   },
   resultContainer: {
@@ -360,10 +363,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 12,
   },
   retryBtnText: {
-    color: '#FFF',
+    color: '#000',
     fontSize: 16,
     fontWeight: '700',
   },
+
   quitBtn: {
     backgroundColor: '#E0E0E0',
     paddingVertical: 14,

@@ -24,14 +24,22 @@ export default function App() {
   const bootDone = useRef(false);
   const prevHasSelected = useRef(hasSelectedLanguage);
 
-  // Boot: show splash for 1.2s while hydrating
+  // Boot: show splash while hydrating from storage
   useEffect(() => {
-    hydrate?.();
-    const t = setTimeout(() => {
-      setShowWelcomeSplash(false);
-      bootDone.current = true;
-    }, 1500);
-    return () => clearTimeout(t);
+    const initApp = async () => {
+      try {
+        await hydrate?.();
+      } catch (e) {
+        console.log('Hydration error', e);
+      } finally {
+        // Minimum display time for branding
+        setTimeout(() => {
+          setShowWelcomeSplash(false);
+          bootDone.current = true;
+        }, 1200);
+      }
+    };
+    initApp();
   }, []);
 
   // SEQUENCE FOR AUTO-HIDING SPLASH (post-login / post-boot)
