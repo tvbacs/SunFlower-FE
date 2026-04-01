@@ -115,6 +115,11 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
         onChange('pronunciation', aiData.pronunciation || '');
         onChange('exampleTarget', aiData.example_target || '');
         onChange('exampleNative', aiData.example_native || '');
+        
+        // Cập nhật các gợi ý để user chọn nhanh
+        if (aiData.synonyms_list) setSynonymSuggestions(aiData.synonyms_list);
+        if (aiData.related_forms_list) setRelatedFormsSuggestions(aiData.related_forms_list);
+        
         if (aiData.image_url) onChange('imageUri', aiData.image_url);
       }
     } catch (err) {
@@ -153,7 +158,7 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
       {/* Synonym Suggestions */}
       {synonymSuggestions.length > 0 && (
         <View style={styles.suggestionBlock}>
-          <Text style={styles.suggestionTitle}>📌 Từ đồng nghĩa gợi ý</Text>
+          <Text style={styles.suggestionTitle}>📌 Từ đồng nghĩa gợi ý (nhấn để thêm)</Text>
           <View style={styles.chipCloud}>
             {synonymSuggestions.map((s, idx) => (
               <TouchableOpacity 
@@ -163,8 +168,12 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
                   const parts = data.targetWord.split('=').map(p => p.trim()).filter(p => p);
                   const baseWord = parts[0];
                   let currentSyns = parts.slice(1);
-                  if (!currentSyns.includes(s)) currentSyns.push(s);
-                  else currentSyns = currentSyns.filter(item => item !== s);
+                  
+                  // Strip (Nghĩa) before adding to input
+                  const cleanWord = s.split('(')[0].trim();
+                  
+                  if (!currentSyns.includes(cleanWord)) currentSyns.push(cleanWord);
+                  else currentSyns = currentSyns.filter(item => item !== cleanWord);
                   
                   onChange('targetWord', currentSyns.length > 0 ? `${baseWord} = ${currentSyns.join(' = ')}` : baseWord);
                 }}

@@ -31,7 +31,6 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
 
   const scrollRef = useRef<ScrollView>(null);
 
-  // Step 2: Add Vocab (Array of forms)
   const initialForm = {
     targetWord: '', 
     nativeMeaning: '', 
@@ -40,6 +39,8 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
     exampleTarget: '', 
     exampleNative: '', 
     imageUri: null as string | null, 
+    synonym: '',
+    relatedForms: ''
   };
   const [forms, setForms] = useState([{...initialForm}]);
   const [isSavingAll, setIsSavingAll] = useState(false);
@@ -113,6 +114,14 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
             if (aiData.pronunciation) currentForms[globalIdx].pronunciation = aiData.pronunciation;
             if (aiData.example_target) currentForms[globalIdx].exampleTarget = aiData.example_target;
             if (aiData.example_native) currentForms[globalIdx].exampleNative = aiData.example_native;
+            
+            // Handle synonyms and related forms in bulk
+            if (aiData.synonyms_list && aiData.synonyms_list.length > 0) {
+              currentForms[globalIdx].synonym = aiData.synonyms_list.join(', ');
+            }
+            if (aiData.related_forms_list && aiData.related_forms_list.length > 0) {
+              currentForms[globalIdx].relatedForms = aiData.related_forms_list.join(', ');
+            }
           }
 
         } catch (e) {

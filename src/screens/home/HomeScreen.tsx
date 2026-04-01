@@ -201,13 +201,12 @@ export const HomeScreen = ({ navigation, route }: any) => {
           }).catch(err => console.log('Lỗi lưu push token', err));
         }
       });
-      // Tải các số liệu chính và câu nói ban đầu
-      fetchHomeMetadata();
-      fetchAiQuote();
+      
       // Reset flags to trigger lazy load for new language
       hasFetchedAi.current = false;
       hasFetchedCommunity.current = false;
       hasFetchedInitial.current = false;
+      // Note: fetchHomeMetadata and fetchAiQuote will be handled by useFocusEffect below
     }
   }, [token, learningLanguage]);
 
@@ -283,8 +282,9 @@ export const HomeScreen = ({ navigation, route }: any) => {
   useFocusEffect(
     useCallback(() => {
       if (token) {
-        // Luôn cập nhật các thông số học tập khi màn hình được focus
+        // Luôn cập nhật các thông số học tập và câu nói khi màn hình được focus
         fetchHomeMetadata();
+        fetchAiQuote();
 
         // Kiểm tra xem có yêu cầu làm mới từ màn hình khác (vd: CreatePost) không
         const refreshTime = (route.params as any)?.refresh;
@@ -617,13 +617,13 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   </View>
                   <View style={styles.chartBars}>
                     {[
-                      { label: 'Lv1', key: '1', color: '#BDBDBD' },
-                      { label: 'Lv2', key: '2', color: '#FFCA28' },
-                      { label: 'Lv3', key: '3', color: '#FF7043' },
-                      { label: 'Lv4', key: '4', color: '#66BB6A' },
-                      { label: 'Lv5', key: '5', color: '#29B6F6' },
-                      { label: 'Lv6', key: '6', color: '#AB47BC' },
-                      { label: 'Nhớ sâu', key: 'Nhớ sâu', color: '#1E88E5' },
+                      { label: 'Lv1', sub: '10ph', key: '1', color: '#BDBDBD' },
+                      { label: 'Lv2', sub: '1h', key: '2', color: '#FFCA28' },
+                      { label: 'Lv3', sub: '1ng', key: '3', color: '#FF7043' },
+                      { label: 'Lv4', sub: '3ng', key: '4', color: '#66BB6A' },
+                      { label: 'Lv5', sub: '7ng', key: '5', color: '#29B6F6' },
+                      { label: 'Lv6', sub: '14n', key: '6', color: '#AB47BC' },
+                      { label: 'Nhớ sâu', sub: '30ng', key: 'Nhớ sâu', color: '#1E88E5' },
                     ].map((bar, i) => {
                       const val = vocabStats.levels[bar.key] || 0;
                       const maxCount = Math.max(...Object.values(vocabStats.levels) as number[], 1);
@@ -634,7 +634,10 @@ export const HomeScreen = ({ navigation, route }: any) => {
                           <View style={styles.chartBarTrack}>
                             <View style={[styles.chartBarFill, { height: `${heightPct}%`, backgroundColor: bar.color }]} />
                           </View>
-                          <Text style={[styles.chartBarLabel, bar.key === 'Nhớ s\u00e2u' && { width: 40, textAlign: 'center', fontSize: 9, lineHeight: 12 }]}>{bar.label}</Text>
+                          <View style={styles.chartBarLabelContainer}>
+                            <Text style={[styles.chartBarLabel, bar.key === 'Nhớ sâu' && { fontSize: 9, textAlign: 'center' }]}>{bar.label}</Text>
+                            <Text style={styles.chartBarSubLabel}>{bar.sub}</Text>
+                          </View>
                         </View>
                       );
                     })}
@@ -1219,12 +1222,22 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
   },
-  chartBarLabel: {
+  chartBarLabelContainer: {
     position: 'absolute',
-    bottom: -24,
+    bottom: -38,
+    alignItems: 'center',
+    width: 44,
+  },
+  chartBarLabel: {
     fontSize: 11,
     color: Colors.text,
-    fontWeight: '500',
+    fontWeight: '700',
+  },
+  chartBarSubLabel: {
+    fontSize: 9,
+    color: '#64748B',
+    fontWeight: '700',
+    marginTop: -2,
   },
 
   goldenTimeMiniBanner: {

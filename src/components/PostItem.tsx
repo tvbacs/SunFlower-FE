@@ -285,7 +285,14 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
                   multiline
                 />
                 {!hasAnswered && (
-                  <TouchableOpacity style={styles.submitBtnPremium} onPress={handleAnswerTranslate} disabled={isAnswering}>
+                  <TouchableOpacity 
+                    style={[
+                      styles.submitBtnPremium,
+                      (!hasAnswered && answerText.length > 0) && { borderColor: Colors.primary, borderWidth: 2 }
+                    ]} 
+                    onPress={handleAnswerTranslate} 
+                    disabled={isAnswering}
+                  >
                     {isAnswering ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.submitBtnText}>KIỂM TRA ĐÁP ÁN</Text>}
                   </TouchableOpacity>
                 )}
@@ -318,7 +325,14 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
                   editable={!hasAnswered && !isAnswering}
                 />
                 {!hasAnswered && (
-                  <TouchableOpacity style={styles.submitBtnPremium} onPress={handleAnswerImageGuess} disabled={isAnswering}>
+                  <TouchableOpacity 
+                    style={[
+                      styles.submitBtnPremium, 
+                      (!hasAnswered && answerText.length > 0) && { borderColor: Colors.primary, borderWidth: 2 }
+                    ]} 
+                    onPress={handleAnswerImageGuess} 
+                    disabled={isAnswering}
+                  >
                     {isAnswering ? <ActivityIndicator color="#000" size="small" /> : <Text style={styles.submitBtnText}>ĐOÁN TỪ NÀY!</Text>}
                   </TouchableOpacity>
                 )}
@@ -461,7 +475,7 @@ const styles = StyleSheet.create({
   exerciseCard: {
     backgroundColor: '#FFF',
     borderTopWidth: 0,
-    borderBottomWidth: 2,
+    borderBottomWidth: 0, // Removed thick border as requested
     borderLeftWidth: 0,
     borderRightWidth: 0,
     borderColor: '#E2E8F0',
