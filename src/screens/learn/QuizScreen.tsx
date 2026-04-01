@@ -124,14 +124,14 @@ export const QuizScreen = ({ route, navigation }: any) => {
       // Prioritize the word itself or common inflections
       const regex = new RegExp(`\\b${escapedTarget}(s|es|ed|ing|ly)?\\b`, 'i');
       const match = sentenceToProcess.match(regex);
-      
+
       if (match) {
         sentenceToProcess = sentenceToProcess.replace(match[0], '____');
       } else {
         // Fallback: If still not found, show the whole sentence as prefix
         setSentencePrefix(sentenceToProcess);
         setSentenceSuffix('');
-        return; 
+        return;
       }
     }
 
@@ -142,7 +142,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
       // Get distractors from backend q.distractors_en (preferred)
       let distractors: string[] = q.distractors_en ? [...q.distractors_en] : [];
-      
+
       // Fallback if backend didn't provide enough distractors
       if (distractors.length < 3) {
         const otherVocabs = questions
@@ -152,7 +152,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         const shuffledOthers = [...new Set(otherVocabs)]
           .filter(w => w.toLowerCase() !== targetWord.toLowerCase() && !distractors.includes(w))
           .sort(() => 0.5 - Math.random());
-        
+
         distractors.push(...shuffledOthers.slice(0, 3 - distractors.length));
       }
 
@@ -289,15 +289,15 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const handleSkip = () => {
     const q = questions[currentIndex];
     Vibration.vibrate(100);
-    
+
     setIsLastAnswerCorrect(false);
     setIsSkipped(true);
-    
+
     // Skip without penalty
     const wordToSpeak = (q.question_type === 'image_to_target_word' || q.question_type === 'fill_blank')
       ? q.answer.split('=')[0].trim()
       : q.target_word.split('=')[0].trim();
-      
+
     setShowResultPopup(true);
     speak(wordToSpeak);
   };
@@ -321,7 +321,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setCurrentHint('');
 
     if (shouldFinish) {
-      await finishSession();
+
+      try {
+        await finishSession();
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      } catch (err) {
+        console.log('Final session submission failed', err);
+      }
 
       if (!hasPlayedMinigame) {
         setHasPlayedMinigame(true);
@@ -347,7 +353,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
           mode: 'reinforcement'
         });
       } else {
-        setIsFinished(true);
         playApplauseSound();
       }
     } else {
@@ -366,11 +371,17 @@ export const QuizScreen = ({ route, navigation }: any) => {
   );
 
   const finishSession = async () => {
+    if (isSubmittingSession) return;
     setIsSubmittingSession(true);
+
     try {
       const lastAnswerMap = new Map<string, boolean>();
       sessionAnswers.forEach(ans => {
+        if (!ans.vocab_id) return;
         const cleanId = String(ans.vocab_id).replace(/_retry$/, '');
+        // Validate if it's likely a MongoDB ID (24 hex chars)
+        if (cleanId.length !== 24 && !/^[0-9a-fA-F]{24}$/.test(cleanId)) return;
+
         lastAnswerMap.set(cleanId, ans.is_correct);
       });
 
@@ -379,12 +390,18 @@ export const QuizScreen = ({ route, navigation }: any) => {
         is_correct_overall
       }));
 
+      if (words.length === 0 && score === 0) {
+        setIsSubmittingSession(false);
+        return;
+      }
+
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
         total_correct: score,
         words,
         mode
       }, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 10000 // Add timeout to avoid hanging forever
       });
 
       if (res.data.success && res.data.data.points_earned) {
@@ -392,7 +409,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
       }
     } catch (err) {
       console.log('Error submitting session', err);
-      Alert.alert('Lỗi', 'Không thể lưu kết quả học tập. Vui lòng kiểm tra mạng.');
+      // Don't show alert if it's already finished, just log it. 
+      // User experience is better than showing a scary network error when they think they're done.
+      // But we can show a small hint if needed.
     } finally {
       setIsSubmittingSession(false);
     }
@@ -633,8 +652,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     <View>
                       <Text style={{ fontSize: 11, color: '#A0522D', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 1 }}>Phát âm:</Text>
                       <Text style={[styles.popupPronun, { marginLeft: 0, color: '#5D4037', fontWeight: '600' }]}>
-                        {currentQ.chosen_pronun !== undefined 
-                          ? currentQ.chosen_pronun 
+                        {currentQ.chosen_pronun !== undefined
+                          ? currentQ.chosen_pronun
                           : (currentQ.pronunciation ? currentQ.pronunciation.split(/[= ]/)[0].trim() : '/.../')}
                       </Text>
                     </View>
@@ -674,10 +693,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
               {(currentQ.image_url && currentQ.question_type === 'fill_blank') ? (
                 <View style={{ marginLeft: 4 }}>
-                  <Image 
-                    source={{ uri: currentQ.image_url }} 
-                    style={{ width: 85, height: 85, borderRadius: 14, backgroundColor: '#f0f0f0', borderWidth: 1, borderColor: '#FFF9C4' }} 
-                    resizeMode="cover" 
+                  <Image
+                    source={{ uri: currentQ.image_url }}
+                    style={{ width: 85, height: 85, borderRadius: 14, backgroundColor: '#f0f0f0', borderWidth: 1, borderColor: '#FFF9C4' }}
+                    resizeMode="cover"
                   />
                 </View>
               ) : null}
@@ -774,22 +793,22 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 {/* Result Area - Now a Typing Area for Fill Blank */}
                 <View style={[styles.sentenceResultArea, { padding: 16, justifyContent: 'center', alignItems: 'center' }]}>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center' }}>
-                      {sentencePrefix.split(' ').map((word: string, i: number) => (
-                        <Text key={`pre-${i}`} style={[styles.wordChipText, { color: Colors.text, marginRight: 4, marginBottom: 4 }]}>
-                          {word}
-                        </Text>
-                      ))}
-                      
+                    {sentencePrefix.split(' ').map((word: string, i: number) => (
+                      <Text key={`pre-${i}`} style={[styles.wordChipText, { color: Colors.text, marginRight: 4, marginBottom: 4 }]}>
+                        {word}
+                      </Text>
+                    ))}
+
                     <TextInput
                       style={[
-                        styles.wordChipSelected, 
-                        { 
-                          minWidth: 120, 
+                        styles.wordChipSelected,
+                        {
+                          minWidth: 120,
                           borderWidth: 1.5,
                           borderColor: Colors.primary,
-                          backgroundColor: '#FFF', 
-                          borderRadius: 8, 
-                          height: 44, 
+                          backgroundColor: '#FFF',
+                          borderRadius: 8,
+                          height: 44,
                           paddingHorizontal: 12,
                           fontSize: 18,
                           fontWeight: '700',
@@ -814,11 +833,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       autoFocus={true}
                     />
 
-                      {sentenceSuffix.split(' ').map((word: string, i: number) => (
-                        <Text key={`post-${i}`} style={[styles.wordChipText, { color: Colors.text, marginRight: 4, marginBottom: 4 }]}>
-                          {word}
-                        </Text>
-                      ))}
+                    {sentenceSuffix.split(' ').map((word: string, i: number) => (
+                      <Text key={`post-${i}`} style={[styles.wordChipText, { color: Colors.text, marginRight: 4, marginBottom: 4 }]}>
+                        {word}
+                      </Text>
+                    ))}
                   </View>
                 </View>
 
@@ -962,7 +981,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       <Modal visible={showResultPopup} transparent animationType="slide">
         <View style={styles.popupOverlay}>
           <View style={[
-            styles.popupContainer, 
+            styles.popupContainer,
             isLastAnswerCorrect ? styles.bgSuccess : (isSkipped ? styles.bgSkip : styles.bgError)
           ]}>
             <View style={styles.popupHeader}>
@@ -980,7 +999,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
             <View style={styles.wordInfoContainer}>
               <Text style={[
-                styles.popupWordEn, 
+                styles.popupWordEn,
                 { color: isLastAnswerCorrect ? '#1B5E20' : (isSkipped ? '#0D47A1' : '#B71C1C'), textAlign: 'center', marginBottom: 4, fontSize: 24 }
               ]}>
                 {(currentQ.target_word || currentQ.answer).split('=')[0].trim()}
@@ -1003,7 +1022,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <View style={styles.popupFooter}>
               <TouchableOpacity
                 style={[
-                  styles.continueBtn, 
+                  styles.continueBtn,
                   { backgroundColor: isLastAnswerCorrect ? '#4CAF50' : (isSkipped ? '#2196F3' : '#F44336') }
                 ]}
                 onPress={handleNextQuestion}

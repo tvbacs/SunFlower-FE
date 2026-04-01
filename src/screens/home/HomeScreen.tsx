@@ -24,7 +24,7 @@ import { CommonActions } from '@react-navigation/native';
 import { Skeleton } from '../../components/common/Skeleton';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 
-const AXIOS_TIMEOUT = 12000; // 12s timeout for safer network handling
+const AXIOS_TIMEOUT = 25000; // 25s timeout for safer network handling (Handles cold starts)
 
 export const HomeScreen = ({ navigation, route }: any) => {
   const { Colors } = useTheme();
@@ -92,9 +92,9 @@ export const HomeScreen = ({ navigation, route }: any) => {
   };
 
   const fetchHomeMetadata = async (silent = false) => {
-    // Throttle: don't fetch if just did it recently (< 15s) unless forced
+    // Throttle: don't fetch if just did it recently (< 10s) unless forced
     const now = Date.now();
-    if (silent && now - lastFetchMetadataTime.current < 15000) return;
+    if (silent && now - lastFetchMetadataTime.current < 10000) return;
     lastFetchMetadataTime.current = now;
 
     try {
@@ -143,13 +143,14 @@ export const HomeScreen = ({ navigation, route }: any) => {
           lang: learningLanguage,
           refresh: refresh ? 'true' : 'false'
         },
-        timeout: 10000
+        timeout: AXIOS_TIMEOUT
       });
       if (res.data.success && res.data.data && res.data.data.flashcards) {
         setAiFlashcards(res.data.data.flashcards);
+        AsyncStorage.setItem(`cached_ai_flashcards_${learningLanguage}`, JSON.stringify(res.data.data.flashcards));
       }
     } catch (err) {
-      console.log('Error AO Flashcards:', err);
+      console.log('Error AI Flashcards:', err);
     } finally {
       setIsAiLoading(false);
     }
@@ -165,6 +166,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
       });
       if (res.data.success) {
         setCommunityTopics(res.data.data);
+        AsyncStorage.setItem(`cached_community_topics_${learningLanguage}`, JSON.stringify(res.data.data));
       }
     } catch (err) {
       console.log('Error fetching community topics:', err);
@@ -183,8 +185,16 @@ export const HomeScreen = ({ navigation, route }: any) => {
         const cachedPosts = await AsyncStorage.getItem('cached_posts');
         if (cachedPosts) {
           setPosts(JSON.parse(cachedPosts));
-          setIsLoading(false); // We have something to show, stop main loading
+          setIsLoading(false);
         }
+
+        const [cachedAi, cachedCommunity] = await Promise.all([
+          AsyncStorage.getItem(`cached_ai_flashcards_${learningLanguage}`),
+          AsyncStorage.getItem(`cached_community_topics_${learningLanguage}`)
+        ]);
+        if (cachedAi) setAiFlashcards(JSON.parse(cachedAi));
+        if (cachedCommunity) setCommunityTopics(JSON.parse(cachedCommunity));
+
       } catch (e) {
         console.log('Error loading cache:', e);
       }
@@ -670,17 +680,22 @@ export const HomeScreen = ({ navigation, route }: any) => {
                 <Text style={styles.communitySectionSub}>Topic từ mọi người</Text>
               </View>
 
-              {isLoadingCommunity ? (
-                <View style={{ flexDirection: 'row', paddingLeft: 20, gap: 12 }}>
-                  {[1, 2, 3].map((_, i) => (
-                    <View key={i} style={[styles.communityCard, { backgroundColor: '#F3F4F6' }]}>
-                      <Skeleton width="100%" height={100} borderRadius={16} />
-                      <View style={{ padding: 12 }}>
-                        <Skeleton width="80%" height={16} borderRadius={4} style={{ marginBottom: 8 }} />
-                        <Skeleton width="40%" height={12} borderRadius={4} />
+              {isLoadingCommunity && communityTopics.length === 0 ? (
+                <View>
+                  <View style={{ flexDirection: 'row', paddingLeft: 20, gap: 12 }}>
+                    {[1, 2, 3].map((_, i) => (
+                      <View key={i} style={[styles.communityCard, { backgroundColor: '#F3F4F6' }]}>
+                        <Skeleton width="100%" height={100} borderRadius={16} />
+                        <View style={{ padding: 12 }}>
+                          <Skeleton width="80%" height={16} borderRadius={4} style={{ marginBottom: 8 }} />
+                          <Skeleton width="40%" height={12} borderRadius={4} />
+                        </View>
                       </View>
-                    </View>
-                  ))}
+                    ))}
+                  </View>
+                  <Text style={{ textAlign: 'center', fontSize: 12, color: Colors.textSecondary, marginTop: 10, fontStyle: 'italic' }}>
+                    Hệ thống đang khởi động, vui lòng đợi giây lát...
+                  </Text>
                 </View>
               ) : communityTopics.length === 0 ? (
                 /* Empty state */
@@ -802,9 +817,10 @@ export const HomeScreen = ({ navigation, route }: any) => {
                 </TouchableOpacity>
               </View>
 
-              {isAiLoading ? (
-                <View style={{ marginVertical: 35 }}>
+              {isAiLoading && aiFlashcards.length === 0 ? (
+                <View style={{ marginVertical: 35, alignItems: 'center' }}>
                   <SunFlowerLoading size={40} />
+                  <Text style={{ fontSize: 12, color: Colors.textSecondary, marginTop: 8 }}>Đang khởi động hệ thống AI...</Text>
                 </View>
               ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>

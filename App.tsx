@@ -30,6 +30,19 @@ export default function App() {
   useEffect(() => {
     hydrate?.();
     const t = setTimeout(() => setShowSplash(false), 2500);
+    
+    // Server pre-warm (Ping) - Wakes up server earlier on cold start
+    const pingServer = async () => {
+      // Import ENDPOINTS only if needed here or use raw URL if easier
+      // Let's use any common endpoint since we don't have a dedicated /ping
+      try {
+        const ENDPOINTS = require('./src/constants/endpoints').ENDPOINTS;
+        const axios = require('axios');
+        axios.get(`${ENDPOINTS.API_URL}/users/home-metadata`, { timeout: 15000 }).catch(() => {});
+      } catch (e) {}
+    };
+    pingServer();
+
     return () => clearTimeout(t);
   }, []);
 

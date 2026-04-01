@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal, ScrollView, RefreshControl, TextInput, Platform, Animated, Dimensions, Image } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
@@ -109,6 +110,18 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   }, []);
 
   useEffect(() => {
+    // Load cached topics first
+    const loadCache = async () => {
+      try {
+        const cached = await AsyncStorage.getItem(`cached_topics_${learningLanguage}`);
+        if (cached) {
+          setTopics(JSON.parse(cached));
+          setLoading(false); // Stop showing full screen skeleton if we have cache
+        }
+      } catch (e) {}
+    };
+    loadCache();
+
     if (token) {
       fetchTopics();
     }
@@ -118,10 +131,12 @@ export const VocabLearnScreen = ({ navigation }: any) => {
     try {
       const { data } = await axios.get(`${ENDPOINTS.API_URL}/topics`, {
         headers: { Authorization: `Bearer ${token}` },
-        params: { lang: learningLanguage }
+        params: { lang: learningLanguage },
+        timeout: 25000 // Match HomeScreen timeout for consistency
       });
       if (data.success) {
         setTopics(data.data);
+        AsyncStorage.setItem(`cached_topics_${learningLanguage}`, JSON.stringify(data.data));
       }
     } catch (err) {
       console.error(err);
