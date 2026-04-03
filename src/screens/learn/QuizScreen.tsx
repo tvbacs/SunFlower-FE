@@ -48,7 +48,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [score, setScore] = useState(0);
   const [pointsEarned, setPointsEarned] = useState(0);
-  const [shouldShowResultOnFocus, setShouldShowResultOnFocus] = useState(false);
+  const shouldShowResultOnFocusRef = useRef(false);
 
   const [progressCorrect, setProgressCorrect] = useState(0);
   const [originalSessionSize, setOriginalSessionSize] = useState(0);
@@ -59,6 +59,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [isAnswering, setIsAnswering] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
   const [isSubmittingSession, setIsSubmittingSession] = useState(false);
+  const [isTransitioning, setIsTransitioning] = useState(false);
 
   const [showResultPopup, setShowResultPopup] = useState(false);
   const [isLastAnswerCorrect, setIsLastAnswerCorrect] = useState(false);
@@ -321,17 +322,17 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setCurrentHint('');
 
     if (shouldFinish) {
-
-      try {
-        await finishSession();
-        await new Promise(resolve => setTimeout(resolve, 1000));
-      } catch (err) {
-        console.log('Final session submission failed', err);
-      }
-
       if (!hasPlayedMinigame) {
         setHasPlayedMinigame(true);
-        setShouldShowResultOnFocus(true);
+        shouldShowResultOnFocusRef.current = true;
+        setIsTransitioning(true);
+
+        try {
+          // Lưu kết quả bài học vào DB trước khi qua Minigame để đảm bảo dữ liệu luôn được ghi nhận
+          await finishSession();
+        } catch (err) {
+          console.log('Final session submission failed', err);
+        }
 
         const uniqueVocabsMap = new Map();
         questions.forEach(q => {
@@ -345,6 +346,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         });
         const sessionVocabs = Array.from(uniqueVocabsMap.values());
 
+        setIsTransitioning(false);
         navigation.navigate('MatchingGame', {
           topicId: topicId,
           title: 'Củng cố kiến thức',
@@ -353,6 +355,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           mode: 'reinforcement'
         });
       } else {
+        setIsFinished(true);
         playApplauseSound();
       }
     } else {
@@ -362,12 +365,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   useFocusEffect(
     useCallback(() => {
-      if (shouldShowResultOnFocus) {
+      if (shouldShowResultOnFocusRef.current) {
         setIsFinished(true);
-        setShouldShowResultOnFocus(false);
+        shouldShowResultOnFocusRef.current = false;
         playApplauseSound();
       }
-    }, [shouldShowResultOnFocus])
+    }, [])
   );
 
   const finishSession = async () => {
@@ -422,6 +425,16 @@ export const QuizScreen = ({ route, navigation }: any) => {
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
         <SunFlowerLoading size={60} />
         <Text style={{ marginTop: 15, color: Colors.textSecondary, fontWeight: '600' }}>Đang tải bài tập...</Text>
+      </View>
+    );
+  }
+
+  if (isTransitioning) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFF' }]}>
+        <SunFlowerLoading size={60} />
+        <Text style={{ marginTop: 25, color: Colors.primary, fontWeight: '700', fontSize: 18 }}>Đang lưu tiến trình...</Text>
+        <Text style={{ marginTop: 8, color: Colors.textSecondary, fontWeight: '500', fontSize: 14 }}>Chuẩn bị vào Minigame</Text>
       </View>
     );
   }
@@ -683,7 +696,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       </Text>
                       {(currentQ.sentence_vi || currentQ.example_native) ? (
                         <Text style={[styles.popupExample, { marginTop: 4, color: '#888', fontStyle: 'italic', fontSize: 13 }]}>
-                          🇻🇳 {currentQ.sentence_vi || currentQ.example_native}
+                          {currentQ.sentence_vi || currentQ.example_native}
                         </Text>
                       ) : null}
                     </View>
@@ -926,7 +939,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       <Text
                         style={[
                           styles.gridOptionText,
-                          (isCorrectOpt || isWrongOpt) && { color: '#fff' },
+                          isWrongOpt && { color: '#fff' },
+                          isCorrectOpt && { color: '#1A1A1A' }
                         ]}
                         numberOfLines={3}
                       >
@@ -947,7 +961,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 if (selectedOption !== null) {
                   if (idx === currentQ.correct_index) {
                     btnStyle = [styles.optionBtn, styles.optionCorrect];
-                    textStyle = [styles.optionText, styles.optionTextWhite];
+                    textStyle = [styles.optionText, { color: '#1A1A1A' }];
                   } else if (idx === selectedOption) {
                     btnStyle = [styles.optionBtn, styles.optionWrong];
                     textStyle = [styles.optionText, styles.optionTextWhite];
@@ -989,10 +1003,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 <Ionicons
                   name={isLastAnswerCorrect ? "checkmark-circle" : (isSkipped ? "help-circle" : "close-circle")}
                   size={28}
-                  color={isLastAnswerCorrect ? "#4CAF50" : (isSkipped ? "#2196F3" : "#F44336")}
+                  color={isLastAnswerCorrect ? Colors.primary : (isSkipped ? "#2196F3" : "#F44336")}
                 />
               </View>
-              <Text style={[styles.popupHeaderText, { color: isLastAnswerCorrect ? '#2E7D32' : (isSkipped ? '#1976D2' : '#C62828') }]}>
+              <Text style={[styles.popupHeaderText, { color: isLastAnswerCorrect ? '#F57F17' : (isSkipped ? '#1976D2' : '#C62828') }]}>
                 {isLastAnswerCorrect ? 'Tuyệt vời!' : (isSkipped ? 'Bỏ qua câu này' : 'Chưa chính xác')}
               </Text>
             </View>
@@ -1000,7 +1014,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <View style={styles.wordInfoContainer}>
               <Text style={[
                 styles.popupWordEn,
-                { color: isLastAnswerCorrect ? '#1B5E20' : (isSkipped ? '#0D47A1' : '#B71C1C'), textAlign: 'center', marginBottom: 4, fontSize: 24 }
+                { color: isLastAnswerCorrect ? '#E65100' : (isSkipped ? '#0D47A1' : '#B71C1C'), textAlign: 'center', marginBottom: 4, fontSize: 24 }
               ]}>
                 {(currentQ.target_word || currentQ.answer).split('=')[0].trim()}
               </Text>
@@ -1016,14 +1030,14 @@ export const QuizScreen = ({ route, navigation }: any) => {
               )}
 
               <View style={[styles.divider, { marginVertical: 8 }]} />
-              <Text style={[styles.popupWordVi, { textAlign: 'center', fontSize: 18 }]}>🇻🇳 {currentQ.native_meaning}</Text>
+              <Text style={[styles.popupWordVi, { textAlign: 'center', fontSize: 18 }]}>{currentQ.native_meaning}</Text>
             </View>
 
             <View style={styles.popupFooter}>
               <TouchableOpacity
                 style={[
                   styles.continueBtn,
-                  { backgroundColor: isLastAnswerCorrect ? '#4CAF50' : (isSkipped ? '#2196F3' : '#F44336') }
+                  { backgroundColor: isLastAnswerCorrect ? Colors.primary : (isSkipped ? '#2196F3' : '#F44336') }
                 ]}
                 onPress={handleNextQuestion}
                 activeOpacity={0.8}
@@ -1127,8 +1141,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 2,
   },
   optionCorrect: {
-    backgroundColor: '#4CAF50',
-    borderColor: '#4CAF50',
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   optionWrong: {
     backgroundColor: '#F44336',
@@ -1272,7 +1286,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
   },
   bgSuccess: {
-    backgroundColor: '#F7FFF0',
+    backgroundColor: '#FFFDE7',
   },
   bgError: {
     backgroundColor: '#FFF5F5',
@@ -1470,7 +1484,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   resultPoints: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#4CAF50',
+    color: '#F57F17',
   },
   listenSection: {
     paddingHorizontal: 24,
@@ -1673,8 +1687,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 3,
   },
   gridOptionCorrect: {
-    backgroundColor: '#16A34A',
-    borderColor: '#16A34A',
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
   },
   gridOptionWrong: {
     backgroundColor: '#DC2626',
