@@ -21,6 +21,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const { showAlert } = useAlert();
   const { topicId, mode } = route.params;
   const token = useAuthStore(state => state.token);
+  const learningLanguage = useAuthStore(state => state.learningLanguage) || 'en';
 
   const handleFinish = () => {
     if (mode === 'golden_time' || topicId === 'golden') {
@@ -180,7 +181,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   const fetchSession = async () => {
     try {
-      const { data } = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/session?topic_id=${topicId}&mode=${mode}`, {
+      const { data } = await axios.get(`${ENDPOINTS.API_URL}/vocabulary/session?topic_id=${topicId}&mode=${mode}&lang=${learningLanguage}`, {
         headers: { Authorization: `Bearer ${token}` }
       });
       if (data.success) {
@@ -380,7 +381,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         if (!ans.vocab_id) return;
         const cleanId = String(ans.vocab_id).replace(/_retry$/, '');
         // Validate if it's likely a MongoDB ID (24 hex chars)
-        if (cleanId.length !== 24 && !/^[0-9a-fA-F]{24}$/.test(cleanId)) return;
+        if (!/^[0-9a-fA-F]{24}$/.test(cleanId)) return;
 
         lastAnswerMap.set(cleanId, ans.is_correct);
       });
@@ -407,11 +408,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (res.data.success && res.data.data.points_earned) {
         setPointsEarned(res.data.data.points_earned);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.log('Error submitting session', err);
-      // Don't show alert if it's already finished, just log it. 
-      // User experience is better than showing a scary network error when they think they're done.
-      // But we can show a small hint if needed.
+      Alert.alert('Lỗi', `Không thể lưu kết quả bài học: ${err.message || 'Lỗi mạng'}`);
     } finally {
       setIsSubmittingSession(false);
     }
