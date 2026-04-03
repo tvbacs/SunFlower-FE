@@ -65,7 +65,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [isLastAnswerCorrect, setIsLastAnswerCorrect] = useState(false);
   const [isSkipped, setIsSkipped] = useState(false);
 
-  const [sessionAnswers, setSessionAnswers] = useState<{ vocab_id: string, is_correct: boolean }[]>([]);
+  // Use a ref to guarantee synchronous updates of answers
+  const sessionAnswersRef = useRef<{ vocab_id: string, is_correct: boolean }[]>([]);
   const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
 
   const [cannotHear, setCannotHear] = useState(false);
@@ -75,12 +76,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const animatedProgressValue = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    const percent = questions.length > 0 ? (currentIndex / questions.length) * 100 : 0;
     Animated.timing(animatedProgressValue, {
-      toValue: originalSessionSize > 0 ? Math.min((progressCorrect / originalSessionSize) * 100, 100) : 0,
+      toValue: Math.min(percent, 100),
       duration: 600,
       useNativeDriver: false,
     }).start();
-  }, [progressCorrect, originalSessionSize]);
+  }, [currentIndex, questions.length]);
 
   // Sentence Builder States
   const [selectedWords, setSelectedWords] = useState<string[]>([]);
@@ -205,11 +207,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
     if (isCorrect) {
       if (!isSynonymQ) setScore(s => s + 1);
-      setProgressCorrect(p => Math.min(p + 1, originalSessionSize));
       playCorrectSound();
     } else {
       playFailSound();
-      setProgressCorrect(p => Math.max(0, p - 1));
       setQuestions(prev => {
         if (isSynonymQ) {
           return [...prev, q];
@@ -228,7 +228,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         return [...prev, ...extraList];
       });
     }
-    setSessionAnswers(prev => [...prev, { vocab_id: q.vocab_id, is_correct: isCorrect }]);
+    sessionAnswersRef.current.push({ vocab_id: q.vocab_id, is_correct: isCorrect });
 
     setIsLastAnswerCorrect(isCorrect);
     setIsAnswering(false);
@@ -264,14 +264,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
     if (isCorrect) {
       setScore(s => s + 1);
-      setProgressCorrect(p => Math.min(p + 1, originalSessionSize));
       playCorrectSound();
     } else {
       playFailSound();
-      setProgressCorrect(p => Math.max(0, p - 1));
       setQuestions(prev => [...prev, q]);
     }
-    setSessionAnswers(prev => [...prev, { vocab_id: q.vocab_id, is_correct: isCorrect }]);
+    sessionAnswersRef.current.push({ vocab_id: q.vocab_id, is_correct: isCorrect });
 
     setIsLastAnswerCorrect(isCorrect);
     setIsAnswering(false);
@@ -313,10 +311,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setCannotHear(false);
     setIsSkipped(false);
 
-    const isBarFull = originalSessionSize > 0 && progressCorrect >= originalSessionSize;
     const isLastQ = currentIndex >= questions.length - 1;
 
-    const shouldFinish = isLastQ || isBarFull;
+    const shouldFinish = isLastQ;
 
     // Reset hint for next question
     setCurrentHint('');
@@ -379,7 +376,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
     try {
       const lastAnswerMap = new Map<string, boolean>();
-      sessionAnswers.forEach(ans => {
+      sessionAnswersRef.current.forEach(ans => {
         if (!ans.vocab_id) return;
         const cleanId = String(ans.vocab_id).replace(/_retry$/, '');
         // Validate if it's likely a MongoDB ID (24 hex chars)
@@ -430,11 +427,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
   }
 
   if (isTransitioning) {
+    const isReview = mode === 'review';
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFF' }]}>
         <SunFlowerLoading size={60} />
-        <Text style={{ marginTop: 25, color: Colors.primary, fontWeight: '700', fontSize: 18 }}>Đang lưu tiến trình...</Text>
-        <Text style={{ marginTop: 8, color: Colors.textSecondary, fontWeight: '500', fontSize: 14 }}>Chuẩn bị vào Minigame</Text>
+        {!isReview && <Text style={{ marginTop: 25, color: Colors.primary, fontWeight: '700', fontSize: 18 }}>Đang lưu tiến trình...</Text>}
+        <Text style={{ marginTop: isReview ? 25 : 8, color: Colors.textSecondary, fontWeight: '500', fontSize: 14 }}>Chuẩn bị vào Minigame</Text>
       </View>
     );
   }
@@ -477,33 +475,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 <Text style={styles.resultPoints}>+{pointsEarned} điểm XP</Text>
               )}
 
-              <TouchableOpacity
-                style={[styles.doneBtn, { marginTop: 30, backgroundColor: '#8E24AA' }]}
-                onPress={() => {
-                  const uniqueVocabsMap = new Map();
-                  questions.forEach(q => {
-                    if (!uniqueVocabsMap.has(q.vocab_id)) {
-                      uniqueVocabsMap.set(q.vocab_id, {
-                        _id: q.vocab_id,
-                        target_word: q.target_word,
-                        native_meaning: q.native_meaning
-                      });
-                    }
-                  });
-                  const sessionVocabs = Array.from(uniqueVocabsMap.values());
-                  navigation.navigate('MatchingGame', {
-                    topicId: topicId,
-                    title: 'Củng cố kiến thức',
-                    vocabs: sessionVocabs,
-                    duration: 15,
-                    mode: 'reinforcement'
-                  });
-                }}
-              >
-                <Text style={styles.doneBtnText}>Chơi lại Minigame 15s</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={[styles.doneBtn, { marginTop: 15, backgroundColor: '#E0E0E0' }]} onPress={handleFinish}>
+              <TouchableOpacity style={[styles.doneBtn, { marginTop: 30, backgroundColor: '#E0E0E0' }]} onPress={handleFinish}>
                 <Text style={[styles.doneBtnText, { color: Colors.text }]}>Quay lại</Text>
               </TouchableOpacity>
             </>

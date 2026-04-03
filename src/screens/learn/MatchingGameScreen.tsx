@@ -89,11 +89,13 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
     return () => clearInterval(timer);
   }, [isPlaying, timeLeft]);
 
-  const handleGameOver = () => {
+  const handleGameOver = (finalScore?: number) => {
     setIsPlaying(false);
     
-    if (score > 0) {
-      axios.post(`${ENDPOINTS.API_URL}/vocabulary/minigame`, { matches_count: score }, {
+    const scoreToSave = finalScore !== undefined ? finalScore : score;
+    
+    if (scoreToSave > 0) {
+      axios.post(`${ENDPOINTS.API_URL}/vocabulary/minigame`, { matches_count: scoreToSave }, {
         headers: { Authorization: `Bearer ${token}` }
       }).catch(e => console.log('Err save minigame', e));
     }
@@ -147,7 +149,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
         if (newMatched.size === leftItems.length) {
           setTimeout(() => {
             if (mode === 'reinforcement') {
-              navigation.goBack();
+              handleGameOver(score + 1);
             } else {
               startNewRound();
             }
