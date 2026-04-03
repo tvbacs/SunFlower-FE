@@ -109,8 +109,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
         setVocabStats(vStats);
         setGoldenTimeCount(gtCount);
         updateUser({ total_points, streak_days });
-
-        AsyncStorage.setItem(`vocabStats_${learningLanguage}`, JSON.stringify(vStats));
       }
     } catch (err) {
       console.log('Error fetching home metadata:', err);
@@ -179,9 +177,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
     // Load cached data
     const loadCache = async () => {
       try {
-        const cachedStats = await AsyncStorage.getItem(`vocabStats_${learningLanguage}`);
-        if (cachedStats) setVocabStats(JSON.parse(cachedStats));
-
         const cachedPosts = await AsyncStorage.getItem('cached_posts');
         if (cachedPosts) {
           setPosts(JSON.parse(cachedPosts));
@@ -211,7 +206,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
           }).catch(err => console.log('Lỗi lưu push token', err));
         }
       });
-      
+
       // Reset flags to trigger lazy load for new language
       hasFetchedAi.current = false;
       hasFetchedCommunity.current = false;
