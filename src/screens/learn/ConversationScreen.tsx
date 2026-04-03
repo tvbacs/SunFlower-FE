@@ -45,7 +45,6 @@ export const ConversationScreen = ({ navigation }: any) => {
   };
 
   const renderText = (content: string, isA: boolean) => {
-    // Tách chuỗi theo format **word** để bôi đậm
     const parts = content.split(/(\*\*.*?\*\*)/g);
     return (
       <Text style={[styles.content, isA ? styles.textA : styles.textB]}>

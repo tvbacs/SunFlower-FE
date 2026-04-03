@@ -14,12 +14,10 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
 
-// Tách ô Search thành Component riêng biệt phía ngoài để tránh bị re-mount khi gõ phím
 const SearchInput = ({ value, onChange, Colors, styles }: any) => {
   const [localValue, setLocalValue] = React.useState(value);
   const timerRef = React.useRef<any>(null);
 
-  // Sync internal value với giá trị bên ngoài (khi nhấn nút xóa)
   React.useEffect(() => {
     setLocalValue(value);
   }, [value]);
@@ -28,7 +26,6 @@ const SearchInput = ({ value, onChange, Colors, styles }: any) => {
     setLocalValue(text);
     if (timerRef.current) clearTimeout(timerRef.current);
     
-    // Đợi 2 giây gõ xong mới trigger search chính
     timerRef.current = setTimeout(() => {
       onChange(text);
     }, 2000);
@@ -71,7 +68,6 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
 
 
-  // States cho Sửa Topic
   const [isEditOptionsVisible, setEditOptionsVisible] = useState(false);
   const [isEditTopicInfoVisible, setEditTopicInfoVisible] = useState(false);
   const [displayTitle, setDisplayTitle] = useState(title);

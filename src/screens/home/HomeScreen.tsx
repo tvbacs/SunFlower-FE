@@ -85,6 +85,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
       });
       if (res.data.success) {
         setAiQuote(res.data.data);
+        AsyncStorage.setItem('cached_ai_quote', JSON.stringify(res.data.data));
       }
     } catch (err) {
       console.log('Error fetching AI quote:', err);
@@ -109,6 +110,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
         setVocabStats(vStats);
         setGoldenTimeCount(gtCount);
         updateUser({ total_points, streak_days });
+        AsyncStorage.setItem(`cached_home_metadata_${learningLanguage}`, JSON.stringify(res.data.data));
       }
     } catch (err) {
       console.log('Error fetching home metadata:', err);
@@ -183,12 +185,20 @@ export const HomeScreen = ({ navigation, route }: any) => {
           setIsLoading(false);
         }
 
-        const [cachedAi, cachedCommunity] = await Promise.all([
+        const [cachedAi, cachedCommunity, cachedHomeMeta, cachedQuote] = await Promise.all([
           AsyncStorage.getItem(`cached_ai_flashcards_${learningLanguage}`),
-          AsyncStorage.getItem(`cached_community_topics_${learningLanguage}`)
+          AsyncStorage.getItem(`cached_community_topics_${learningLanguage}`),
+          AsyncStorage.getItem(`cached_home_metadata_${learningLanguage}`),
+          AsyncStorage.getItem('cached_ai_quote')
         ]);
         if (cachedAi) setAiFlashcards(JSON.parse(cachedAi));
         if (cachedCommunity) setCommunityTopics(JSON.parse(cachedCommunity));
+        if (cachedHomeMeta) {
+          const meta = JSON.parse(cachedHomeMeta);
+          if (meta.vocabStats) setVocabStats(meta.vocabStats);
+          if (meta.goldenTimeCount !== undefined) setGoldenTimeCount(meta.goldenTimeCount);
+        }
+        if (cachedQuote) setAiQuote(JSON.parse(cachedQuote));
 
       } catch (e) {
         console.log('Error loading cache:', e);
