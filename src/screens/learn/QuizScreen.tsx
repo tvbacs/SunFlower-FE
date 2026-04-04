@@ -55,6 +55,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [originalSessionSize, setOriginalSessionSize] = useState(0);
 
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
+  const [selectedOptions, setSelectedOptions] = useState<number[]>([]);
   const [typedAnswer, setTypedAnswer] = useState('');
 
   const [isAnswering, setIsAnswering] = useState(false);
@@ -243,6 +244,50 @@ export const QuizScreen = ({ route, navigation }: any) => {
     speakTimerRef.current = setTimeout(() => speak(wordToSpeak), 680);
   };
 
+  const handleSelectMultiOption = (index: number) => {
+    if (isAnswering) return;
+    setSelectedOptions(prev => {
+      if (prev.includes(index)) {
+        return prev.filter(i => i !== index);
+      } else {
+        return [...prev, index];
+      }
+    });
+  };
+
+  const handleMultiChoiceSubmit = async () => {
+    if (isAnswering) return;
+    const q = questions[currentIndex];
+    if (selectedOptions.length === 0) return;
+
+    setIsAnswering(true);
+
+    const sortedSelected = [...selectedOptions].sort();
+    const sortedCorrect = [...q.correct_indices].sort();
+
+    const isCorrect = sortedSelected.length === sortedCorrect.length &&
+                      sortedSelected.every((val, index) => val === sortedCorrect[index]);
+
+    if (isCorrect) {
+      setScore(s => s + 1);
+      playCorrectSound();
+    } else {
+      playFailSound();
+      setQuestions(prev => {
+        return [...prev, q];
+      });
+    }
+
+    sessionAnswersRef.current.push({ vocab_id: q.vocab_id, is_correct: isCorrect });
+    setIsLastAnswerCorrect(isCorrect);
+    setIsAnswering(false);
+
+    const wordToSpeak = q.target_word.split('=')[0].trim();
+    setTimeout(() => setShowResultPopup(true), 650);
+    if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
+    speakTimerRef.current = setTimeout(() => speak(wordToSpeak), 680);
+  };
+
   const handleTypingSubmit = async () => {
     if (isAnswering) return;
     const q = questions[currentIndex];
@@ -308,6 +353,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
     setShowResultPopup(false);
     setSelectedOption(null);
+    setSelectedOptions([]);
     setTypedAnswer('');
     setCannotHear(false);
     setIsSkipped(false);
@@ -402,7 +448,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         mode
       }, {
         headers: { Authorization: `Bearer ${token}` },
-        timeout: 10000 // Add timeout to avoid hanging forever
+        timeout: 25000 // Tăng timeout lên 25s tránh lỗi mạng do server xử lý hoặc mạng yếu
       });
 
       if (res.data.success && res.data.data.points_earned) {
@@ -704,7 +750,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 activeOpacity={0.7}
               >
                 <View style={styles.listenBigBtnInner}>
-                  <Ionicons name="play" size={40} color="#FFA000" style={{ marginLeft: 4 }} />
+                  <Ionicons name="volume-high" size={40} color="#FFA000" />
                 </View>
               </TouchableOpacity>
 
@@ -747,11 +793,16 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 style={styles.hintBtn}
                 onPress={() => {
                   const fullWord = currentQ.answer.split('=')[0].trim();
-                  const hintLength = Math.ceil(fullWord.length / 3);
-                  const revealed = fullWord.slice(0, hintLength);
-                  const remaining = fullWord.length - hintLength;
-                  const blanks = Array(remaining).fill('_').join(' ');
-                  setCurrentHint(revealed + ' ' + blanks);
+                  const indicesToShow = new Set([0, 1]);
+                  if (fullWord.length > 4) indicesToShow.add(3);
+                  if (fullWord.length > 6) indicesToShow.add(5);
+                  if (fullWord.length > 8) indicesToShow.add(7);
+                  
+                  const interleaved = fullWord.split('').map((char: string, i: number) => {
+                    if (char === ' ') return '  ';
+                    return indicesToShow.has(i) ? char : '_';
+                  }).join(' ');
+                  setCurrentHint(interleaved);
                 }}
               >
                 <Text style={styles.hintText}>Gợi ý</Text>
@@ -921,6 +972,54 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   </TouchableOpacity>
                 );
               })}
+            </View>
+          ) : currentQ.question_type === 'synonym_match' ? (
+            <View style={styles.optionsContainer}>
+              {(currentQ.options_rich || currentQ.options.map((t: string) => ({ text: t, image_url: null }))).map((opt: any, idx: number) => {
+                const optText = typeof opt === 'string' ? opt : opt.text;
+                const isSelected = selectedOptions.includes(idx);
+                let btnStyle: any = styles.optionBtn;
+                let textStyle: any = styles.optionText;
+
+                if (isAnswering) {
+                   const isCorrectOpt = currentQ.correct_indices.includes(idx);
+                   if (isCorrectOpt) {
+                      btnStyle = [styles.optionBtn, styles.optionCorrect];
+                      textStyle = [styles.optionText, { color: '#1A1A1A' }];
+                   } else if (isSelected) {
+                      btnStyle = [styles.optionBtn, styles.optionWrong];
+                      textStyle = [styles.optionText, styles.optionTextWhite];
+                   }
+                } else if (isSelected) {
+                    btnStyle = [styles.optionBtn, { borderColor: Colors.primary, backgroundColor: 'rgba(255,179,0,0.1)' }];
+                    textStyle = [styles.optionText, { color: Colors.primary }];
+                }
+
+                return (
+                  <TouchableOpacity
+                    key={idx}
+                    style={[btnStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                    activeOpacity={0.7}
+                    onPress={() => handleSelectMultiOption(idx)}
+                    disabled={isAnswering}
+                  >
+                    <Text style={[textStyle, { flex: 1, textAlign: 'left' }]}>{optText.split('=')[0].trim()}</Text>
+                    {isSelected && !isAnswering && <Ionicons name="checkmark-circle" size={20} color={Colors.primary} />}
+                  </TouchableOpacity>
+                );
+              })}
+              
+              <TouchableOpacity
+                style={[
+                  styles.submitTypingBtn,
+                  selectedOptions.length === 0 && styles.submitTypingBtnDisabled,
+                  selectedOptions.length > 0 && { borderColor: '#FFC107', borderWidth: 2 }
+                ]}
+                onPress={handleMultiChoiceSubmit}
+                disabled={isAnswering || selectedOptions.length === 0}
+              >
+                {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitTypingText}>Kiểm tra</Text>}
+              </TouchableOpacity>
             </View>
           ) : (
             <View style={styles.optionsContainer}>
@@ -1689,7 +1788,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   mcqWordType: {
     fontSize: 15,
-    color: '#888',
+    color: '#555',
     fontStyle: 'italic',
     marginBottom: 10,
   },
