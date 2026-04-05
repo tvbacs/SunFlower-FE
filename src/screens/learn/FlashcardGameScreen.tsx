@@ -187,7 +187,7 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
               </Animated.View>
               
               <Text style={styles.wordTitle}>{currentCard.target_word}</Text>
-              {currentCard.word_type && <Text style={styles.wordType}>({currentCard.word_type})</Text>}
+              {(currentCard.word_type || currentCard.type) && <Text style={styles.wordType}>({currentCard.word_type || currentCard.type})</Text>}
               {currentCard.pronunciation && <Text style={styles.wordPronunciation}>{currentCard.pronunciation}</Text>}
               
               <TouchableOpacity style={styles.flipBtn} onPress={handleFlip}>
@@ -283,8 +283,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   wordType: {
-    fontSize: 18,
-    color: '#6B7280',
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#4B5563',
     marginTop: 8,
     fontStyle: 'italic',
   },

@@ -15,7 +15,7 @@ const { width } = Dimensions.get('window');
 const getRoundItems = (vocabs: any[]) => {
   const selected = vocabs.sort(() => Math.random() - 0.5).slice(0, 5);
   
-  const leftCards = selected.map(v => ({ id: v._id, text: v.target_word, type: 'en' }));
+  const leftCards = selected.map(v => ({ id: v._id, text: v.target_word, type: 'en', pos: v.type }));
   const rightCards = selected.map(v => ({ id: v._id, text: v.native_meaning, type: 'vi' }));
   
   return {
@@ -237,7 +237,14 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
                     onPress={() => handleSelect(item, 'left')}
                     activeOpacity={0.8}
                   >
-                    <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>{item.text}</Text>
+                    <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>
+                      {item.text.split('=')[0].trim()}
+                    </Text>
+                    {item.pos ? (
+                      <Text style={[styles.cardText, {fontWeight: '900', color: Colors.primary, marginTop: 4}, isSelected && styles.cardTextSelected]}>
+                        ({item.pos})
+                      </Text>
+                    ) : null}
                   </TouchableOpacity>
                 );
               })}

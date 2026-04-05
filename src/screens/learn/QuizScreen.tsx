@@ -369,7 +369,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (!hasPlayedMinigame) {
         setHasPlayedMinigame(true);
         shouldShowResultOnFocusRef.current = true;
-        setIsTransitioning(true);
 
         try {
           // Lưu kết quả bài học vào DB trước khi qua Minigame để đảm bảo dữ liệu luôn được ghi nhận
@@ -384,13 +383,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
             uniqueVocabsMap.set(q.vocab_id, {
               _id: q.vocab_id,
               target_word: q.target_word,
-              native_meaning: q.native_meaning
+              native_meaning: q.native_meaning,
+              type: q.type
             });
           }
         });
         const sessionVocabs = Array.from(uniqueVocabsMap.values());
 
-        setIsTransitioning(false);
         navigation.navigate('MatchingGame', {
           topicId: topicId,
           title: 'Củng cố kiến thức',
@@ -648,11 +647,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     ) : (
                       <View>
                         <Text style={styles.nativeMeaning}>
-                          <Text style={{ fontWeight: '700', color: '#666', fontSize: 13 }}>VNese : </Text>{currentQ.native_meaning}
+                          <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>VNese : </Text>{currentQ.native_meaning}
                         </Text>
                         {currentQ.type ? (
-                          <Text style={[styles.nativeMeaning, { marginTop: 2, fontSize: 13, color: '#666' }]}>
-                            <Text style={{ fontWeight: '700' }}>PoS : </Text>({currentQ.type})
+                          <Text style={[styles.nativeMeaning, { marginTop: 4 }]}>
+                            <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>PoS : </Text>({currentQ.type})
                           </Text>
                         ) : null}
                       </View>
@@ -1395,8 +1394,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
     textTransform: 'lowercase',
   },
   popupPronun: {
@@ -1712,10 +1711,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 20,
   },
   wordTypePillText: {
-    color: 'rgba(0,0,0,0.75)',
-    fontSize: 13,
+    color: 'rgba(0,0,0,0.85)',
+    fontSize: 15,
     fontStyle: 'italic',
-    fontWeight: '600',
+    fontWeight: '800',
   },
   wordShowcasePronun: {
     color: 'rgba(0,0,0,0.5)',
@@ -1787,9 +1786,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     lineHeight: 18,
   },
   mcqWordType: {
-    fontSize: 15,
-    color: '#555',
+    fontSize: 17,
+    color: '#334155',
     fontStyle: 'italic',
+    fontWeight: '800',
     marginBottom: 10,
   },
   mcqLabel: {

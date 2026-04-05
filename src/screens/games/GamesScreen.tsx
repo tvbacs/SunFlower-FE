@@ -218,7 +218,7 @@ export const GamesScreen = ({ navigation }: any) => {
                 <Ionicons name="lock-closed" size={30} color="#9CA3AF" />
                 <View style={{ marginLeft: 16, flex: 1 }}>
                   <Text style={styles.comingSoonTitle}>Điền Từ Vào Chỗ Trống</Text>
-                  <Text style={styles.comingSoonDesc}>Đang nâng cấp trí tuệ AI...</Text>
+                  <Text style={styles.comingSoonDesc}>Phần học đang được nâng cấp</Text>
                 </View>
                 <View style={styles.badgeComingSoon}>
                   <Text style={styles.badgeText}>Sắp ra mắt</Text>
