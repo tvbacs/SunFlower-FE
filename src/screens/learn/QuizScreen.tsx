@@ -1123,7 +1123,33 @@ export const QuizScreen = ({ route, navigation }: any) => {
               )}
 
               <View style={[styles.divider, { marginVertical: 8 }]} />
-              <Text style={[styles.popupWordVi, { textAlign: 'center', fontSize: 18 }]}>{currentQ.native_meaning}</Text>
+              <Text style={[styles.popupWordVi, { textAlign: 'center', fontSize: 15 }]}>{currentQ.native_meaning}</Text>
+
+              {/* Image & Example Sentences */}
+              {currentQ.image_url ? (
+                <View style={{ alignItems: 'center', marginVertical: 12 }}>
+                  <Image 
+                    source={{ uri: currentQ.image_url }} 
+                    style={{ width: 140, height: 100, borderRadius: 12, backgroundColor: '#f0f0f0', borderWidth: 1, borderColor: '#EAEAEA' }} 
+                    resizeMode="cover" 
+                  />
+                </View>
+              ) : <View style={{ height: 8 }} />}
+
+              {(currentQ.example_target || currentQ.sentence || currentQ.example_native || currentQ.sentence_vi) ? (
+                <View style={{ padding: 10, backgroundColor: 'rgba(0,0,0,0.02)', borderRadius: 12 }}>
+                  {(currentQ.example_target || currentQ.sentence) ? (
+                    <Text style={{ fontSize: 13, color: '#334155', fontStyle: 'italic', marginBottom: 2, textAlign: 'center' }}>
+                      "{currentQ.example_target || currentQ.sentence}"
+                    </Text>
+                  ) : null}
+                  {(currentQ.example_native || currentQ.sentence_vi) ? (
+                    <Text style={{ fontSize: 12, color: '#64748B', textAlign: 'center' }}>
+                      {currentQ.example_native || currentQ.sentence_vi}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.popupFooter}>
@@ -1135,7 +1161,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 onPress={handleNextQuestion}
                 activeOpacity={0.8}
               >
-                <Text style={styles.continueBtnText}>TIẾP TỤC</Text>
+                <Text style={[styles.continueBtnText, isLastAnswerCorrect && { color: '#000' }]}>TIẾP TỤC</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1275,10 +1301,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '600',
   },
   hintBtn: {
-    paddingVertical: 8,
+    height: 56,
     paddingHorizontal: 16,
     backgroundColor: '#FFF9C4',
-    borderRadius: 12,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 10,
@@ -1399,8 +1425,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: '#E3F2FD',
   },
   popupHeaderText: {
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 18,
+    fontWeight: '800',
     letterSpacing: -0.5,
     marginLeft: -4,
   },
@@ -1412,8 +1438,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     paddingHorizontal: 24,
   },
   popupWordEn: {
-    fontSize: 26,
-    fontWeight: '900',
+    fontSize: 22,
+    fontWeight: '800',
     marginBottom: 8,
     letterSpacing: -0.5,
   },
@@ -1458,7 +1484,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 8,
   },
   synonymBadgeText: {
-    fontSize: 14,
+    fontSize: 12,
     color: '#475569',
     fontWeight: '600',
   },
@@ -1481,8 +1507,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 4,
   },
   popupWordVi: {
-    fontSize: 20,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '700',
     color: '#1E293B',
     marginBottom: 6,
   },
