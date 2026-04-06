@@ -460,7 +460,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.textSecondary,
   },
   tabTextActive: {
-    color: Colors.white,
+    color: '#000',
   },
   formContainer: {
     paddingBottom: 40,
@@ -541,7 +541,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     gap: 6,
   },
   aiBtnText: {
-    color: Colors.white,
+    color: '#000',
     fontWeight: '700',
     fontSize: 14,
   },

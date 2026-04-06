@@ -938,7 +938,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.textSecondary,
   },
   badgeTextMastered: {
-    color: Colors.white,
+    color: '#000',
   },
   badgeWrong: {
     paddingHorizontal: 8,

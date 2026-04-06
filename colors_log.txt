@@ -1,0 +1,27 @@
+PostItem.tsx:225 -> <Text style={[styles.exerciseTitle, { color: Colors.white }]}>
+SaveVocabModal.tsx:245 -> color: Colors.white,
+VocabForm.tsx:444 -> color: Colors.white,
+HomeScreen.tsx:770 -> <Text style={[styles.communityCardSavedText, { color: Colors.white }]}>Của tôi</Text>
+HomeScreen.tsx:999 -> <Text style={{ color: Colors.white, fontSize: 16, fontWeight: '700' }}>Tải Topic về máy</Text>
+HomeScreen.tsx:1070 -> color: Colors.white,
+HomeScreen.tsx:1101 -> color: Colors.white,
+HomeScreen.tsx:1132 -> color: Colors.white,
+HomeScreen.tsx:1471 -> color: Colors.white,
+MatchingGameScreen.tsx:298 -> color: Colors.white,
+MatchingGameScreen.tsx:339 -> color: Colors.white,
+MatchingGameScreen.tsx:375 -> color: Colors.white,
+MatchingGameScreen.tsx:485 -> color: Colors.white,
+QuizScreen.tsx:1248 -> color: Colors.white,
+QuizScreen.tsx:1553 -> color: Colors.white,
+TopicDetailScreen.tsx:844 -> color: Colors.white,
+TopicDetailScreen.tsx:941 -> color: Colors.white,
+VocabLearnScreen.tsx:225 -> <Text style={[styles.testBtnText, { color: Colors.white }]}>Tải về Máy</Text>
+VocabLearnScreen.tsx:388 -> <Text style={[styles.testBtnText, { color: Colors.white }]}>Nghe thử giọng này</Text>
+VocabLearnScreen.tsx:859 -> color: Colors.white, // Đổi chữ sang màu đen để dễ đọc trên nền vàng
+VocabLearnScreen.tsx:946 -> color: Colors.white, // Đen đồng bộ
+OrderWordsForm.tsx:176 -> color: Colors.white,
+CreatePostScreen.tsx:463 -> color: Colors.white,
+CreatePostScreen.tsx:544 -> color: Colors.white,
+CreateTopicScreen.tsx:410 -> <Text style={{ color: Colors.white, fontSize: 16, fontWeight: '700' }}>Phân Tích</Text>
+ProfileScreen.tsx:826 -> color: Colors.white,
+ShopScreen.tsx:255 -> buyText: { color: Colors.white, fontWeight: 'bold', fontSize: 14 },

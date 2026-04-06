@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import { useAlert } from '../../contexts/AlertContext';
 import { playCorrectSound, playApplauseSound, playFailSound } from '../../utils/sound';
 import { speak, stopSpeech, speakSlow } from '../../utils/speech';
@@ -21,7 +22,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const { showAlert } = useAlert();
   const { topicId, mode } = route.params;
   const token = useAuthStore(state => state.token);
-  const learningLanguage = useAuthStore(state => state.learningLanguage) || 'en';
+  const learningLanguage = useSettingsStore(state => state.learningLanguage) || 'en';
 
   const handleFinish = () => {
     if (mode === 'golden_time' || topicId === 'golden') {
@@ -367,15 +368,18 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
     if (shouldFinish) {
       if (!hasPlayedMinigame) {
+        setIsTransitioning(true);
+
+        const success = await finishSession();
+        
+        setIsTransitioning(false);
+
+        if (!success) {
+          return; // Dừng lại ở đây, cho phép người dùng ấn "Tiếp tục" lần nữa khi mạng ổn định
+        }
+
         setHasPlayedMinigame(true);
         shouldShowResultOnFocusRef.current = true;
-
-        try {
-          // Lưu kết quả bài học vào DB trước khi qua Minigame để đảm bảo dữ liệu luôn được ghi nhận
-          await finishSession();
-        } catch (err) {
-          console.log('Final session submission failed', err);
-        }
 
         const uniqueVocabsMap = new Map();
         questions.forEach(q => {
@@ -417,7 +421,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   );
 
   const finishSession = async () => {
-    if (isSubmittingSession) return;
+    if (isSubmittingSession) return false;
     setIsSubmittingSession(true);
 
     try {
@@ -438,24 +442,42 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
       if (words.length === 0 && score === 0) {
         setIsSubmittingSession(false);
-        return;
+        return true;
       }
 
-      const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
-        total_correct: score,
-        words,
-        mode
-      }, {
-        headers: { Authorization: `Bearer ${token}` },
-        timeout: 25000 // Tăng timeout lên 25s tránh lỗi mạng do server xử lý hoặc mạng yếu
-      });
+      let res;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
+            total_correct: score,
+            words,
+            mode
+          }, {
+            headers: { 
+              Authorization: `Bearer ${token}`,
+              'Connection': 'close' // Tránh lỗi Dead Socket OS ngầm huỷ sau khi app vào background quá lâu
+            },
+            timeout: 15000 
+          });
+          break;
+        } catch (postErr: any) {
+          if (attempt === 1 && postErr.message === 'Network Error') {
+            console.log('Bắt lỗi Dead Socket Network Error, tự động retry...');
+            await new Promise(resolve => setTimeout(resolve, 500));
+            continue;
+          }
+          throw postErr;
+        }
+      }
 
-      if (res.data.success && res.data.data.points_earned) {
+      if (res && res.data && res.data.success && res.data.data && res.data.data.points_earned !== undefined) {
         setPointsEarned(res.data.data.points_earned);
       }
+      return true;
     } catch (err: any) {
       console.log('Error submitting session', err);
-      Alert.alert('Lỗi', `Không thể lưu kết quả bài học: ${err.message || 'Lỗi mạng'}`);
+      Alert.alert('Lỗi Kết Nối', `Không thể lưu kết quả bài học do mạng yếu hoặc gián đoạn. Vui lòng kiểm tra lại kết nối và nhấn "Tiếp Tục" lần nữa!`);
+      return false;
     } finally {
       setIsSubmittingSession(false);
     }
@@ -777,17 +799,19 @@ export const QuizScreen = ({ route, navigation }: any) => {
               </View>
             ) : null}
 
-            <View style={[styles.inputWrapper, { marginTop: 10 }]}>
-              <TextInput
-                style={styles.typingInput}
-                placeholder="Viết lại từ vừa nghe..."
-                placeholderTextColor="#999"
-                value={typedAnswer}
-                onChangeText={setTypedAnswer}
-                autoCapitalize="none"
-                autoCorrect={false}
-                onSubmitEditing={handleTypingSubmit}
-              />
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+              <View style={[styles.inputWrapper, { flex: 1, marginTop: 0 }]}>
+                <TextInput
+                  style={styles.typingInput}
+                  placeholder="Viết lại từ vừa nghe..."
+                  placeholderTextColor="#999"
+                  value={typedAnswer}
+                  onChangeText={setTypedAnswer}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  onSubmitEditing={handleTypingSubmit}
+                />
+              </View>
               <TouchableOpacity
                 style={styles.hintBtn}
                 onPress={() => {
@@ -889,17 +913,19 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   </View>
                 ) : null}
 
-                <View style={[styles.inputWrapper, { marginTop: 10, borderColor: '#EAEAEA', borderWidth: 1 }]}>
-                  <TextInput
-                    style={styles.typingInput}
-                    placeholder="Câu trả lời"
-                    placeholderTextColor="#999"
-                    value={typedAnswer}
-                    onChangeText={setTypedAnswer}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    onSubmitEditing={handleTypingSubmit}
-                  />
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
+                  <View style={[styles.inputWrapper, { flex: 1, marginTop: 0 }]}>
+                    <TextInput
+                      style={styles.typingInput}
+                      placeholder="Câu trả lời"
+                      placeholderTextColor="#999"
+                      value={typedAnswer}
+                      onChangeText={setTypedAnswer}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      onSubmitEditing={handleTypingSubmit}
+                    />
+                  </View>
                   <TouchableOpacity
                     style={styles.hintBtn}
                     onPress={() => {
@@ -918,8 +944,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <TouchableOpacity
               style={[
                 styles.submitTypingBtn,
-                !typedAnswer.trim() && styles.submitTypingBtnDisabled,
-                !!typedAnswer.trim() && { borderColor: '#FFC107', borderWidth: 2 }
+                !typedAnswer.trim() && styles.submitTypingBtnDisabled
               ]}
               onPress={handleTypingSubmit}
               disabled={isAnswering || !typedAnswer.trim()}
@@ -1011,8 +1036,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
               <TouchableOpacity
                 style={[
                   styles.submitTypingBtn,
-                  selectedOptions.length === 0 && styles.submitTypingBtnDisabled,
-                  selectedOptions.length > 0 && { borderColor: '#FFC107', borderWidth: 2 }
+                  selectedOptions.length === 0 && styles.submitTypingBtnDisabled
                 ]}
                 onPress={handleMultiChoiceSubmit}
                 disabled={isAnswering || selectedOptions.length === 0}
@@ -1224,7 +1248,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     textAlign: 'left',
   },
   optionTextWhite: {
-    color: Colors.white,
+    color: '#000',
   },
   typingSection: {
     paddingHorizontal: 20,
@@ -1233,28 +1257,35 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
-    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#F1F5F9',
+    borderRadius: 18,
     paddingHorizontal: 16,
     height: 56,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 2,
   },
   typingInput: {
     flex: 1,
     fontSize: 15,
-    color: Colors.text,
+    color: '#0F172A',
+    fontWeight: '600',
   },
   hintBtn: {
     paddingVertical: 8,
-    paddingHorizontal: 12,
-    backgroundColor: '#FFC107',
+    paddingHorizontal: 16,
+    backgroundColor: '#FFF9C4',
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
+    marginLeft: 10,
   },
   hintText: {
-    color: '#1A1A1A',
-    fontWeight: '700',
+    color: '#000000',
+    fontWeight: '800',
     fontSize: 12,
   },
   skipBtn: {
@@ -1299,21 +1330,25 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   submitTypingBtn: {
     width: '100%',
-    backgroundColor: '#FFF',
-    borderRadius: 20,
-    height: 52,
+    backgroundColor: '#FFC107',
+    borderRadius: 18,
+    height: 54,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 20,
-    borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    shadowColor: '#FFB300',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    elevation: 4,
   },
   submitTypingBtnDisabled: {
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#F1F5F9',
+    shadowOpacity: 0,
     elevation: 0,
   },
   submitTypingText: {
-    color: '#1A1A1A',
+    color: '#000000',
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.3,
@@ -1529,7 +1564,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginTop: 30,
   },
   doneBtnText: {
-    color: Colors.white,
+    color: '#000',
     fontWeight: '700',
     fontSize: 16,
   },

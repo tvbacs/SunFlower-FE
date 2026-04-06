@@ -407,7 +407,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
               style={{ backgroundColor: Colors.primary, borderRadius: 12, paddingVertical: 16, alignItems: 'center' }} 
               onPress={handleQuickImport}
             >
-              <Text style={{ color: Colors.white, fontSize: 16, fontWeight: '700' }}>Phân Tích</Text>
+              <Text style={{ color: '#000', fontSize: 16, fontWeight: '700' }}>Phân Tích</Text>
             </TouchableOpacity>
           </KeyboardAvoidingView>
         </View>

@@ -823,7 +823,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
   },
   submitFeedbackBtnText: {
-    color: Colors.white,
+    color: '#000',
     fontSize: 16,
     fontWeight: '700',
   },

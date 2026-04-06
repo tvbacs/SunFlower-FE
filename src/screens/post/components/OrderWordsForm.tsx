@@ -173,7 +173,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     gap: 6,
   },
   aiBtnText: {
-    color: Colors.white,
+    color: '#000',
     fontWeight: '700',
     fontSize: 14,
     marginLeft: 4,
