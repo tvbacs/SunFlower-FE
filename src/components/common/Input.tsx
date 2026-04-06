@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import {
   View,
-  TextInput,
   StyleSheet,
   TouchableOpacity,
-  TextInputProps,
-  Text,
+  TextInputProps
 } from 'react-native';
+import { Text, TextInput } from "./CustomText";
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../contexts/ThemeContext';
 

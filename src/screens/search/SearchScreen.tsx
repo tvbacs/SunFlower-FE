@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, Keyboard, Platform } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Keyboard, Platform } from 'react-native';
+import { Text, TextInput } from "../../components/common/CustomText";
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';

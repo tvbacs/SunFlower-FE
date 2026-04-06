@@ -59,9 +59,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const [goldenTimeCount, setGoldenTimeCount] = useState(0);
   const [vocabStats, setVocabStats] = useState<any>(null);
   const goldenTimeScale = useRef(new Animated.Value(1)).current;
-  const quoteFadeAnim = useRef(new Animated.Value(0)).current;
-  const [aiQuote, setAiQuote] = useState<{ quote: string; author: string } | null>(null);
-  const [showAiQuote, setShowAiQuote] = useState(false);
   const [communityTopics, setCommunityTopics] = useState<any[]>([]);
   const [isLoadingCommunity, setIsLoadingCommunity] = useState(false);
   const hasFetchedAi = useRef(false);
@@ -75,21 +72,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
 
   const handleGoldenTimePressOut = () => {
     Animated.spring(goldenTimeScale, { toValue: 1, friction: 3, useNativeDriver: true }).start();
-  };
-
-  const fetchAiQuote = async () => {
-    try {
-      const res = await axios.get(`${ENDPOINTS.API_URL}/ai/motivational-quote`, {
-        headers: { Authorization: `Bearer ${token}` },
-        timeout: AXIOS_TIMEOUT
-      });
-      if (res.data.success) {
-        setAiQuote(res.data.data);
-        AsyncStorage.setItem('cached_ai_quote', JSON.stringify(res.data.data));
-      }
-    } catch (err) {
-      console.log('Error fetching AI quote:', err);
-    }
   };
 
   const fetchHomeMetadata = async (silent = false) => {
@@ -185,11 +167,10 @@ export const HomeScreen = ({ navigation, route }: any) => {
           setIsLoading(false);
         }
 
-        const [cachedAi, cachedCommunity, cachedHomeMeta, cachedQuote] = await Promise.all([
+        const [cachedAi, cachedCommunity, cachedHomeMeta] = await Promise.all([
           AsyncStorage.getItem(`cached_ai_flashcards_${learningLanguage}`),
           AsyncStorage.getItem(`cached_community_topics_${learningLanguage}`),
-          AsyncStorage.getItem(`cached_home_metadata_${learningLanguage}`),
-          AsyncStorage.getItem('cached_ai_quote')
+          AsyncStorage.getItem(`cached_home_metadata_${learningLanguage}`)
         ]);
         if (cachedAi) setAiFlashcards(JSON.parse(cachedAi));
         if (cachedCommunity) setCommunityTopics(JSON.parse(cachedCommunity));
@@ -198,7 +179,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
           if (meta.vocabStats) setVocabStats(meta.vocabStats);
           if (meta.goldenTimeCount !== undefined) setGoldenTimeCount(meta.goldenTimeCount);
         }
-        if (cachedQuote) setAiQuote(JSON.parse(cachedQuote));
 
       } catch (e) {
         console.log('Error loading cache:', e);
@@ -225,44 +205,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
     }
   }, [token, learningLanguage]);
 
-  // SEQUENCE FOR QUOTE: Fade in -> Wait 8s -> Fade out -> Wait 15s -> Repeat
-  React.useEffect(() => {
-    if (!token) return;
-
-    let isMounted = true;
-    const startSequence = () => {
-      if (!isMounted) return;
-
-      // Đợi 2s đầu tiên trước khi hiện câu nói
-      setTimeout(() => {
-        if (!isMounted) return;
-        setShowAiQuote(true);
-        Animated.timing(quoteFadeAnim, {
-          toValue: 1,
-          duration: 1200,
-          useNativeDriver: true,
-        }).start(() => {
-          // Hiện trong 8s cho người dùng kịp đọc
-          setTimeout(() => {
-            if (!isMounted) return;
-            Animated.timing(quoteFadeAnim, {
-              toValue: 0,
-              duration: 1200,
-              useNativeDriver: true,
-            }).start(() => {
-              if (!isMounted) return;
-              setShowAiQuote(false);
-              // Chỉ nghỉ 5s trước khi lặp lại câu tiếp theo
-              setTimeout(startSequence, 5000);
-            });
-          }, 8000);
-        });
-      }, 2000);
-    };
-
-    startSequence();
-    return () => { isMounted = false; };
-  }, [token]);
 
   React.useEffect(() => {
     if (vocabStats) {
@@ -297,9 +239,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
   useFocusEffect(
     useCallback(() => {
       if (token) {
-        // Luôn cập nhật các thông số học tập và câu nói khi màn hình được focus
+        // Luôn cập nhật các thông số học tập khi màn hình được focus
         fetchHomeMetadata();
-        fetchAiQuote();
 
         // Kiểm tra xem có yêu cầu làm mới từ màn hình khác (vd: CreatePost) không
         const refreshTime = (route.params as any)?.refresh;
@@ -422,8 +363,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const onRefresh = async () => {
     setRefreshing(true);
     setLocallyAnsweredIds(new Set());
-    // Refresh basic meta, posts, community and also FETCH A NEW QUOTE
-    await Promise.all([fetchPosts(), fetchHomeMetadata(), fetchCommunityTopics(), fetchAiQuote()]);
+    // Refresh basic meta, posts, community
+    await Promise.all([fetchPosts(), fetchHomeMetadata(), fetchCommunityTopics()]);
     fetchAiFlashcards(true); // force refresh AI suggestions on pull-to-refresh
     setRefreshing(false);
   };
@@ -659,20 +600,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   </View>
                 </View>
 
-                {/* OVERLAY LAYER: Motivational Quote */}
-                {showAiQuote && aiQuote && (
-                  <Animated.View style={[styles.quoteOverlay, { opacity: quoteFadeAnim }]}>
-                    <View style={styles.quoteOverlayContent}>
-                      <Text style={styles.quoteTextMain} numberOfLines={5}>
-                        "{aiQuote.quote}"
-                      </Text>
-                      <View style={styles.quoteAuthorBox}>
-                        <View style={styles.quoteSeparator} />
-                        <Text style={styles.quoteAuthorName}>{aiQuote.author || 'Danh nhân'}</Text>
-                      </View>
-                    </View>
-                  </Animated.View>
-                )}
+
               </View>
             )}
             {/* COMMUNITY TOPICS — luôn hiển thị */}
@@ -1830,51 +1758,5 @@ const getStyles = (Colors: any) => StyleSheet.create({
     textAlign: 'center',
     lineHeight: 18,
   },
-  // ───── MOTIVATIONAL QUOTE (OVERLAY) ─────
-  quoteOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255, 255, 255, 0.98)',
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 20,
-    padding: 24,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  quoteOverlayContent: {
-    alignItems: 'center',
-    width: '100%',
-  },
-  quoteTextMain: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#1F2937',
-    textAlign: 'center',
-    lineHeight: 28,
-    fontStyle: 'italic',
-    paddingHorizontal: 5,
-  },
-  quoteAuthorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 20,
-    gap: 8,
-  },
-  quoteSeparator: {
-    height: 1.5,
-    width: 30,
-    backgroundColor: Colors.primary,
-    opacity: 0.4,
-  },
-  quoteAuthorName: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: Colors.primary,
-    textTransform: 'uppercase',
-    letterSpacing: 1.5,
-  },
+
 });

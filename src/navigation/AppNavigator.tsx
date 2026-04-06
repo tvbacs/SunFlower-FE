@@ -14,6 +14,8 @@ import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { SearchScreen } from '../screens/search/SearchScreen';
 import { LanguageSelectionScreen } from '../screens/auth/LanguageSelectionScreen';
 import { SplashScreen } from '../screens/splash/SplashScreen';
+import { ShopScreen } from '../screens/shop/ShopScreen';
+import { LeaderboardScreen } from '../screens/leaderboard/LeaderboardScreen';
 
 const Root = createStackNavigator();
 
@@ -83,6 +85,8 @@ export default function App() {
                   }} 
                 />
                 <Root.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
+                <Root.Screen name="Shop" component={ShopScreen} options={{ headerShown: false }} />
+                <Root.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: false }} />
               </Root.Group>
 
               <Root.Screen name="AdminStack" component={AdminStack} />

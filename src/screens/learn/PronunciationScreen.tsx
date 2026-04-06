@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
+import { Text } from "../../components/common/CustomText";
+import { View, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { getLearnedVocabs } from '../../api/vocab.api';

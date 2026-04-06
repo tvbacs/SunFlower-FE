@@ -1,5 +1,14 @@
 import 'react-native-gesture-handler';
 import React, { useEffect, useState } from 'react';
+import { 
+  useFonts, 
+  DMSans_400Regular, 
+  DMSans_400Regular_Italic, 
+  DMSans_500Medium, 
+  DMSans_500Medium_Italic, 
+  DMSans_700Bold, 
+  DMSans_700Bold_Italic 
+} from '@expo-google-fonts/dm-sans';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { useAuthStore } from './src/store/authStore'; 
@@ -27,6 +36,15 @@ export default function App() {
   const { hasSelectedLanguage } = useSettingsStore();
   const [showSplash, setShowSplash] = useState(true);
 
+  let [fontsLoaded] = useFonts({
+    DMSans_400Regular,
+    DMSans_400Regular_Italic,
+    DMSans_500Medium,
+    DMSans_500Medium_Italic,
+    DMSans_700Bold,
+    DMSans_700Bold_Italic,
+  });
+
   useEffect(() => {
     hydrate?.();
     const t = setTimeout(() => setShowSplash(false), 2500);
@@ -45,6 +63,10 @@ export default function App() {
 
     return () => clearTimeout(t);
   }, []);
+
+  if (!fontsLoaded) {
+    return null;
+  }
 
   return (
     <ThemeProvider>

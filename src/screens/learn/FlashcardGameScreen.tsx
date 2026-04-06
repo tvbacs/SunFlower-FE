@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration } from 'react-native';
+import { View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration } from 'react-native';
+import { Text } from "../../components/common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../contexts/ThemeContext';

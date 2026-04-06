@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Platform, TouchableOpacity, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { Text } from "../../components/common/CustomText";
+import { View, StyleSheet, Platform, TouchableOpacity, KeyboardAvoidingView, ScrollView } from 'react-native';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { SocialButton } from '../../components/common/SocialButton';

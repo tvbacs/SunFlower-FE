@@ -1,7 +1,8 @@
 import React from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView, Dimensions,
+  View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView, Dimensions,
 } from 'react-native';
+import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';

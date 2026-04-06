@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, FlatList, ScrollView, TextInput } from 'react-native';
+import { Text, TextInput } from "../../components/common/CustomText";
+import { View, StyleSheet, TouchableOpacity, FlatList, ScrollView } from 'react-native';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { getDailyConversation } from '../../api/conversation.api';

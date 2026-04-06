@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { Text, TextInput } from "../../../components/common/CustomText";
 import { useTheme } from '../../../contexts/ThemeContext';
 
 interface Props {

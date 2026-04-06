@@ -66,7 +66,7 @@ export default function MainTab() {
       />
       <Tab.Screen
         name="Leaderboard"
-        component={LeaderboardScreen}    
+        component={LeaderboardScreen}
         options={{
           tabBarLabel: 'Xếp hạng',
           tabBarIcon: ({ color, size }) => (

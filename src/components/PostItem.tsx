@@ -1,14 +1,13 @@
 import React, { useState, useRef } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   TouchableOpacity,
   Image,
-  TextInput,
   ActivityIndicator,
   Animated,
 } from 'react-native';
+import { Text, TextInput } from "./common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import { useAlert } from '../contexts/AlertContext';

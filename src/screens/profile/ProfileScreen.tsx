@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Platform, Alert, FlatList, Modal, TextInput, KeyboardAvoidingView, Switch, ActivityIndicator } from 'react-native';
+import { Text, TextInput } from "../../components/common/CustomText";
+import { View, StyleSheet, Image, TouchableOpacity, ScrollView, RefreshControl, Platform, Alert, FlatList, Modal, KeyboardAvoidingView, Switch, ActivityIndicator } from 'react-native';
 
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import * as ImagePicker from 'expo-image-picker';

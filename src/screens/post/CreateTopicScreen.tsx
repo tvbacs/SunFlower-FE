@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, StatusBar, TextInput, ScrollView, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Dimensions, Modal } from 'react-native';
+import { Text, TextInput } from "../../components/common/CustomText";
+import { View, StyleSheet, TouchableOpacity, StatusBar, ScrollView, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Dimensions, Modal } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuthStore } from '../../store/authStore';
 import axios from 'axios';

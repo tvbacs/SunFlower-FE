@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, Alert } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, Image, Alert } from 'react-native';
+import { Text } from "../../components/common/CustomText";
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';

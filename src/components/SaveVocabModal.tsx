@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Modal, View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView,
+  Modal, View, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView,
   KeyboardAvoidingView, Platform
 } from 'react-native';
+import { Text } from "./common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';

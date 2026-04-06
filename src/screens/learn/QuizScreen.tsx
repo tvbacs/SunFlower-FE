@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Image, TextInput, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert, Animated, Vibration } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Image, Modal, ScrollView, KeyboardAvoidingView, Platform, Alert, Animated, Vibration } from 'react-native';
+import { Text, TextInput } from "../../components/common/CustomText";
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';

@@ -1,5 +1,6 @@
 import React, { useEffect ,useRef } from 'react';
-import { Modal, View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Modal, View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Text } from "./common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../contexts/ThemeContext';
 
