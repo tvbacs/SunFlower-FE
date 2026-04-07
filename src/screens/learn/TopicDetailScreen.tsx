@@ -234,20 +234,30 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const handleNavigateToQuiz = (mode: string, titleSuffix: string) => {
+    showAlert(
+      '💡 Chú ý',
+      'Trong quá trình làm bài, hãy chú ý đến các Từ đồng nghĩa (nếu có) để trả lời chính xác nhất nhé!',
+      'success',
+      () => {
+        navigation.navigate('Quiz', { topicId, mode, title: titleSuffix });
+      }
+    );
+  };
+
   const renderHeader = () => {
-    const now           = new Date();
     const newCount      = vocabs.filter(v => (v.repetition || 0) < 1).length;
     // Tất cả từ đã học ít nhất 1 lần (ôn tập FIFO không tăng level)
 
     const learnedCount  = vocabs.filter(v => (v.repetition || 0) >= 1).length;
     // Từ hay sai (có wrong_count > 0) — backend đã map vào vocabs response
     const wrongCount    = vocabs.filter(v => (v.wrong_count || 0) > 0).length;
-    
+
     // Từ ĐẾN HẠN ôn tập (Golden Time) trong chính chủ đề này
     const dueCount      = vocabs.filter(v => 
       (v.repetition || 0) >= 1 && 
       v.next_review_at && 
-      new Date(v.next_review_at) <= new Date(Date.now() + 2 * 60 * 1000)
+      new Date(v.next_review_at) <= new Date()
     ).length;
 
     const isLearnNewDisabled = newCount === 0 || dueCount > 0;
@@ -281,9 +291,9 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
             disabled={isLearnNewDisabled && dueCount === 0}
             onPress={() => {
               if (dueCount > 0) {
-                navigation.navigate('Quiz', { topicId, mode: 'golden_time', title: 'Cần ôn tập' });
+                handleNavigateToQuiz('golden_time', 'Cần ôn tập');
               } else {
-                navigation.navigate('Quiz', { topicId, mode: 'new', title: 'Học từ mới' });
+                handleNavigateToQuiz('new', 'Học từ mới');
               }
             }}
           >
@@ -303,7 +313,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <TouchableOpacity 
             style={[styles.smallActionBtn, styles.reviewBtn, learnedCount === 0 && styles.disabledBtn]} 
             disabled={learnedCount === 0}
-            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'review', title: 'Bài cũ' })}
+            onPress={() => handleNavigateToQuiz('review', 'Bài cũ')}
           >
             <Ionicons name="repeat" size={16} color={learnedCount > 0 ? '#4CAF50' : '#999'} />
             <Text style={[styles.smallActionBtnText, { color: learnedCount > 0 ? '#2E7D32' : '#999' }, learnedCount === 0 && styles.disabledText]}>
@@ -314,7 +324,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <TouchableOpacity
             style={[styles.smallActionBtn, styles.wrongWordsBtn, (wrongCount === 0 || learnedCount === 0) && styles.disabledBtn]}
             disabled={wrongCount === 0 || learnedCount === 0}
-            onPress={() => navigation.navigate('Quiz', { topicId, mode: 'wrong_words', title: 'Ôn tập từ hay sai' })}
+            onPress={() => handleNavigateToQuiz('wrong_words', 'Ôn tập từ hay sai')}
           >
             <Ionicons name="alert-circle" size={16} color={wrongCount > 0 ? '#FF6B35' : '#999'} />
             <Text style={[styles.smallActionBtnText, { color: wrongCount > 0 ? '#FF6B35' : '#999' }, (wrongCount === 0 || learnedCount === 0) && styles.disabledText]} numberOfLines={1}>
@@ -460,7 +470,9 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                         vocabId: item._id,
                         topicId: topicId,
                         initialData: {
-                          targetWord: item.target_word,
+                          targetWord: item.synonym 
+                            ? `${item.target_word} = ${item.synonym.replace(/, /g, ' = ')}` 
+                            : item.target_word,
                           nativeMeaning: item.native_meaning,
                           type: item.type,
                           pronunciation: item.pronunciation,

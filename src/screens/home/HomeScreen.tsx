@@ -34,6 +34,23 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
 
+  // Animated Decor Blobs Logic
+  const blob1Anim = useRef(new Animated.Value(0)).current;
+  const blob2Anim = useRef(new Animated.Value(0)).current;
+
+  React.useEffect(() => {
+    const startFloatingAnim = (anim: Animated.Value, duration: number) => {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(anim, { toValue: 1, duration, useNativeDriver: true }),
+          Animated.timing(anim, { toValue: 0, duration, useNativeDriver: true }),
+        ])
+      ).start();
+    };
+    startFloatingAnim(blob1Anim, 6000);
+    startFloatingAnim(blob2Anim, 8000);
+  }, []);
+
   const { showAlert } = useAlert();
   const [isActionSheetVisible, setActionSheetVisible] = useState(false);
   const [selectedPostOptions, setSelectedPostOptions] = useState<any>(null);
@@ -81,7 +98,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const fetchHomeMetadata = async (silent = false) => {
     // Throttle: don't fetch if just did it recently (< 10s) unless forced
     const now = Date.now();
-    if (silent && now - lastFetchMetadataTime.current < 10000) return;
     lastFetchMetadataTime.current = now;
 
     try {
@@ -507,6 +523,28 @@ export const HomeScreen = ({ navigation, route }: any) => {
         ListHeaderComponent={
           <View>
             <View style={styles.yellowHeader}>
+              {/* Animated Decor Blobs */}
+              <Animated.View style={[
+                styles.bgGlow, 
+                { 
+                  backgroundColor: '#3B82F6', top: -40, left: -60, width: 220, height: 220, borderRadius: 110,
+                  transform: [
+                    { translateX: blob1Anim.interpolate({ inputRange: [0, 1], outputRange: [-15, 15] }) },
+                    { translateY: blob1Anim.interpolate({ inputRange: [0, 1], outputRange: [-10, 20] }) },
+                  ]
+                }
+              ]} />
+              <Animated.View style={[
+                styles.bgGlow, 
+                { 
+                  backgroundColor: '#FFD700', bottom: -20, right: -50, width: 180, height: 180, borderRadius: 90, opacity: 0.1,
+                  transform: [
+                    { translateX: blob2Anim.interpolate({ inputRange: [0, 1], outputRange: [15, -15] }) },
+                    { translateY: blob2Anim.interpolate({ inputRange: [0, 1], outputRange: [10, -10] }) },
+                  ]
+                }
+              ]} />
+              
               <View style={styles.heroBanner}>
                 <View style={styles.heroBannerContent}>
                   <View style={{ flex: 1 }}>
@@ -516,8 +554,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
                         <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
                           <Text style={styles.heroBigNum}>{vocabStats.learnedCount}</Text>
                           <Text style={styles.heroTotalNum}>/{vocabStats.totalVocabs}</Text>
-                          <Text style={styles.heroUnitText}> từ</Text>
                         </View>
+                        <Text style={styles.heroUnitText}>từ vựng</Text>
                         {/* Progress Bar */}
                         <View style={styles.heroProgressTrack}>
                           <View style={[styles.heroProgressFill, {
@@ -565,7 +603,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
 
                       <View style={styles.goldenTimeFront}>
                         <View style={[styles.goldenTimeBadgeIcon, {
-                          backgroundColor: goldenTimeCount > 0 ? 'rgba(255,215,64,0.2)' : 'rgba(180,83,9,0.1)'
+                          backgroundColor: goldenTimeCount > 0 ? 'rgba(255,215,64,0.3)' : 'rgba(255,255,255,0.1)'
                         }]}>
                           <Ionicons
                             name={
@@ -573,10 +611,10 @@ export const HomeScreen = ({ navigation, route }: any) => {
                                 (vocabStats?.learnedCount > 0 ? 'checkmark-circle' : 'book-outline')
                             }
                             size={22}
-                            color={goldenTimeCount > 0 ? '#D97706' : '#B45309'}
+                            color={goldenTimeCount > 0 ? '#FFD54F' : '#FFFFFF'}
                           />
                         </View>
-                        <Text style={[styles.goldenTimeBadgeTitle, (goldenTimeCount === 0) && { color: Colors.text, fontSize: 16 }]}>
+                        <Text style={[styles.goldenTimeBadgeTitle, (goldenTimeCount === 0) && { color: '#FFFFFF', fontSize: 16 }]}>
                           {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Hẹn gặp lại!' : 'Bắt đầu học')}
                         </Text>
                         <Text style={styles.goldenTimeBadgeSub} numberOfLines={1}>
@@ -999,6 +1037,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
   createPostBtn: {
     padding: 4,
   },
+  bgGlow: {
+    position: 'absolute',
+    opacity: 0.15,
+    zIndex: 0,
+  },
 
   listContent: {
     paddingHorizontal: 0,
@@ -1030,11 +1073,13 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   // --- HERO BANNER ---
   heroBanner: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 24,
-    padding: 20,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderRadius: 40, // Tăng thêm độ bo cho mượt mà
+    padding: 24,
     paddingBottom: 100,
     marginBottom: -80,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
   },
   heroBannerContent: {
     flexDirection: 'row',
@@ -1042,7 +1087,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroBannerLabel: {
-    color: 'rgba(255,255,255,0.85)',
+    color: '#FFD700', // Màu vàng như TOP 1 Rank
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.8,
@@ -1057,30 +1102,39 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   heroTotalNum: {
     fontSize: 22,
-    color: 'rgba(255,255,255,0.7)',
-    marginBottom: 8,
-    marginLeft: 2,
+    color: 'rgba(255,255,255,0.6)',
+    marginBottom: 10,
+    marginLeft: 4,
     fontWeight: '700',
   },
   heroUnitText: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.5)',
-    marginBottom: 8,
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.6)',
     fontWeight: '700',
+    marginTop: -2,
+    marginBottom: 4,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   heroProgressTrack: {
-    height: 10,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: 5,
-    marginTop: 10,
-    marginBottom: 6,
+    height: 12,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 6,
+    marginTop: 12,
+    marginBottom: 8,
     overflow: 'hidden',
-    maxWidth: '85%',
+    maxWidth: '90%',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   heroProgressFill: {
     height: '100%',
-    backgroundColor: '#FFF',
-    borderRadius: 5,
+    backgroundColor: '#38BDF8', // Sky Blue for energy
+    borderRadius: 6,
+    shadowColor: '#38BDF8',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.5,
+    shadowRadius: 10,
   },
   heroProgressLabel: {
     color: '#FFFFFF',
@@ -1099,17 +1153,21 @@ const getStyles = (Colors: any) => StyleSheet.create({
     right: 0,
     bottom: -4,
     backgroundColor: 'rgba(0,0,0,0.1)',
-    borderRadius: 22,
+    borderRadius: 35,
   },
   goldenTimeFront: {
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    borderRadius: 22,
-    paddingVertical: 12,
-    paddingHorizontal: 10,
+    backgroundColor: 'rgba(255,255,255,0.15)', // True Glassmorphism
+    borderRadius: 35, // Tăng thêm độ bo cho đồng bộ
+    paddingVertical: 14,
+    paddingHorizontal: 12,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.05)',
-    width: 150,
+    borderColor: 'rgba(255,255,255,0.3)',
+    width: 155,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
   },
   goldenTimeBadgeEmpty: {
     // Handled in JSX
@@ -1124,14 +1182,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 4,
   },
   goldenTimeBadgeTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: '900',
-    color: Colors.primary,
+    color: '#FFFFFF',
   },
   goldenTimeBadgeSub: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '800',
-    color: Colors.primary + 'B0',
+    color: 'rgba(255,255,255,0.7)',
     marginTop: 2,
     textAlign: 'center',
     textTransform: 'uppercase',
@@ -1139,15 +1197,16 @@ const getStyles = (Colors: any) => StyleSheet.create({
   // --- STATS CHART ---
   statsCard: {
     backgroundColor: Colors.white,
-    borderRadius: 24,
+    borderRadius: 32,
     padding: 20,
+    paddingBottom: 40, // Giảm nhẹ padding theo yêu cầu
     marginHorizontal: 16,
-    marginTop: -50, // Pull it up over the yellow background
-    marginBottom: 20,
+    marginTop: -55,
+    marginBottom: 24,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
     elevation: 8,
     zIndex: 100,
   },
@@ -1194,8 +1253,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   chartBarFill: {
     width: '100%',
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 3,
+    borderRadius: 10, // Pill shape
   },
   chartBarLabelContainer: {
     position: 'absolute',
@@ -1310,19 +1368,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
   aiFlashcardItem: {
     backgroundColor: Colors.white,
     width: 240,
-    borderRadius: 24, // Tăng từ 16 lên 24
+    borderRadius: 24,
     padding: 16,
-    borderWidth: 1,
-    borderColor: '#F0F0F0',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
     marginRight: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
   },
   fcWordEn: {
     fontSize: 18,
@@ -1676,10 +1734,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: '#F0F0F0',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
   },
   communityCardImg: {
     width: '100%',

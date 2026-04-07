@@ -72,6 +72,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
   // Use a ref to guarantee synchronous updates of answers
   const sessionAnswersRef = useRef<{ vocab_id: string, is_correct: boolean }[]>([]);
   const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
+  const [showPreview, setShowPreview] = useState(true);
+  const [uniqueVocabs, setUniqueVocabs] = useState<any[]>([]);
 
   const [cannotHear, setCannotHear] = useState(false);
   const [currentHint, setCurrentHint] = useState('');
@@ -190,6 +192,29 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (data.success) {
         setQuestions(data.data);
         setOriginalSessionSize(data.data.length);
+
+        // Extract unique vocabs for preview
+        const unique: any[] = [];
+        const seen = new Set();
+        data.data.forEach((q: any) => {
+          if (q.vocab_id && !seen.has(q.vocab_id)) {
+            seen.add(q.vocab_id);
+            const rawSynonyms = q.synonym 
+              ? q.synonym.split(/[=/;,]+/) 
+              : (q.target_word?.includes('=') ? q.target_word.split('=').slice(1) : []);
+              
+            unique.push({
+              id: q.vocab_id,
+              word: q.target_word?.split('=')[0].trim(),
+              meaning: q.native_meaning,
+              type: q.type,
+              pronunciation: q.pronunciation?.split(/[= ]/)[0].trim(),
+              image_url: q.image_url,
+              synonyms: rawSynonyms.map((s: any) => s.trim()).filter(Boolean)
+            });
+          }
+        });
+        setUniqueVocabs(unique.slice(0, 5));
       }
     } catch (error) {
       console.error(error);
@@ -305,9 +330,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
       const possibleAnswers = q.answer.split('=').map((a: string) => a.trim().toLowerCase().replace(/[.,!?;]$/, ''));
       isCorrect = possibleAnswers.includes(userText);
     } else {
-      const cleanAnswer = typedAnswer.replace(/[\s_]+$/g, '').trim();
-      const possibleAnswers = q.answer.split('=').map((a: string) => a.trim().toLowerCase());
-      isCorrect = possibleAnswers.includes(cleanAnswer.toLowerCase());
+      const cleanAnswer = typedAnswer.replace(/[\s_]+$/g, '').trim().toLowerCase();
+      // Chỉ lấy từ chính (trước dấu =) để làm đáp án chuẩn
+      const mainAnswer = q.answer.split('=')[0].trim().toLowerCase();
+      isCorrect = cleanAnswer === mainAnswer;
     }
 
     if (isCorrect) {
@@ -368,6 +394,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setCurrentHint('');
 
     if (shouldFinish) {
+      if (isTransitioning) return; // Ngăn người dùng nhấn tiếp tục liên tục khi đang lưu
       if (!hasPlayedMinigame) {
         setIsTransitioning(true);
 
@@ -562,10 +589,82 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const isListenMode = currentQ.question_type === 'listen_and_write';
   const isTypingMode = !currentQ.options || currentQ.options.length === 0;
 
+  if (showPreview && uniqueVocabs.length > 0) {
+    return (
+      <View style={[styles.container, { backgroundColor: '#F8FAFC' }]}>
+        <View style={styles.headerHalfPill}>
+           <Text style={{ fontSize: 20, fontWeight: '900', color: '#F59E0B' }}>Sẵn sàng học chưa?</Text>
+        </View>
+        
+        <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 10 }}>
+          <View style={styles.previewStepInfo}>
+            <View style={styles.previewStepIcon}>
+              <Ionicons name="book" size={24} color={Colors.primary} />
+            </View>
+            <View>
+              <Text style={styles.previewStepTitle}>Xem trước bài học</Text>
+              <Text style={styles.previewStepSub}>Lướt nhanh qua {uniqueVocabs.length} từ bạn sắp gặp nhé!</Text>
+            </View>
+          </View>
+
+          {uniqueVocabs.map((v, idx) => (
+            <Animated.View 
+              key={v.id} 
+              style={[styles.previewCard, { opacity: 1 }]}
+            >
+              <View style={styles.previewCardLeft}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                  <Text style={styles.previewWord}>{v.word}</Text>
+                  {v.type ? (
+                    <View style={styles.previewTypeBadge}>
+                      <Text style={styles.previewTypeBadgeText}>{v.type}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.previewPronun}>{v.pronunciation || '/.../'}</Text>
+                <Text style={styles.previewMeaning}>{v.meaning}</Text>
+                
+                {v.synonyms && v.synonyms.length > 0 && (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                    <Text style={{ fontSize: 13, color: '#D97706', fontWeight: 'bold' }}>≈</Text>
+                    {v.synonyms.map((s: string, i: number) => (
+                      <View key={i} style={{ backgroundColor: 'rgba(217,119,6,0.1)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                        <Text style={{ fontSize: 11, color: '#B45309', fontWeight: '700' }}>{s}</Text>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+              <TouchableOpacity 
+                style={styles.previewAudioBtn}
+                onPress={() => speak(v.word)}
+              >
+                <Ionicons name="volume-medium" size={24} color={Colors.primary} />
+              </TouchableOpacity>
+            </Animated.View>
+          ))}
+        </ScrollView>
+
+        <View style={[styles.previewFooter, { paddingBottom: (insets.bottom || 0) + 66 }]}>
+          <TouchableOpacity 
+            style={styles.previewStartBtn}
+            onPress={() => {
+              setShowPreview(false);
+              // Auto speak first word if helpful, or just start
+            }}
+          >
+            <Text style={styles.previewStartBtnText}>Bắt đầu ngay</Text>
+            <Ionicons name="arrow-forward" size={20} color="#fff" style={{ marginLeft: 8 }} />
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* Header / Progress Bar */}
-      <View style={[styles.header, { paddingTop: insets.top || 20 }]}>
+      <View style={styles.headerHalfPill}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="close" size={28} color={Colors.textSecondary} />
         </TouchableOpacity>
@@ -668,37 +767,38 @@ export const QuizScreen = ({ route, navigation }: any) => {
                         {currentQ.target_word.split('=')[0].trim()}
                       </Text>
                     ) : (
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-                        <Text style={styles.nativeMeaning}>
-                          <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>VNese : </Text>{currentQ.native_meaning}
-                        </Text>
+                      <Text style={styles.nativeMeaning}>
+                        <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>VNese : </Text>
+                        {currentQ.native_meaning}
                         {currentQ.type ? (
-                          <Text style={[styles.nativeMeaning, { marginLeft: 8, color: '#64748B', fontWeight: '500' }]}>
-                            ({currentQ.type})
-                          </Text>
+                          <Text style={{ color: '#64748B', fontWeight: '500', fontSize: 14 }}> ({currentQ.type})</Text>
                         ) : null}
-                      </View>
+                      </Text>
                     )}
                   </View>
                 )}
 
-                {!!currentQ.synonym && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && (
+                {(!!currentQ.synonym || currentQ.target_word?.includes('=')) && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10, paddingVertical: 6, paddingHorizontal: 10, backgroundColor: 'rgba(217,119,6,0.08)', borderRadius: 8 }}>
                     <Text style={{ fontSize: 15, color: '#D97706', fontWeight: 'bold' }}>≈</Text>
-                    {currentQ.synonym.split('=').map((s: string, i: number) => (
-                      <Text key={i} style={{ fontSize: 13, color: '#92400E', fontWeight: '700' }}>
-                        {s.trim()}{i < currentQ.synonym.split('=').length - 1 ? ',' : ''}
-                      </Text>
-                    ))}
+                    {(() => {
+                      const synStr = currentQ.synonym || currentQ.target_word.split('=').slice(1).join(' = ');
+                      const parts = synStr.split(/[=/;,]+/);
+                      return parts.map((s: string, i: number) => (
+                        <Text key={i} style={{ fontSize: 13, color: '#92400E', fontWeight: '700' }}>
+                          {s.trim()}{i < parts.filter(Boolean).length - 1 ? ',' : ''}
+                        </Text>
+                      ));
+                    })()}
                   </View>
                 )}
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: (currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0 }}>
                   <TouchableOpacity
                     onPress={() => playPronunciation(currentQ.target_word)}
-                    style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#FFECB3', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 }}
+                    style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 }}
                   >
-                    <Ionicons name="volume-medium" size={18} color="#FFA000" />
+                    <Ionicons name="volume-medium" size={18} color={Colors.primary} />
                   </TouchableOpacity>
                   <View style={{ marginLeft: 12, flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                     <View>
@@ -772,7 +872,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 activeOpacity={0.7}
               >
                 <View style={styles.listenBigBtnInner}>
-                  <Ionicons name="volume-high" size={40} color="#FFA000" />
+                  <Ionicons name="volume-high" size={40} color={Colors.primary} />
                 </View>
               </TouchableOpacity>
 
@@ -1042,7 +1142,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 onPress={handleMultiChoiceSubmit}
                 disabled={isAnswering || selectedOptions.length === 0}
               >
-                {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={[styles.submitTypingText, !typedAnswer.trim() && styles.submitTypingTextDisabled]}>Kiểm tra</Text>}
+                {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={[styles.submitTypingText, selectedOptions.length === 0 && styles.submitTypingTextDisabled]}>Kiểm tra</Text>}
               </TouchableOpacity>
             </View>
           ) : (
@@ -1110,10 +1210,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 styles.popupWordEn,
                 { color: isLastAnswerCorrect ? '#0084FF' : (isSkipped ? '#0D47A1' : '#B71C1C'), textAlign: 'center', marginBottom: 4, fontSize: 24 }
               ]}>
-                {(currentQ.target_word || currentQ.answer).split('=')[0].trim()}
+                {(currentQ.target_word || (typeof currentQ.answer === 'string' ? currentQ.answer : '')).split('=')[0].trim()}
               </Text>
 
-              {(currentQ.target_word || currentQ.answer).includes('=') && (
+              {(currentQ.target_word || (typeof currentQ.answer === 'string' ? currentQ.answer : '')).includes('=') && (
                 <View style={[styles.synonymsRow, { justifyContent: 'center' }]}>
                   {(currentQ.target_word || currentQ.answer).split('=').slice(1).map((s: string, i: number) => (
                     <View key={i} style={styles.synonymBadge}>
@@ -1183,6 +1283,23 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     paddingTop: 50,
     paddingHorizontal: 20,
+    marginBottom: 20,
+  },
+  headerHalfPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: (Platform.OS === 'ios' ? 50 : 35),
+    paddingBottom: 12,
+    paddingHorizontal: 20,
+    backgroundColor: '#FFFFFF',
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 8,
     marginBottom: 20,
   },
   backBtn: {
@@ -1669,9 +1786,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
+    elevation: 4,
   },
   listenInstruction: {
     marginTop: 20,
@@ -1958,5 +2075,111 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
     color: '#1E293B',
+  },
+  // Preview Screen Styles
+  previewStepInfo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+    marginBottom: 25,
+    marginTop: 5,
+  },
+  previewStepIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: Colors.primary + '15',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  previewStepTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#1E293B',
+  },
+  previewStepSub: {
+    fontSize: 14,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  previewCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+  },
+  previewCardLeft: {
+    flex: 1,
+  },
+  previewWord: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: Colors.primary,
+  },
+  previewTypeBadge: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  previewTypeBadgeText: {
+    fontSize: 11,
+    color: '#64748B',
+    fontWeight: '700',
+    textTransform: 'lowercase',
+  },
+  previewPronun: {
+    fontSize: 14,
+    color: '#94A3B8',
+    marginBottom: 6,
+    fontWeight: '500',
+  },
+  previewMeaning: {
+    fontSize: 16,
+    color: '#334155',
+    fontWeight: '600',
+  },
+  previewAudioBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: Colors.primary + '10',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  previewFooter: {
+    paddingHorizontal: 20,
+    backgroundColor: '#F8FAFC',
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+    paddingTop: 15,
+  },
+  previewStartBtn: {
+    backgroundColor: Colors.primary,
+    height: 64,
+    borderRadius: 32,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 15,
+    elevation: 8,
+  },
+  previewStartBtnText: {
+    color: '#FFFFFF',
+    fontSize: 17,
+    fontWeight: '800',
+    letterSpacing: 0.5,
   },
 });

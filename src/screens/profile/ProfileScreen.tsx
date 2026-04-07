@@ -356,6 +356,9 @@ export const ProfileScreen = () => {
         <Ionicons name="log-out" size={22} color="#FF4D4F" />
         <Text style={styles.logoutText}>Đăng xuất tài khoản</Text>
       </TouchableOpacity>
+      
+      {/* Spacer to prevent nav bar overlap */}
+      <View style={{ height: 40 }} />
     </View>
   );
 
@@ -388,7 +391,7 @@ export const ProfileScreen = () => {
             </View>
           )
         }
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: 60 }}
       />
 
       {/* FEEDBACK MODAL */}

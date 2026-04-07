@@ -28,11 +28,12 @@ interface VocabFormProps {
   data: VocabFormData;
   onChange: (field: keyof VocabFormData, value: any) => void;
   onSave?: () => void;
+  onDelete?: () => void;
   isSaving?: boolean;
   showSaveButton?: boolean;
 }
 
-export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = false }: VocabFormProps) => {
+export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSaveButton = false }: VocabFormProps) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
   const { token } = useAuthStore();
@@ -55,6 +56,14 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
     }
   }, [data.imageUri]);
 
+  // Auto-merge synonyms into targetWord with '=' if they exist separately (on mount/edit)
+  useEffect(() => {
+    if (data.synonym && !data.targetWord.includes('=')) {
+      const merged = `${data.targetWord} = ${data.synonym.replace(/, /g, ' = ')}`;
+      onChange('targetWord', merged);
+    }
+  }, []); // Only run once on mount to avoid infinite loops
+
   const handlePickImage = async () => {
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -76,9 +85,9 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
     onChange('targetWord', text);
     setSynonymError('');
 
-    const parts = text.split('=').map(p => p.trim());
+    const parts = text.split(/[=/;,]+/).map(p => p.trim()).filter(p => p);
     if (parts.length < 2 || !parts[0] || !parts[1]) {
-      setSynonymSuggestions([]);
+      // Don't clear all suggestions, just clear validation error and related forms
       setRelatedFormsSuggestions([]);
       return;
     }
@@ -114,9 +123,10 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
 
     setIsGeneratingAI(true);
     try {
-      const wordOnly = data.targetWord.includes('=') ? data.targetWord.split('=')[0].trim() : data.targetWord;
+      const wordOnly = data.targetWord.split(/[=/;,]+/)[0].trim();
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/ai-generate`, {
-        target_word: wordOnly
+        target_word: wordOnly,
+        native_meaning: data.nativeMeaning
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -130,9 +140,11 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
         onChange('exampleNative', aiData.example_native || '');
 
         // Cập nhật các gợi ý để user chọn nhanh
-        if (aiData.synonyms_list) setSynonymSuggestions(aiData.synonyms_list);
+        if (aiData.synonyms_list && aiData.synonyms_list.length > 0) {
+          setSynonymSuggestions(aiData.synonyms_list);
+        }
         if (aiData.related_forms_list) setRelatedFormsSuggestions(aiData.related_forms_list);
-
+        
         if (aiData.image_url) onChange('imageUri', aiData.image_url);
       }
     } catch (err) {
@@ -218,7 +230,7 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
                 key={idx}
                 style={styles.chip}
                 onPress={() => {
-                  const parts = data.targetWord.split('=').map(p => p.trim()).filter(p => p);
+                  const parts = data.targetWord.split(/[=/;,]+/).map(p => p.trim()).filter(p => p);
                   const baseWord = parts[0];
                   let currentSyns = parts.slice(1);
 
@@ -326,13 +338,25 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
       </View>
 
       {showSaveButton && onSave && (
-        <TouchableOpacity
-          style={styles.saveBtn}
-          onPress={onSave}
-          disabled={isSaving}
-        >
-          {isSaving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveBtnText}>Lưu thay đổi</Text>}
-        </TouchableOpacity>
+        <View style={onDelete ? styles.buttonRow : null}>
+          {onDelete && (
+            <TouchableOpacity
+              style={[styles.deleteBtnAlt, isSaving && { opacity: 0.5 }]}
+              onPress={onDelete}
+              disabled={isSaving}
+            >
+              <Ionicons name="trash-outline" size={20} color="#F44336" />
+              <Text style={styles.deleteBtnTextAlt}>Xóa</Text>
+            </TouchableOpacity>
+          )}
+          <TouchableOpacity
+            style={[styles.saveBtn, onDelete && { flex: 2, marginTop: 0 }]}
+            onPress={onSave}
+            disabled={isSaving}
+          >
+            {isSaving ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveBtnText}>{onDelete ? 'Lưu từ' : 'Lưu thay đổi'}</Text>}
+          </TouchableOpacity>
+        </View>
       )}
     </View>
   );
@@ -490,5 +514,28 @@ const getStyles = (Colors: any) => StyleSheet.create({
   saveBtnText: {
     color: '#fff',
     fontWeight: '800',
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+    alignItems: 'center',
+  },
+  deleteBtnAlt: {
+    flex: 1,
+    height: 60,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+    backgroundColor: '#FEF2F2',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
+  },
+  deleteBtnTextAlt: {
+    color: '#F44336',
+    fontWeight: '700',
+    fontSize: 15,
   },
 });

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView, StatusBar, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, SafeAreaView, StatusBar, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { VocabForm } from '../../components/VocabForm';
@@ -31,18 +31,44 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
+  const handleDelete = async () => {
+    Alert.alert(
+      'Xác nhận',
+      'Bạn có chắc chắn muốn xóa từ vựng này khỏi topic không?',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        { 
+          text: 'Xóa', 
+          style: 'destructive',
+          onPress: async () => {
+            setIsSaving(true);
+            try {
+              const res = await axios.delete(`${ENDPOINTS.API_URL}/vocabulary/${vocabId}`, {
+                headers: { Authorization: `Bearer ${token}` }
+              });
+
+              if (res.data.success) {
+                showAlert('Thành công', 'Đã xóa từ vựng!', 'success', () => {
+                  navigation.goBack();
+                });
+              }
+            } catch (err: any) {
+              showAlert('Lỗi', err.response?.data?.message || 'Không thể xóa từ vựng lúc này.', 'error');
+              setIsSaving(false);
+            }
+          }
+        }
+      ]
+    );
+  };
+
   const handleSave = async () => {
     if (!formData.targetWord.trim()) return showAlert('Lỗi', 'Tên từ vựng không được để trống', 'error');
     
     setIsSaving(true);
     try {
       const data = new FormData();
-      // Parse word and synonym from targetWord input (car = auto)
-      const wordParts = formData.targetWord.split('=').map((p: string) => p.trim());
-      data.append('target_word', wordParts[0]);
-      if (wordParts.length > 1) {
-          data.append('synonym', wordParts.slice(1).join(', '));
-      }
+      data.append('target_word', formData.targetWord.trim());
 
       data.append('native_meaning', formData.nativeMeaning);
       data.append('type', formData.type);
@@ -117,11 +143,13 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
             data={formData} 
             onChange={handleFieldChange} 
             onSave={handleSave}
+            onDelete={handleDelete}
             isSaving={isSaving}
             showSaveButton={true}
           />
           
-          <View style={{ height: 40 }} />
+          
+          <View style={{ height: 60 }} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -176,5 +204,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#64748B',
     lineHeight: 18,
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 24,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  deleteBtnText: {
+    color: '#F44336',
+    fontSize: 15,
+    fontWeight: '600',
   },
 });

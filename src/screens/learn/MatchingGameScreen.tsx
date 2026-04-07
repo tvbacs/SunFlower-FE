@@ -169,7 +169,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* HEADER */}
       <View style={styles.header}>
         {mode === 'reinforcement' ? (
@@ -184,8 +184,8 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
       </View>
 
       <ScrollView 
-        contentContainerStyle={{ flexGrow: 1 }} 
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 120 }} 
+        showsVerticalScrollIndicator={true}
       >
         {!isPlaying && !isGameOver ? (
           <View style={styles.introContainer}>
