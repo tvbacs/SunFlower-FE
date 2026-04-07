@@ -3,8 +3,8 @@ import { useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const lightColors = {
-  primary: '#FFDE38',
-  primaryDark: '#E6C62C',
+  primary: '#1A2D42',
+  primaryDark: '#0F1E2E',
   background: '#FFFFFF',
   surface: '#F5F5F5',
   surfaceLight: '#FBFBFB',
@@ -19,8 +19,8 @@ export const lightColors = {
 };
 
 export const darkColors = {
-  primary: '#FFDE38',
-  primaryDark: '#E6C62C', // primary colors remain to keep brand identity
+  primary: '#1A2D42',
+  primaryDark: '#0F1E2E', // primary colors remain to keep brand identity
   background: '#121212',
   surface: '#1E1E1E',
   surfaceLight: '#2C2C2C',

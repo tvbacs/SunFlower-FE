@@ -484,9 +484,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   input: {
     backgroundColor: Colors.background,
-    borderRadius: 12,
+    borderRadius: 24,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
     fontSize: 15,
     color: Colors.text,
     borderWidth: 1,
@@ -499,8 +499,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   primaryBtn: {
     backgroundColor: Colors.primary,
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 16,
+    borderRadius: 24,
     alignItems: 'center',
     marginTop: 16,
   },
@@ -519,8 +519,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    height: 48,
-    borderRadius: 12,
+    height: 56,
+    borderRadius: 24,
     gap: 6,
   },
   aiBtnText: {
@@ -535,7 +535,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   imagePickerBtn: {
     width: '100%',
     height: 120,
-    borderRadius: 12,
+    borderRadius: 24,
     backgroundColor: '#F5F5F5',
     borderWidth: 1,
     borderColor: '#EAEAEA',
@@ -560,7 +560,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   formCard: {
     backgroundColor: '#fff',
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: '#EAEAEA',
     shadowColor: '#000',
@@ -581,8 +581,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#E3F2FD',
-    paddingVertical: 14,
-    borderRadius: 12,
+    paddingVertical: 16,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: '#90CAF9',
     borderStyle: 'dashed',
@@ -597,6 +597,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
   doneBtn: {
     marginTop: 20,
     paddingVertical: 14,
+    height: 60,
+    borderRadius: 24,
     alignItems: 'center',
   },
   doneBtnText: {

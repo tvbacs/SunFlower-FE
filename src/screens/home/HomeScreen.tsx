@@ -1,6 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useCallback, useMemo, useRef } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, ScrollView, Modal, ActivityIndicator, TextInput, Alert, KeyboardAvoidingView, Platform, Animated, AppState } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, ScrollView, Modal, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Animated, AppState } from 'react-native';
+import { Text, TextInput } from "../../components/common/CustomText";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useScrollToTop } from '@react-navigation/native';
 import dayjs from 'dayjs';
@@ -13,6 +14,8 @@ import axios from 'axios';
 import { useAuthStore } from '../../store/authStore';
 import { useSettingsStore } from '../../store/settingsStore';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import Feather from 'react-native-vector-icons/Feather';
 import { useAlert } from '../../contexts/AlertContext';
 import { PostItem } from '../../components/PostItem';
 import { registerForPushNotificationsAsync, scheduleSmartReminder } from '../../utils/notifications';
@@ -23,6 +26,7 @@ import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { CommonActions } from '@react-navigation/native';
 import { Skeleton } from '../../components/common/Skeleton';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
+import { AnimatedFrame } from '../../components/common/AnimatedFrame';
 
 const AXIOS_TIMEOUT = 25000; // 25s timeout for safer network handling (Handles cold starts)
 
@@ -398,12 +402,51 @@ export const HomeScreen = ({ navigation, route }: any) => {
 
       {/* HEADER CHUNG */}
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {/* <Ionicons name="flower" size={26} color="#FFA000" style={{ marginRight: 6 }} /> */}
-            <Text style={styles.appName}>SunFlower</Text>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity 
+            style={styles.avatarBtn} 
+            onPress={() => navigation.navigate('Profile')}
+            activeOpacity={0.8}
+          >
+            <View style={{ width: 42, height: 42, position: 'relative' }}>
+              {currentUser?.avatar_url ? (
+                <Image 
+                  source={{ uri: currentUser.avatar_url }} 
+                  style={[
+                    styles.headerAvatar, 
+                    currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame]?.color 
+                      ? { borderColor: SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].color, borderWidth: 2 } 
+                      : null
+                  ]} 
+                />
+              ) : (
+                <View style={[
+                  styles.headerAvatar, 
+                  { backgroundColor: Colors.primary + '15', justifyContent: 'center', alignItems: 'center' },
+                  currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame]?.color 
+                    ? { borderColor: SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].color, borderWidth: 2 } 
+                    : { borderWidth: 2, borderColor: Colors.primary }
+                ]}>
+                  <Ionicons name="person" size={20} color={Colors.primary} />
+                </View>
+              )}
+              {currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame] && (
+                <AnimatedFrame
+                  source={SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].image}
+                  style={{ width: 18, height: 18, position: 'absolute', bottom: -2, right: -2, zIndex: 10, borderRadius: 9 }}
+                  frameId={currentUser.equipped_avatar_frame}
+                />
+              )}
+            </View>
+          </TouchableOpacity>
+          <View style={{ marginLeft: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: '700', color: Colors.text }}>
+              Hello, {currentUser?.username?.split(' ')[0] || 'bạn'}
+            </Text>
+            <Text style={{ fontSize: 12, color: Colors.textSecondary, marginTop: 1 }}>
+              {dayjs().format('dddd, DD MMM')}
+            </Text>
           </View>
-          <Text style={styles.appTagline}>Học & Kết nối</Text>
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -533,7 +576,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
                             color={goldenTimeCount > 0 ? '#D97706' : '#B45309'}
                           />
                         </View>
-                        <Text style={[styles.goldenTimeBadgeTitle, (goldenTimeCount === 0) && { color: '#92400E', fontSize: 16 }]}>
+                        <Text style={[styles.goldenTimeBadgeTitle, (goldenTimeCount === 0) && { color: Colors.text, fontSize: 16 }]}>
                           {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Hẹn gặp lại!' : 'Bắt đầu học')}
                         </Text>
                         <Text style={styles.goldenTimeBadgeSub} numberOfLines={1}>
@@ -573,13 +616,13 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   </View>
                   <View style={styles.chartBars}>
                     {[
-                      { label: 'Lv1', sub: '10ph', key: '1', color: '#BDBDBD' },
-                      { label: 'Lv2', sub: '1h', key: '2', color: '#FFCA28' },
-                      { label: 'Lv3', sub: '1ng', key: '3', color: '#FF7043' },
-                      { label: 'Lv4', sub: '3ng', key: '4', color: '#66BB6A' },
-                      { label: 'Lv5', sub: '7ng', key: '5', color: '#29B6F6' },
-                      { label: 'Lv6', sub: '14n', key: '6', color: '#AB47BC' },
-                      { label: 'Nhớ sâu', sub: '30ng', key: 'Nhớ sâu', color: '#1E88E5' },
+                      { label: 'Lv1', key: '1', color: '#BDBDBD' },
+                      { label: 'Lv2', key: '2', color: '#FFCA28' },
+                      { label: 'Lv3', key: '3', color: '#FF7043' },
+                      { label: 'Lv4', key: '4', color: '#66BB6A' },
+                      { label: 'Lv5', key: '5', color: '#29B6F6' },
+                      { label: 'Lv6', key: '6', color: '#AB47BC' },
+                      { label: 'Nhớ sâu', key: 'Nhớ sâu', color: '#1E88E5' },
                     ].map((bar, i) => {
                       const val = vocabStats.levels[bar.key] || 0;
                       const maxCount = Math.max(...Object.values(vocabStats.levels) as number[], 1);
@@ -592,7 +635,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
                           </View>
                           <View style={styles.chartBarLabelContainer}>
                             <Text style={[styles.chartBarLabel, bar.key === 'Nhớ sâu' && { fontSize: 9, textAlign: 'center' }]}>{bar.label}</Text>
-                            <Text style={styles.chartBarSubLabel}>{bar.sub}</Text>
                           </View>
                         </View>
                       );
@@ -607,10 +649,9 @@ export const HomeScreen = ({ navigation, route }: any) => {
             <View style={styles.communitySection}>
               <View style={styles.communitySectionHeader}>
                 <View style={styles.communitySectionTitleRow}>
-                  <Ionicons name="globe" size={18} color={Colors.primary} />
                   <Text style={styles.communitySectionTitle}>Cộng đồng chia sẻ</Text>
+                  <Text style={styles.communitySectionSub}>Topic từ mọi người</Text>
                 </View>
-                <Text style={styles.communitySectionSub}>Topic từ mọi người</Text>
               </View>
 
               {isLoadingCommunity && communityTopics.length === 0 ? (
@@ -694,8 +735,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
                             <Text style={styles.communityCardSavedText}>Đã lưu</Text>
                           </View>
                         ) : isMine ? (
-                          <View style={[styles.communityCardSavedBadge, { backgroundColor: '#FFD700' }]}>
-                            <Text style={[styles.communityCardSavedText, { color: '#000' }]}>Của tôi</Text>
+                          <View style={styles.communityCardSavedBadge}>
+                            <Text style={styles.communityCardSavedText}>Của tôi</Text>
                           </View>
                         ) : null}
                         <View style={styles.communityCardBody}>
@@ -732,7 +773,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
             <View style={styles.aiFlashcardContainer}>
               <View style={styles.aiHeader}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Ionicons name="sparkles" size={18} color={Colors.primary} />
                   <Text style={styles.aiTitle}>Gợi ý từ vựng</Text>
                 </View>
                 <TouchableOpacity
@@ -759,9 +799,9 @@ export const HomeScreen = ({ navigation, route }: any) => {
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
                   {aiFlashcards.map((fc, idx) => (
                     <View key={idx} style={styles.aiFlashcardItem}>
-                      <View>
-                        <Text style={styles.fcWordEn}>{fc.target_word}</Text>
-                        <Text style={styles.fcPronunciation}>{fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text></Text>
+                      <View style={{ width: 160, marginRight: 10 }}>
+                        <Text style={styles.fcWordEn} numberOfLines={1} ellipsizeMode="tail">{fc.target_word}</Text>
+                        <Text style={styles.fcPronunciation} numberOfLines={1} ellipsizeMode="tail">{fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text></Text>
                         <Text style={styles.fcWordVi} numberOfLines={2}>{fc.native_meaning}</Text>
                       </View>
                       <TouchableOpacity
@@ -778,7 +818,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
                           setSaveVocabModalVisible(true);
                         }}
                       >
-                        <Ionicons name="add" size={24} color="#000" />
+                        <Feather name="bookmark" size={26} color={Colors.textSecondary} />
                       </TouchableOpacity>
                     </View>
                   ))}
@@ -950,26 +990,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     backgroundColor: Colors.white,
   },
-  headerLeft: {
-    flexDirection: 'column',
-  },
-  appName: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: Colors.primary,
-    letterSpacing: 0.5,
-  },
-  appTagline: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-    marginTop: -1,
-  },
-  avatarBtn: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
-  headerAvatar: { width: 40, height: 40, borderRadius: 20, resizeMode: 'cover', borderWidth: 1, borderColor: '#FFDE38' },
+  avatarBtn: { width: 46, height: 46, justifyContent: 'center', alignItems: 'center' },
+  headerAvatar: { width: 42, height: 42, borderRadius: 21, resizeMode: 'cover', borderWidth: 2, borderColor: Colors.primary },
   createPostBtn: {
     padding: 4,
   },
@@ -1016,7 +1042,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'space-between',
   },
   heroBannerLabel: {
-    color: 'rgba(0,0,0,0.85)',
+    color: 'rgba(255,255,255,0.85)',
     fontSize: 13,
     fontWeight: '800',
     letterSpacing: 0.8,
@@ -1026,25 +1052,25 @@ const getStyles = (Colors: any) => StyleSheet.create({
   heroBigNum: {
     fontSize: 52,
     fontWeight: '900',
-    color: '#000',
+    color: '#FFFFFF',
     lineHeight: 56,
   },
   heroTotalNum: {
     fontSize: 22,
-    color: 'rgba(0,0,0,0.7)',
+    color: 'rgba(255,255,255,0.7)',
     marginBottom: 8,
     marginLeft: 2,
     fontWeight: '700',
   },
   heroUnitText: {
     fontSize: 16,
-    color: 'rgba(0,0,0,0.5)',
+    color: 'rgba(255,255,255,0.5)',
     marginBottom: 8,
     fontWeight: '700',
   },
   heroProgressTrack: {
     height: 10,
-    backgroundColor: 'rgba(0,0,0,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.2)',
     borderRadius: 5,
     marginTop: 10,
     marginBottom: 6,
@@ -1057,7 +1083,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 5,
   },
   heroProgressLabel: {
-    color: '#000',
+    color: '#FFFFFF',
     fontSize: 13,
     fontWeight: '800',
   },
@@ -1100,12 +1126,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
   goldenTimeBadgeTitle: {
     fontSize: 18,
     fontWeight: '900',
-    color: '#D97706',
+    color: Colors.primary,
   },
   goldenTimeBadgeSub: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#92400E',
+    color: Colors.primary + 'B0',
     marginTop: 2,
     textAlign: 'center',
     textTransform: 'uppercase',
@@ -1190,9 +1216,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
 
   goldenTimeMiniBanner: {
-    backgroundColor: '#FFF8E1',
+    backgroundColor: Colors.primary + '08',
     borderWidth: 1,
-    borderColor: '#FFC107',
+    borderColor: Colors.primary + '20',
     borderRadius: 12,
     paddingVertical: 10,
     paddingHorizontal: 12,
@@ -1204,7 +1230,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   goldenTimeMiniTitle: {
     fontSize: 13,
     fontWeight: '800',
-    color: '#F57C00',
+    color: Colors.primary,
   },
   goldenTimeMiniDesc: {
     fontSize: 11,
@@ -1214,25 +1240,27 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   filterTabs: {
     flexDirection: 'row',
-    backgroundColor: Colors.border,
-    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 30,
     padding: 4,
     marginBottom: 20,
     marginHorizontal: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   filterTab: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 14,
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: 30,
   },
   filterTabActive: {
     backgroundColor: Colors.white,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 2,
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
   },
   filterTabText: {
     fontSize: 14,
@@ -1240,8 +1268,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.textSecondary,
   },
   filterTabTextActive: {
-    color: Colors.text,
-    fontWeight: '700',
+    color: Colors.primary,
+    fontWeight: '800',
   },
   aiFlashcardContainer: {
     marginBottom: 20,
@@ -1264,9 +1292,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     gap: 4,
     backgroundColor: Colors.primary + '15',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 20,
   },
   aiReloadText: {
     fontSize: 12,
@@ -1275,29 +1303,31 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   aiFlashcardScroll: {
     paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingBottom: 12,
     gap: 12,
   },
   aiFlashcardItem: {
     backgroundColor: Colors.white,
-    borderWidth: 1,
-    borderColor: Colors.border,
     width: 240,
-    borderRadius: 16,
+    borderRadius: 24, // Tăng từ 16 lên 24
     padding: 16,
+    borderWidth: 1,
+    borderColor: '#F0F0F0',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-    marginRight: 12, // fallback margin if gap isn't supported perfectly
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 3,
+    marginRight: 12,
   },
   fcWordEn: {
     fontSize: 18,
     fontWeight: '800',
-    color: Colors.primary,
+    color: '#0084FF',
     marginBottom: 2,
   },
   fcPronunciation: {
@@ -1306,7 +1336,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 6,
   },
   fcType: {
-    color: '#FF9800',
+    color: '#0084FF',
     fontStyle: 'italic',
   },
   fcWordVi: {
@@ -1316,16 +1346,21 @@ const getStyles = (Colors: any) => StyleSheet.create({
     width: 140,
   },
   fcAddBtn: {
-    backgroundColor: Colors.primary,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    backgroundColor: 'transparent',
+  },
+  fcAddBtnText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#111827',
   },
   postCard: {
     backgroundColor: Colors.white,
-    borderRadius: 18,
+    borderRadius: 28,
     marginHorizontal: 16,
     marginBottom: 16,
     padding: 16,
@@ -1361,7 +1396,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   streakContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF3E0',
+    backgroundColor: Colors.primary + '10',
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
@@ -1369,7 +1404,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   streakText: {
     marginLeft: 4,
     fontWeight: '700',
-    color: '#FF9800',
+    color: Colors.primary,
     fontSize: 14,
   },
 
@@ -1614,20 +1649,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 12,
   },
   communitySectionTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 2,
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    marginBottom: 4,
   },
   communitySectionTitle: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: '700',
     color: Colors.text,
   },
   communitySectionSub: {
     fontSize: 13,
     color: Colors.textSecondary,
-    marginLeft: 24,
+    marginTop: 2,
   },
   communityScroll: {
     paddingHorizontal: 16,
@@ -1637,7 +1671,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   communityCard: {
     width: 150,
     backgroundColor: Colors.white,
-    borderRadius: 16,
+    borderRadius: 24, // Tăng từ 16 lên 24
     padding: 12,
     borderWidth: 1,
     borderColor: '#F0F0F0',
@@ -1650,7 +1684,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   communityCardImg: {
     width: '100%',
     height: 80,
-    borderRadius: 10,
+    borderRadius: 16, // Tăng từ 10 lên 16 cho khớp với Card 24
     marginBottom: 10,
     resizeMode: 'cover',
   },
@@ -1671,7 +1705,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   communityCardName: {
     fontSize: 14,
     fontWeight: '700',
-    color: Colors.text,
+    color: Colors.primary,
     lineHeight: 20,
     marginBottom: 3,
   },
@@ -1716,15 +1750,15 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 3,
-    backgroundColor: '#4CAF50',
+    backgroundColor: 'rgba(0, 132, 255, 0.8)', // Màu xanh sáng đậm hơn theo yêu cầu (0.8)
     borderRadius: 6,
     paddingHorizontal: 6,
     paddingVertical: 3,
   },
   communityCardSavedText: {
     fontSize: 10,
-    fontWeight: '700',
-    color: '#fff',
+    fontWeight: '800',
+    color: '#FFF', // Đổi về trắng để nổi bật trên nền đậm
   },
   communityEmpty: {
     marginHorizontal: 16,

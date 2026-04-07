@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration, ScrollView } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -176,102 +176,106 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
            <View style={{ width: 40 }} />
         ) : (
            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-             <Ionicons name="arrow-back" size={26} color="#000" />
-
+             <Ionicons name="arrow-back" size={26} color="#FFF" />
            </TouchableOpacity>
         )}
         <Text style={styles.headerTitle}>Matching Game</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      {!isPlaying && !isGameOver ? (
-        <View style={styles.introContainer}>
-          <Ionicons name="game-controller" size={80} color={Colors.primary} />
-          <Text style={styles.introTitle}>Trò Chơi Nối Từ</Text>
-          <Text style={styles.introDesc}>
-            Ghép các từ tiếng Anh với nghĩa tiếng Việt tương ứng càng nhanh càng tốt trong {duration} giây!
-          </Text>
-          <Text style={styles.subjectText}>Chủ đề: {title || 'Ôn tập'}</Text>
-          <TouchableOpacity style={styles.startBtn} onPress={startGame}>
-            <Text style={styles.startBtnText}>BẮT ĐẦU</Text>
-          </TouchableOpacity>
-        </View>
-      ) : isGameOver ? (
-        <View style={styles.resultContainer}>
-          <Ionicons name="trophy" size={100} color="#FFD700" />
-          <Text style={styles.resultTitle}>HẾT GIỜ!</Text>
-          <Text style={styles.scoreText}>Điểm của bạn: {score}</Text>
-          <View style={styles.resultBtnRow}>
-            <TouchableOpacity style={styles.retryBtn} onPress={startGame}>
-              <Text style={styles.retryBtnText}>Chơi lại lần nữa</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.quitBtn} onPress={() => navigation.goBack()}>
-              <Text style={styles.quitBtnText}>Thoát</Text>
+      <ScrollView 
+        contentContainerStyle={{ flexGrow: 1 }} 
+        showsVerticalScrollIndicator={false}
+      >
+        {!isPlaying && !isGameOver ? (
+          <View style={styles.introContainer}>
+            <Ionicons name="game-controller" size={80} color={Colors.primary} />
+            <Text style={styles.introTitle}>Trò Chơi Nối Từ</Text>
+            <Text style={styles.introDesc}>
+              Ghép các từ tiếng Anh với nghĩa tiếng Việt tương ứng càng nhanh càng tốt trong {duration} giây!
+            </Text>
+            <Text style={styles.subjectText}>Chủ đề: {title || 'Ôn tập'}</Text>
+            <TouchableOpacity style={styles.startBtn} onPress={startGame}>
+              <Text style={styles.startBtnText}>BẮT ĐẦU</Text>
             </TouchableOpacity>
           </View>
-        </View>
-      ) : (
-        <View style={styles.gameBoard}>
-          <View style={styles.topBar}>
-            <View style={styles.timerBadge}>
-              <Ionicons name="time-outline" size={22} color="#FFF" />
-              <Text style={styles.timerText}>{timeLeft}s</Text>
-            </View>
-            <View style={styles.scoreBadge}>
-              <Text style={styles.scoreLabel}>Điểm:</Text>
-              <Text style={styles.scoreValue}>{score}</Text>
+        ) : isGameOver ? (
+          <View style={styles.resultContainer}>
+            <Ionicons name="trophy" size={100} color="#FFD700" />
+            <Text style={styles.resultTitle}>HẾT GIỜ!</Text>
+            <Text style={styles.scoreText}>Điểm của bạn: {score}</Text>
+            <View style={styles.resultBtnRow}>
+              <TouchableOpacity style={styles.retryBtn} onPress={startGame}>
+                <Text style={styles.retryBtnText}>Chơi lại lần nữa</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.quitBtn} onPress={() => navigation.goBack()}>
+                <Text style={styles.quitBtnText}>Thoát</Text>
+              </TouchableOpacity>
             </View>
           </View>
+        ) : (
+          <View style={styles.gameBoard}>
+            <View style={styles.topBar}>
+              <View style={styles.timerBadge}>
+                <Ionicons name="time-outline" size={22} color="#FFF" />
+                <Text style={styles.timerText}>{timeLeft}s</Text>
+              </View>
+              <View style={styles.scoreBadge}>
+                <Text style={styles.scoreLabel}>Điểm:</Text>
+                <Text style={styles.scoreValue}>{score}</Text>
+              </View>
+            </View>
 
-          <Animated.View style={[styles.cardsContainer, { transform: [{ translateX: shakeAnim }] }]}>
-            <View style={styles.column}>
-              {leftItems.map((item) => {
-                const isMatched = matchedIds.has(item.id);
-                const isSelected = selectedLeft === item.id;
-                
-                if (isMatched) return <View key={item.id} style={styles.cardEmpty} />;
-                
-                return (
-                  <TouchableOpacity 
-                    key={item.id} 
-                    style={[styles.card, isSelected && styles.cardSelectedLeft]}
-                    onPress={() => handleSelect(item, 'left')}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>
-                      {item.text.split('=')[0].trim()}
-                    </Text>
-                    {item.pos ? (
-                      <Text style={[styles.cardText, {fontWeight: '900', color: Colors.primary, marginTop: 4}, isSelected && styles.cardTextSelected]}>
-                        ({item.pos})
+            <Animated.View style={[styles.cardsContainer, { transform: [{ translateX: shakeAnim }] }]}>
+              <View style={styles.column}>
+                {leftItems.map((item) => {
+                  const isMatched = matchedIds.has(item.id);
+                  const isSelected = selectedLeft === item.id;
+                  
+                  if (isMatched) return <View key={item.id} style={styles.cardEmpty} />;
+                  
+                  return (
+                    <TouchableOpacity 
+                      key={item.id} 
+                      style={[styles.card, isSelected && styles.cardSelectedLeft]}
+                      onPress={() => handleSelect(item, 'left')}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>
+                        {item.text.split('=')[0].trim()}
                       </Text>
-                    ) : null}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            <View style={styles.column}>
-              {rightItems.map((item) => {
-                const isMatched = matchedIds.has(item.id);
-                const isSelected = selectedRight === item.id;
-                
-                if (isMatched) return <View key={item.id} style={styles.cardEmpty} />;
-                
-                return (
-                  <TouchableOpacity 
-                    key={item.id} 
-                    style={[styles.card, isSelected && styles.cardSelectedRight]}
-                    onPress={() => handleSelect(item, 'right')}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>{item.text}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </Animated.View>
-        </View>
-      )}
+                      {item.pos ? (
+                        <Text style={[styles.cardText, {fontWeight: '900', color: Colors.primary, marginTop: 4}, isSelected && styles.cardTextSelected]}>
+                          ({item.pos})
+                        </Text>
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+              <View style={styles.column}>
+                {rightItems.map((item) => {
+                  const isMatched = matchedIds.has(item.id);
+                  const isSelected = selectedRight === item.id;
+                  
+                  if (isMatched) return <View key={item.id} style={styles.cardEmpty} />;
+                  
+                  return (
+                    <TouchableOpacity 
+                      key={item.id} 
+                      style={[styles.card, isSelected && styles.cardSelectedRight]}
+                      onPress={() => handleSelect(item, 'right')}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>{item.text}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </Animated.View>
+          </View>
+        )}
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -282,7 +286,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: '#F3F4F6', // Nền xám nhạt hiện đại
   },
   header: {
-    paddingTop: 45,
+    paddingTop: 15,
     paddingHorizontal: 20,
     paddingBottom: 15,
     backgroundColor: Colors.primary,
@@ -296,7 +300,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
-    color: '#000',
+    color: '#FFF',
   },
 
   introContainer: {
@@ -308,7 +312,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   introTitle: {
     fontSize: 28,
     fontWeight: '800',
-    color: Colors.text,
+    color: '#0084FF', // Bright Blue
     marginTop: 20,
     marginBottom: 10,
   },
@@ -337,7 +341,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 6,
   },
   startBtnText: {
-    color: '#000',
+    color: '#FFF',
     fontSize: 20,
     fontWeight: '800',
 
@@ -373,7 +377,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 12,
   },
   retryBtnText: {
-    color: '#000',
+    color: '#FFF',
     fontSize: 16,
     fontWeight: '700',
   },
@@ -469,12 +473,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginVertical: 6,
   },
   cardSelectedLeft: {
-    borderColor: '#FBC02D',
-    backgroundColor: '#FFF9C4',
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primary + '15',
   },
   cardSelectedRight: {
-    borderColor: '#FBC02D',
-    backgroundColor: '#FFF9C4',
+    borderColor: Colors.primary,
+    backgroundColor: Colors.primary + '15',
   },
   cardText: {
     fontSize: 15,
@@ -483,6 +487,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
     textAlign: 'center',
   },
   cardTextSelected: {
-    color: '#000',
+    color: Colors.primary,
   },
 });

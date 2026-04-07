@@ -44,15 +44,14 @@ const AnimatedMenuCard = ({ title, subtitle, icon, color, darkColor, onPress, st
       style={{ width: CARD_WIDTH, marginBottom: 15 }}
     >
       <Animated.View style={[styles.cardContainer, { transform: [{ scale }] }]}>
-        <View style={[styles.cardShadow, { backgroundColor: darkColor }]} />
-        <View style={[styles.cardFront, { backgroundColor: color }]}>
-          <Ionicons name={icon} size={64} color="#FFF" style={styles.cardBgIcon} />
-          
-          <View style={[styles.iconCircle, { backgroundColor: darkColor }]}>
-            <Ionicons name={icon} size={28} color="#FFF" />
+        <View style={styles.cardFront}>
+          <View style={[styles.iconCircle, { backgroundColor: color + '15' }]}>
+            <Ionicons name={icon} size={24} color={darkColor || color} />
           </View>
-          <Text style={styles.menuTitle}>{title}</Text>
-          <Text style={styles.menuDesc}>{subtitle}</Text>
+          <View>
+            <Text style={styles.menuTitle}>{title}</Text>
+            <Text style={styles.menuDesc}>{subtitle}</Text>
+          </View>
         </View>
       </Animated.View>
     </TouchableOpacity>
@@ -188,7 +187,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
             style={styles.importTopicBtnPremium} 
             onPress={() => setShowImportModal(true)}
           >
-            <Ionicons name="download-outline" size={22} color="#000" />
+            <Ionicons name="download-outline" size={22} color="#FFF" />
 
           </TouchableOpacity>
         </View>
@@ -223,7 +222,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 {isImporting ? (
                   <SunFlowerLoading size={24} />
                 ) : (
-                  <Text style={[styles.testBtnText, { color: '#000' }]}>Tải về Máy</Text>
+                  <Text style={[styles.testBtnText, { color: '#FFF' }]}>Tải về Máy</Text>
                 )}
 
               </TouchableOpacity>
@@ -237,7 +236,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={onRefresh}
-          contentContainerStyle={{ paddingBottom: 20, paddingTop: 10, flexGrow: 1 }}
+          contentContainerStyle={{ paddingBottom: 100, paddingTop: 10, flexGrow: 1 }}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Ionicons name="albums-outline" size={80} color="#E5E7EB" />
@@ -247,7 +246,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 style={styles.addBtnEmpty} 
                 onPress={() => navigation.navigate('CreateTopic')}
               >
-                <Ionicons name="add-circle" size={20} color="#000" style={{ marginRight: 8 }} />
+                <Ionicons name="add-circle" size={20} color="#FFF" style={{ marginRight: 8 }} />
                 <Text style={styles.addBtnEmptyText}>Tạo Topic mới</Text>
 
               </TouchableOpacity>
@@ -265,45 +264,56 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 imageUrl: item.image_url
               })}
             >
-              <View style={[styles.topicIconFrame, { backgroundColor: item.image_url ? 'transparent' : '#EEF2FF' }]}>
+              <View style={[styles.topicImageWrapper, { backgroundColor: item.image_url ? '#F3F4F6' : '#EEF2FF' }]}>
                 {item.image_url ? (
-                  <Image source={{ uri: item.image_url }} style={styles.topicImage} />
+                  <Image source={{ uri: item.image_url }} style={styles.topicImageLarge} />
                 ) : (
-                  <View style={styles.topicLetterBg}>
-                    <Text style={[styles.topicLetter, { color: '#4F46E5' }]}>{item.name.charAt(0).toUpperCase()}</Text>
-                  </View>
+                  <Text style={[styles.topicLetter, { color: '#4F46E5' }]}>{item.name.charAt(0).toUpperCase()}</Text>
                 )}
               </View>
 
-
-
-              <View style={styles.topicInfo}>
-                <View style={styles.topicTitleRow}>
-                  <Text style={styles.topicTitleText} numberOfLines={1}>{item.name}</Text>
-                  {item.is_public ? (
-                    <Ionicons name="globe-outline" size={14} color="#3B82F6" style={{ marginLeft: 6 }} />
-                  ) : (
-                    <Ionicons name="lock-closed-outline" size={14} color="#94A3B8" style={{ marginLeft: 6 }} />
-                  )}
-                </View>
-
-                
-                <View style={styles.topicMetaRow}>
-                  <View style={[styles.countBadge, { backgroundColor: '#EFF6FF' }]}>
-                    <Ionicons name="book-outline" size={12} color="#3B82F6" />
-                    <Text style={[styles.countText, { color: '#3B82F6' }]}>{item.vocab_count || 0} từ</Text>
+              <View style={styles.topicInfoContainer}>
+                <View>
+                  <Text style={styles.topicTitleBold} numberOfLines={1} ellipsizeMode="tail">{item.name}</Text>
+                  
+                  <View style={styles.topicAuthorRow}>
+                    {item.is_public ? (
+                      <Ionicons name="globe-outline" size={14} color="#9CA3AF" style={{ marginRight: 4 }} />
+                    ) : (
+                      <Ionicons name="lock-closed-outline" size={14} color="#9CA3AF" style={{ marginRight: 4 }} />
+                    )}
+                    <Text style={styles.topicAuthorText} numberOfLines={1}>
+                      Chủ đề • {item.vocab_count || 0} từ
+                    </Text>
                   </View>
-                  {item.description ? (
-                    <Text style={styles.topicDescText} numberOfLines={1}> • {item.description}</Text>
-                  ) : (
-                    <Text style={styles.topicDescText} numberOfLines={1}> • Bắt đầu học ngay</Text>
-                  )}
+
+                  <View style={styles.progressBarWrapper}>
+                    <View style={styles.progressTrack}>
+                      <View 
+                        style={[
+                          styles.progressFill, 
+                          { 
+                            width: item.vocab_count > 0 
+                              ? `${Math.min(((item.learned_count || 0) / item.vocab_count) * 100, 100)}%` 
+                              : '0%' 
+                          }
+                        ]} 
+                      />
+                    </View>
+                    <View style={styles.progressTextRow}>
+                      <Text style={styles.progressStatusText}>Tiến độ</Text>
+                      <Text style={styles.progressPercentText}>
+                        <Text style={{ fontWeight: '700', color: Colors.primary }}>{item.learned_count || 0}</Text> / {item.vocab_count || 0}
+                      </Text>
+                    </View>
+                  </View>
                 </View>
 
-              </View>
-
-              <View style={styles.topicChevron}>
-                <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+                <View style={styles.startBtnWrapper}>
+                  <View style={styles.startBtnPill}>
+                    <Text style={styles.startBtnText}>Bắt đầu học</Text>
+                  </View>
+                </View>
               </View>
             </TouchableOpacity>
           )}
@@ -321,7 +331,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           <Text style={styles.headerSubtitle}>Mài dũa ngoại ngữ mỗi ngày 🌻</Text>
         </View>
         <TouchableOpacity style={styles.settingsIconBtn} onPress={() => setShowSettings(true)}>
-          <Ionicons name="settings" size={26} color="#000" />
+          <Ionicons name="settings" size={26} color="#FFF" />
         </TouchableOpacity>
 
       </View>
@@ -385,8 +395,8 @@ export const VocabLearnScreen = ({ navigation }: any) => {
             
             <TouchableOpacity style={styles.testBtnPremium} onPress={() => speak("Hello, welcome to Sun Flower. This is your new voice.")}>
 
-              <Ionicons name="volume-high" size={22} color="#000" style={{ marginRight: 8 }} />
-              <Text style={[styles.testBtnText, { color: '#000' }]}>Nghe thử giọng này</Text>
+              <Ionicons name="volume-high" size={22} color="#FFF" style={{ marginRight: 8 }} />
+              <Text style={[styles.testBtnText, { color: '#FFF' }]}>Nghe thử giọng này</Text>
 
             </TouchableOpacity>
           </View>
@@ -395,7 +405,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 100 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -527,11 +537,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
   settingsIconBtn: {
     width: 48,
     height: 48,
-    backgroundColor: '#FFDE38', // Nổi bật với màu vàng SunFlower
+    backgroundColor: Colors.primary,
     borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#FFDE38',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -554,54 +564,41 @@ const getStyles = (Colors: any) => StyleSheet.create({
   // Animated Card Styles
   cardContainer: {
     marginBottom: 6,
-    height: 170, // Fixed card chunk height
-  },
-  cardShadow: {
-    position: 'absolute',
-    top: 6,
-    left: 0,
-    right: 0,
-    bottom: -6,
-    borderRadius: 24,
+    height: 160, 
   },
   cardFront: {
+    backgroundColor: '#FFF',
     borderRadius: 24,
-    padding: 18,
+    padding: 16,
     height: '100%',
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-    position: 'relative',
-  },
-  cardBgIcon: {
-    position: 'absolute',
-    right: -20,
-    top: -10,
-    opacity: 0.15,
-    transform: [{ rotate: '15deg' }]
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.04,
+    shadowRadius: 16,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
   },
   iconCircle: {
-    width: 50,
-    height: 50,
-    borderRadius: 18,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
-    position: 'absolute',
-    top: 18,
-    left: 18,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
+    marginBottom: 18,
   },
   menuTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
-    color: '#FFF',
+    color: '#111827',
     marginBottom: 4,
+    lineHeight: 22,
   },
   menuDesc: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.8)',
+    color: '#6B7280',
     fontWeight: '500',
   },
   
@@ -628,11 +625,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
   importTopicBtnPremium: {
     width: 44,
     height: 44,
-    backgroundColor: '#FFDE38', // Đồng bộ màu vàng
+    backgroundColor: Colors.primary,
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#FFDE38',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -641,93 +638,108 @@ const getStyles = (Colors: any) => StyleSheet.create({
 
   
   premiumTopicCard: {
-    backgroundColor: Colors.white,
-    paddingVertical: 16,
-    paddingHorizontal: 16,
-    borderRadius: 24,
+    backgroundColor: '#FFF',
+    borderRadius: 36, // Tăng từ 32 lên 36 cho mướt hơn
+    padding: 12,
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.04,
+    shadowRadius: 20,
+    elevation: 3,
     borderWidth: 1,
-    borderColor: '#F1F5F9',
+    borderColor: '#F3F4F6',
   },
-  topicIconFrame: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
+  topicImageWrapper: {
+    width: 85,
+    height: 85,
+    borderRadius: 24,
     overflow: 'hidden',
-    position: 'relative',
-  },
-  topicLetterBg: {
-    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  topicLetter: {
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  publicBadge: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    backgroundColor: '#3B82F6',
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: Colors.white,
-  },
-  topicImage: {
+  topicImageLarge: {
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
   },
-  topicInfo: {
+  topicLetter: {
+    fontSize: 48,
+    fontWeight: '900',
+  },
+  topicInfoContainer: {
     flex: 1,
     marginLeft: 16,
-    justifyContent: 'center',
+    paddingVertical: 0,
+    justifyContent: 'flex-start',
   },
-  topicTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  topicTitleText: {
-    fontSize: 18,
+  topicTitleBold: {
+    fontSize: 20,
     fontWeight: '800',
-    color: '#1F2937',
-    letterSpacing: -0.2,
+    color: '#111827',
+    lineHeight: 24,
+    letterSpacing: -0.5,
   },
-
-  topicMetaRow: {
+  topicAuthorRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    marginTop: 6,
   },
-  countBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 8,
-    gap: 4,
-  },
-  countText: {
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  topicDescText: {
-    fontSize: 14,
+  topicAuthorText: {
+    fontSize: 13,
     color: '#6B7280',
     fontWeight: '500',
-    flex: 1,
   },
-
-  topicChevron: {
-    marginLeft: 4,
+  progressBarWrapper: {
+    marginTop: 8,
+  },
+  progressTrack: {
+    height: 6,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: '#0084FF', // Bright Blue
+    borderRadius: 6,
+  },
+  progressTextRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 6,
+  },
+  progressStatusText: {
+    fontSize: 11,
+    color: '#111827',
+    fontWeight: '700',
+  },
+  progressPercentText: {
+    fontSize: 11,
+    color: '#6B7280',
+  },
+  startBtnWrapper: {
+    alignItems: 'flex-end',
+    marginTop: 10,
+  },
+  startBtnPill: {
+    backgroundColor: '#FFF',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+  },
+  startBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#111827',
   },
 
 
@@ -842,14 +854,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '500',
   },
   testBtnPremium: {
-    backgroundColor: '#FFDE38', // Màu vàng rực rỡ
+    backgroundColor: Colors.primary, // Màu vàng rực rỡ
     paddingVertical: 16,
     borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 20,
-    shadowColor: '#FFDE38',
+    shadowColor: Colors.primary,
 
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.3,
@@ -857,7 +869,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 4,
   },
   testBtnText: {
-    color: '#000', // Đổi chữ sang màu đen để dễ đọc trên nền vàng
+    color: '#FFF', // Đổi chữ sang màu đen để dễ đọc trên nền vàng
     fontSize: 16,
     fontWeight: '800',
   },
@@ -944,7 +956,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 4,
   },
   addBtnEmptyText: {
-    color: '#000', // Đen đồng bộ
+    color: '#FFF', // Đen đồng bộ
     fontSize: 16,
     fontWeight: '700',
   },

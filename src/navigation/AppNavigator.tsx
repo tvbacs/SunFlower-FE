@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
+import { createStackNavigator, CardStyleInterpolators, TransitionPresets } from '@react-navigation/stack';
 import { useAuthStore } from '../store/authStore';
 import { useSettingsStore } from '../store/settingsStore';
 
@@ -76,19 +76,30 @@ export default function App() {
                 <Root.Screen name="CreatePost" component={CreatePostScreen} />
                 <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
                 
-                <Root.Screen 
-                  name="Profile" 
-                  component={ProfileScreen} 
-                  options={{ 
-                    presentation: 'card',
-                    headerShown: false 
-                  }} 
-                />
                 <Root.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
                 <Root.Screen name="Shop" component={ShopScreen} options={{ headerShown: false }} />
                 <Root.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: false }} />
               </Root.Group>
 
+              <Root.Screen 
+                name="Profile" 
+                component={ProfileScreen} 
+                options={{ 
+                  headerShown: false,
+                  gestureDirection: 'horizontal-inverted',
+                  cardStyleInterpolator: CardStyleInterpolators.forHorizontalIOS,
+                  transitionSpec: {
+                    open: {
+                      animation: 'timing',
+                      config: { duration: 300 },
+                    },
+                    close: {
+                      animation: 'timing',
+                      config: { duration: 250 },
+                    },
+                  },
+                }} 
+              />
               <Root.Screen name="AdminStack" component={AdminStack} />
             </>
           ) : (

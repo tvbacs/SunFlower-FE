@@ -103,13 +103,19 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       data.append('example_native', formData.exampleNative);
 
       if (formData.imageUri && (!initialData || formData.imageUri !== initialData.imageUrl)) {
-        const fileName = formData.imageUri.split('/').pop() || 'vocab.jpg';
-        const fileType = fileName.split('.').pop() || 'jpeg';
-        data.append('image', {
-          uri: Platform.OS === 'ios' ? formData.imageUri.replace('file://', '') : formData.imageUri,
-          name: fileName,
-          type: `image/${fileType}`
-        } as any);
+        if (formData.imageUri.startsWith('http')) {
+          // If it's a remote URL from AI/Web, send it as a string field
+          data.append('image_url', formData.imageUri);
+        } else {
+          // If it's a local file from internal picker, send it as a file object
+          const fileName = formData.imageUri.split('/').pop() || 'vocab.jpg';
+          const fileType = fileName.split('.').pop() || 'jpeg';
+          data.append('image', {
+            uri: Platform.OS === 'ios' ? formData.imageUri.replace('file://', '') : formData.imageUri,
+            name: fileName,
+            type: `image/${fileType}`
+          } as any);
+        }
       }
 
       const res = isEditMode

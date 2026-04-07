@@ -72,9 +72,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   input: {
     backgroundColor: Colors.background,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 18,
     fontSize: 15,
     color: Colors.text,
     marginBottom: 16,
@@ -82,7 +82,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderColor: '#EAEAEA',
   },
   textArea: {
-    minHeight: 100,
+    minHeight: 120,
     textAlignVertical: 'top',
   },
   optionRow: {

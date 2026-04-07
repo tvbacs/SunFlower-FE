@@ -43,15 +43,9 @@ const GameCard = ({ title, subtitle, icon, color, darkColor, onPress }: any) => 
       style={{ width: CARD_WIDTH }}
     >
       <Animated.View style={[styles.cardContainer, { transform: [{ scale }] }]}>
-        {/* Layered 3D Shadow/Bottom */}
-        <View style={[styles.cardShadow, { backgroundColor: darkColor }]} />
-        {/* Main Card */}
-        <View style={[styles.cardFront, { backgroundColor: color }]}>
-          {/* Faded Background Icon for aesthetics */}
-          <Ionicons name={icon} size={100} color="#FFF" style={styles.cardBgIcon} />
-          
-          <View style={[styles.iconWrapper, { backgroundColor: darkColor }]}>
-            <Ionicons name={icon} size={36} color="#FFF" />
+        <View style={styles.cardFront}>
+          <View style={[styles.iconWrapper, { backgroundColor: color + '15' }]}>
+            <Ionicons name={icon} size={24} color={darkColor || color} />
           </View>
           
           <View style={styles.cardTextContent}>
@@ -321,55 +315,46 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   cardContainer: {
-    marginBottom: 10,
-  },
-  cardShadow: {
-    position: 'absolute',
-    top: 6,
-    left: 0,
-    right: 0,
-    bottom: -6,
-    borderRadius: 24,
+    marginBottom: 6,
+    height: 160,
   },
   cardFront: {
+    backgroundColor: '#FFF',
     borderRadius: 24,
-    padding: 20,
-    overflow: 'hidden',
-    height: 200,
-    justifyContent: 'space-between',
-    position: 'relative',
-  },
-  cardBgIcon: {
-    position: 'absolute',
-    right: -25,
-    bottom: -25,
-    opacity: 0.15,
+    padding: 16,
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'flex-start',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.04,
+    shadowRadius: 16,
+    elevation: 3,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
   },
   iconWrapper: {
     width: 60,
     height: 60,
-    borderRadius: 20,
+    borderRadius: 30,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    marginBottom: 18,
   },
   cardTextContent: {
-    marginTop: 20,
+    marginTop: 0,
   },
   cardTitle: {
-    fontSize: 22,
-    fontWeight: '900',
-    color: '#FFF',
-    letterSpacing: -0.5,
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 4,
+    lineHeight: 22,
   },
   cardSubtitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
-    marginTop: 4,
+    fontSize: 13,
+    color: '#6B7280',
+    fontWeight: '500',
   },
   emptyCard: {
     alignItems: 'center',

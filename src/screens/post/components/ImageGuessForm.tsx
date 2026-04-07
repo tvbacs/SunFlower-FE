@@ -76,9 +76,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   input: {
     backgroundColor: Colors.background,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 16,
-    paddingVertical: 14,
+    paddingVertical: 18,
     fontSize: 15,
     color: Colors.text,
     marginBottom: 16,
@@ -88,7 +88,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   imagePickerBtn: {
     width: '100%',
     height: 200,
-    borderRadius: 12,
+    borderRadius: 16,
     backgroundColor: '#F5F5F5',
     borderWidth: 1,
     borderColor: '#EAEAEA',

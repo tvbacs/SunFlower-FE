@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, ActivityIndicator, Image, Platform, Dimensions } from 'react-native';
 import { Text, TextInput } from "./common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -34,14 +34,26 @@ interface VocabFormProps {
 
 export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = false }: VocabFormProps) => {
   const { Colors } = useTheme();
+  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
   const { token } = useAuthStore();
   const { learningLanguage } = useSettingsStore();
   const { showAlert } = useAlert();
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isCheckingSynonym, setIsCheckingSynonym] = useState(false);
+  const [isImageLoading, setIsImageLoading] = useState(false);
   const [synonymError, setSynonymError] = useState('');
   const [synonymSuggestions, setSynonymSuggestions] = useState<string[]>([]);
   const [relatedFormsSuggestions, setRelatedFormsSuggestions] = useState<string[]>([]);
+  const prevImageUri = useRef<string | null>(data.imageUri);
+
+  useEffect(() => {
+    if (data.imageUri !== prevImageUri.current) {
+      if (data.imageUri) {
+        setIsImageLoading(true);
+      }
+      prevImageUri.current = data.imageUri;
+    }
+  }, [data.imageUri]);
 
   const handlePickImage = async () => {
     try {
@@ -99,7 +111,7 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
 
   const handleAIGenerate = async () => {
     if (!data.targetWord.trim()) return showAlert('Chú ý', 'Vui lòng nhập từ mới trước khi sử dụng tính năng điền tự động.', 'error');
-    
+
     setIsGeneratingAI(true);
     try {
       const wordOnly = data.targetWord.includes('=') ? data.targetWord.split('=')[0].trim() : data.targetWord;
@@ -116,11 +128,11 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
         onChange('pronunciation', aiData.pronunciation || '');
         onChange('exampleTarget', aiData.example_target || '');
         onChange('exampleNative', aiData.example_native || '');
-        
+
         // Cập nhật các gợi ý để user chọn nhanh
         if (aiData.synonyms_list) setSynonymSuggestions(aiData.synonyms_list);
         if (aiData.related_forms_list) setRelatedFormsSuggestions(aiData.related_forms_list);
-        
+
         if (aiData.image_url) onChange('imageUri', aiData.image_url);
       }
     } catch (err) {
@@ -130,13 +142,53 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
     }
   };
 
+
+  const renderImageArea = () => {
+    if (data.imageUri) {
+      return (
+        <View style={{ position: 'relative', width: '100%', height: '100%', justifyContent: 'center', alignItems: 'center' }}>
+          {isImageLoading && (
+            <View style={[StyleSheet.absoluteFill, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', zIndex: 10 }]}>
+              <ActivityIndicator size="large" color={Colors.primary} />
+              <Text style={[styles.imagePlaceholderText, { marginTop: 10 }]}>Đang tải ảnh...</Text>
+            </View>
+          )}
+          <Image
+            key={data.imageUri}
+            source={{ uri: data.imageUri }}
+            style={[styles.imagePreview, isImageLoading && { opacity: 0 }]}
+            resizeMode="cover"
+            onLoad={() => setIsImageLoading(false)}
+            onLoadEnd={() => setIsImageLoading(false)}
+            onError={() => setIsImageLoading(false)}
+          />
+          {!isImageLoading && (
+            <TouchableOpacity
+              style={styles.removeImageBtn}
+              onPress={() => onChange('imageUri', null)}
+            >
+              <Ionicons name="close-circle" size={24} color="#F44336" />
+            </TouchableOpacity>
+          )}
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.imagePlaceholder}>
+        <Ionicons name="image-outline" size={32} color="#94A3B8" />
+        <Text style={styles.imagePlaceholderText}>Chọn ảnh từ máy</Text>
+      </View>
+    );
+  };
+
   return (
     <View style={styles.formCard}>
       <View style={styles.headerRow}>
         <Text style={styles.label}>Từ vựng</Text>
         <Text style={styles.hint}>Mẹo: car = auto (đồng nghĩa)</Text>
       </View>
-      
+
       <TextInput
         style={[styles.input, !!synonymError && { borderColor: '#F44336' }]}
         placeholder="VD: Environment = Setting"
@@ -162,20 +214,20 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
           <Text style={styles.suggestionTitle}>📌 Từ đồng nghĩa gợi ý (nhấn để thêm)</Text>
           <View style={styles.chipCloud}>
             {synonymSuggestions.map((s, idx) => (
-              <TouchableOpacity 
-                key={idx} 
+              <TouchableOpacity
+                key={idx}
                 style={styles.chip}
                 onPress={() => {
                   const parts = data.targetWord.split('=').map(p => p.trim()).filter(p => p);
                   const baseWord = parts[0];
                   let currentSyns = parts.slice(1);
-                  
+
                   // Strip (Nghĩa) before adding to input
                   const cleanWord = s.split('(')[0].trim();
-                  
+
                   if (!currentSyns.includes(cleanWord)) currentSyns.push(cleanWord);
                   else currentSyns = currentSyns.filter(item => item !== cleanWord);
-                  
+
                   onChange('targetWord', currentSyns.length > 0 ? `${baseWord} = ${currentSyns.join(' = ')}` : baseWord);
                 }}
               >
@@ -200,16 +252,13 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
         </View>
       )}
 
-      <TouchableOpacity 
-        style={[styles.aiBtn, (!data.targetWord.trim() || !!synonymError) && { opacity: 0.5 }]} 
-        onPress={handleAIGenerate} 
+      <TouchableOpacity
+        style={[styles.aiBtn, (!data.targetWord.trim() || !!synonymError) && { opacity: 0.5 }]}
+        onPress={handleAIGenerate}
         disabled={isGeneratingAI || !data.targetWord.trim() || !!synonymError}
       >
         {isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
-          <>
-            <Ionicons name="sparkles" size={16} color="#fff" />
-            <Text style={styles.aiBtnText}>Điền tự động bằng Hệ thống</Text>
-          </>
+          <Text style={styles.aiBtnText}>Điền tự động</Text>
         )}
       </TouchableOpacity>
 
@@ -265,29 +314,20 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
         onChangeText={(v) => onChange('exampleNative', v)}
       />
 
-      <Text style={styles.label}>Ảnh minh hoạ</Text>
-      <TouchableOpacity style={styles.imagePicker} onPress={handlePickImage}>
-        {data.imageUri ? (
-          <View style={{ position: 'relative', width: '100%', height: '100%' }}>
-            <Image source={{ uri: data.imageUri }} style={styles.imagePreview} resizeMode="cover" />
-            <TouchableOpacity 
-              style={styles.removeImageBtn} 
-              onPress={() => onChange('imageUri', null)}
-            >
-              <Ionicons name="close-circle" size={24} color="#F44336" />
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.imagePlaceholder}>
-            <Ionicons name="image-outline" size={32} color="#94A3B8" />
-            <Text style={styles.imagePlaceholderText}>Chạm để chọn ảnh</Text>
-          </View>
-        )}
-      </TouchableOpacity>
+      <Text style={styles.label}>Ảnh minh họa</Text>
+      <View style={styles.imageSection}>
+        <TouchableOpacity
+          style={styles.imagePicker}
+          onPress={handlePickImage}
+          activeOpacity={0.8}
+        >
+          {renderImageArea()}
+        </TouchableOpacity>
+      </View>
 
       {showSaveButton && onSave && (
-        <TouchableOpacity 
-          style={styles.saveBtn} 
+        <TouchableOpacity
+          style={styles.saveBtn}
           onPress={onSave}
           disabled={isSaving}
         >
@@ -298,11 +338,11 @@ export const VocabForm = ({ data, onChange, onSave, isSaving, showSaveButton = f
   );
 };
 
-const styles = StyleSheet.create({
+const getStyles = (Colors: any) => StyleSheet.create({
   formCard: {
     backgroundColor: '#fff',
     padding: 16,
-    borderRadius: 20,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: '#E2E8F0',
   },
@@ -326,9 +366,9 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: '#F8FAFC',
-    borderRadius: 12,
+    borderRadius: 24,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
     fontSize: 15,
     color: '#1E293B',
     borderWidth: 1,
@@ -382,8 +422,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    height: 48,
-    borderRadius: 12,
+    height: 56,
+    borderRadius: 24,
     marginVertical: 16,
     gap: 8,
   },
@@ -396,17 +436,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   imagePicker: {
-    width: '100%',
-    height: 140,
-    borderRadius: 12,
+    borderRadius: 24,
+    height: 180,
     backgroundColor: '#F8FAFC',
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: '#E2E8F0',
     borderStyle: 'dashed',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 6,
     overflow: 'hidden',
+    flex: 1,
+    marginTop: 6,
+  },
+  imageSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 6,
   },
   imagePreview: {
     width: '100%',
@@ -429,21 +475,20 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   saveBtn: {
-    backgroundColor: '#FFDE38',
-    height: 54,
-    borderRadius: 16,
+    backgroundColor: Colors.primary,
+    height: 60,
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 24,
-    shadowColor: '#FFDE38',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.2,
     shadowRadius: 8,
     elevation: 4,
   },
   saveBtnText: {
-    color: '#000',
-    fontSize: 16,
+    color: '#fff',
     fontWeight: '800',
   },
 });

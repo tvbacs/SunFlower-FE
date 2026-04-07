@@ -21,15 +21,18 @@ export const LeaderboardScreen = ({ navigation }: any) => {
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [activeTab, setActiveTab] = useState<'score' | 'streak'>('score');
 
   useEffect(() => {
+    setLoading(true);
     fetchLeaderboard();
-  }, []);
+  }, [activeTab]);
 
   const fetchLeaderboard = async () => {
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/users/leaderboard`, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        params: { type: activeTab }
       });
       if (res.data.success) {
         setUsers(res.data.data);
@@ -56,59 +59,72 @@ export const LeaderboardScreen = ({ navigation }: any) => {
   };
 
   const renderPodiumItem = (user: any, rank: number) => {
-    if (!user) return <View style={[styles.podiumItemEmpty, { height: rank === 1 ? 80 : rank === 2 ? 60 : 45 }]} />;
+    if (!user) return <View style={[styles.podiumItemEmpty, { height: rank === 1 ? 120 : rank === 2 ? 80 : 60 }]} />;
     
     // Config based on rank
     const isFirst = rank === 1;
-    const height = isFirst ? 80 : rank === 2 ? 60 : 45;
-    const color = isFirst ? '#FFD700' : rank === 2 ? '#C0C0C0' : '#CD7F32';
-    
+    const height = isFirst ? 110 : rank === 2 ? 80 : 60;
+    const color = isFirst ? '#FFD700' : rank === 2 ? '#E2E8F0' : '#F59E0B'; // Gold, Silver, Bronze
+    const medalIcon = isFirst ? 'trophy' : 'medal';
+
     return (
       <View style={[styles.podiumItem, { zIndex: isFirst ? 10 : 1 }]}>
-        <TouchableOpacity 
-          style={styles.podiumAvatarContainer}
-          onPress={() => handlePressUser(user._id)}
-          activeOpacity={0.8}
-        >
-          <Image 
-            source={{ uri: user.avatar_url || 'https://i.pravatar.cc/150?u=' + user._id }} 
-            style={[
-              styles.podiumAvatar, 
-              isFirst && styles.podiumAvatarFirst,
-              user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame]?.color ? { borderColor: SHOP_ITEMS_MAP[user.equipped_avatar_frame].color } : null
-            ]} 
-          />
-          <View style={[styles.rankBadge, { backgroundColor: color, zIndex: 20 }]}>
-            <Text style={styles.rankBadgeText}>{rank}</Text>
-          </View>
-          {user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame] && (
-            <AnimatedFrame 
-              source={SHOP_ITEMS_MAP[user.equipped_avatar_frame].image} 
-              style={[
-                { position: 'absolute', zIndex: 10, borderRadius: 14 },
-                isFirst ? { width: 28, height: 28, bottom: 0, right: 0 } : { width: 20, height: 20, bottom: 0, right: 0 }
-              ]} 
-              frameId={user.equipped_avatar_frame}
-            />
+        <View style={{ alignItems: 'center', marginBottom: 10 }}>
+          {isFirst && (
+            <Ionicons name="recording-outline" size={40} color="#FFD700" style={{ position: 'absolute', top: -14, zIndex: 0, opacity: 0.8 }} />
           )}
-        </TouchableOpacity>
-        
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
-          {user.equipped_badge && SHOP_ITEMS_MAP[user.equipped_badge] && (
+          <TouchableOpacity 
+            style={styles.podiumAvatarContainer}
+            onPress={() => handlePressUser(user._id)}
+            activeOpacity={0.8}
+          >
             <Image 
-              source={SHOP_ITEMS_MAP[user.equipped_badge].image} 
-              style={{ width: 14, height: 14, marginRight: 4, marginBottom: 4 }} 
-              resizeMode="contain" 
+              source={{ uri: user.avatar_url || 'https://i.pravatar.cc/150?u=' + user._id }} 
+              style={[
+                styles.podiumAvatar, 
+                isFirst && styles.podiumAvatarFirst,
+                user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame]?.color 
+                  ? { borderColor: SHOP_ITEMS_MAP[user.equipped_avatar_frame].color } 
+                  : { borderColor: color }
+              ]} 
             />
-          )}
-          <Text style={[styles.podiumName, isFirst && styles.podiumNameFirst]} numberOfLines={1}>
-            {user.username}
-          </Text>
+            <View style={[styles.rankBadge, { backgroundColor: color, zIndex: 20 }]}>
+              <Ionicons name={medalIcon} size={isFirst ? 14 : 12} color={isFirst ? '#B45309' : '#475569'} />
+            </View>
+            {user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame] && (
+              <AnimatedFrame 
+                source={SHOP_ITEMS_MAP[user.equipped_avatar_frame].image} 
+                style={[
+                  { position: 'absolute', zIndex: 10, borderRadius: 14 },
+                  isFirst ? { width: 32, height: 32, bottom: -4, right: -4 } : { width: 24, height: 24, bottom: -2, right: -2 }
+                ]} 
+                frameId={user.equipped_avatar_frame}
+              />
+            )}
+          </TouchableOpacity>
+          
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}>
+            {user.equipped_badge && SHOP_ITEMS_MAP[user.equipped_badge] && (
+              <Image 
+                source={SHOP_ITEMS_MAP[user.equipped_badge].image} 
+                style={{ width: 14, height: 14, marginRight: 4, marginBottom: 4 }} 
+                resizeMode="contain" 
+              />
+            )}
+            <Text style={[styles.podiumName, isFirst && styles.podiumNameFirst]} numberOfLines={1}>
+              {user.username}
+            </Text>
+          </View>
+          <View style={styles.pointsPill}>
+            <Text style={styles.podiumPoints}>
+              {activeTab === 'score' ? user.total_points : `${user.streak_days} Ngày`}
+            </Text>
+          </View>
         </View>
-        <Text style={styles.podiumPoints}>{user.total_points} Điểm</Text>
-        
-        <View style={[styles.podiumBase, { height, backgroundColor: color }]}>
-          <Ionicons name="trophy" size={isFirst ? 32 : 24} color="#FFF" style={{ opacity: 0.5, marginTop: 10 }} />
+
+        <View style={[styles.podiumBase, { height, backgroundColor: 'rgba(255,255,255,0.15)' }]}>
+          <View style={{ height: 4, width: '100%', backgroundColor: color, opacity: 0.8, borderTopLeftRadius: 10, borderTopRightRadius: 10 }} />
+          <Text style={{ fontSize: isFirst ? 40 : 30, color: 'rgba(255,255,255,0.2)', fontWeight: '900', marginTop: 10 }}>{rank}</Text>
         </View>
       </View>
     );
@@ -122,8 +138,30 @@ export const LeaderboardScreen = ({ navigation }: any) => {
     
     return (
       <View style={styles.headerContainer}>
-        <Text style={styles.headerTitle}>Xếp Hạng Điểm Số</Text>
-        <Text style={styles.headerSubtitle}>Top 10 người dùng xuất sắc nhất</Text>
+        {/* Decor */}
+        <View style={[styles.bgGlow, { backgroundColor: '#FFD700', top: -50, right: -50 }]} />
+        <View style={[styles.bgGlow, { backgroundColor: '#3B82F6', bottom: 50, left: -50 }]} />
+
+        <Ionicons name={activeTab === 'score' ? "podium" : "calendar"} size={40} color="#FFD700" style={{ marginBottom: 10 }} />
+        <Text style={styles.headerTitle}>Bảng Xếp Hạng</Text>
+        <Text style={styles.headerSubtitle}>Tôn vinh xuất sắc nhất</Text>
+
+        <View style={styles.tabContainer}>
+          <TouchableOpacity 
+            style={[styles.tabButton, activeTab === 'score' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('score')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.tabText, activeTab === 'score' && styles.tabTextActive]}>Điểm Mốc</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.tabButton, activeTab === 'streak' && styles.tabButtonActive]}
+            onPress={() => setActiveTab('streak')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.tabText, activeTab === 'streak' && styles.tabTextActive]}>Chuỗi Học</Text>
+          </TouchableOpacity>
+        </View>
         
         <View style={styles.podiumContainer}>
           {renderPodiumItem(top3[0], 2)}
@@ -140,9 +178,12 @@ export const LeaderboardScreen = ({ navigation }: any) => {
     
     return (
       <View style={styles.listItem}>
-        <Text style={styles.listRank}>{rank}</Text>
+        <View style={styles.listRankBadge}>
+          <Text style={styles.listRankText}>{rank}</Text>
+        </View>
+
         <TouchableOpacity 
-          style={{ position: 'relative', marginLeft: 10, marginRight: 16 }}
+          style={{ position: 'relative', marginLeft: 12, marginRight: 16 }}
           onPress={() => handlePressUser(item._id)}
           activeOpacity={0.8}
         >
@@ -150,18 +191,18 @@ export const LeaderboardScreen = ({ navigation }: any) => {
             source={{ uri: item.avatar_url || 'https://i.pravatar.cc/150?u=' + item._id }} 
             style={[
               styles.listAvatar, 
-              { marginLeft: 0, marginRight: 0 },
               item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame]?.color ? { borderWidth: 2, borderColor: SHOP_ITEMS_MAP[item.equipped_avatar_frame].color } : null
             ]} 
           />
           {item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame] && (
             <AnimatedFrame 
               source={SHOP_ITEMS_MAP[item.equipped_avatar_frame].image} 
-              style={{ width: 18, height: 18, position: 'absolute', bottom: 0, right: 0, zIndex: 10, borderRadius: 9 }} 
+              style={{ width: 18, height: 18, position: 'absolute', bottom: -2, right: -2, zIndex: 10, borderRadius: 9 }} 
               frameId={item.equipped_avatar_frame}
             />
           )}
         </TouchableOpacity>
+        
         <View style={styles.listInfo}>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             {item.equipped_badge && SHOP_ITEMS_MAP[item.equipped_badge] && (
@@ -174,7 +215,13 @@ export const LeaderboardScreen = ({ navigation }: any) => {
             <Text style={styles.listName}>{item.username}</Text>
           </View>
         </View>
-        <Text style={styles.listPoints}>{item.total_points} Điểm</Text>
+
+        <View style={styles.listPointsPill}>
+          <Text style={styles.listPointsText}>
+            {activeTab === 'score' ? item.total_points : `${item.streak_days} Ngày`}
+          </Text>
+          <Ionicons name={activeTab === 'score' ? "star" : "flame"} size={14} color="#FFD700" style={{ marginLeft: 4 }} />
+        </View>
       </View>
     );
   };
@@ -202,7 +249,7 @@ export const LeaderboardScreen = ({ navigation }: any) => {
         </View>
         <View style={{ padding: 16 }}>
           {[1, 2, 3, 4].map((_, i) => (
-            <View key={i} style={[styles.listItem, { backgroundColor: '#F3F4F6' }]}>
+            <View key={i} style={[styles.listItem, { backgroundColor: 'rgba(255,255,255,0.15)' }]}>
                <Skeleton width={30} height={20} borderRadius={4} />
                <Skeleton width={46} height={46} borderRadius={23} style={{ marginLeft: 10, marginRight: 16 }} />
                <View style={{ flex: 1 }}>
@@ -228,7 +275,7 @@ export const LeaderboardScreen = ({ navigation }: any) => {
         renderItem={({ item, index }) => renderItem({ item, index: index + 3 })} // Adjust index for display rank
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#FFF']} tintColor="#FFF" />}
       />
     </SafeAreaView>
   );
@@ -237,37 +284,70 @@ export const LeaderboardScreen = ({ navigation }: any) => {
 const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: Colors.primary,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8F9FA',
+    backgroundColor: Colors.primary,
   },
   headerContainer: {
     paddingTop: 30,
-    backgroundColor: '#FFF',
-    borderBottomLeftRadius: 32,
-    borderBottomRightRadius: 32,
+    backgroundColor: 'transparent',
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 5,
-    marginBottom: 20,
+    marginBottom: 30,
+    overflow: 'hidden',
+  },
+  bgGlow: {
+    position: 'absolute',
+    width: 200,
+    height: 200,
+    borderRadius: 100,
+    opacity: 0.15,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: Colors.text,
+    fontSize: 28,
+    fontWeight: '900',
+    color: '#FFF',
     marginBottom: 4,
+    letterSpacing: -0.5,
   },
   headerSubtitle: {
     fontSize: 14,
-    color: Colors.textSecondary,
+    color: 'rgba(255,255,255,0.7)',
+    marginBottom: 16,
+    fontWeight: '500',
+  },
+  tabContainer: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderRadius: 24,
+    padding: 4,
     marginBottom: 20,
+    width: '80%',
+  },
+  tabButton: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: 'center',
+    borderRadius: 20,
+  },
+  tabButtonActive: {
+    backgroundColor: '#FFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.8)',
+  },
+  tabTextActive: {
+    color: Colors.primary,
   },
   podiumContainer: {
     flexDirection: 'row',
@@ -287,109 +367,124 @@ const getStyles = (Colors: any) => StyleSheet.create({
   podiumAvatarContainer: {
     position: 'relative',
     marginBottom: 8,
+    alignItems: 'center',
   },
   podiumAvatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     borderWidth: 3,
-    borderColor: '#FFF',
   },
   podiumAvatarFirst: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 86,
+    height: 86,
+    borderRadius: 43,
     borderWidth: 4,
-    borderColor: '#FFD700',
   },
   rankBadge: {
     position: 'absolute',
-    bottom: -5,
-    alignSelf: 'center',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    bottom: -8,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: '#FFF',
+    borderColor: Colors.primary,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
+    elevation: 4,
   },
-  rankBadgeText: {
+  rankBadgeText: { 
     color: '#FFF',
     fontSize: 12,
     fontWeight: 'bold',
   },
   podiumName: {
     fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
+    fontWeight: '700',
+    color: '#FFF',
     marginBottom: 4,
     textAlign: 'center',
   },
   podiumNameFirst: {
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: '800',
     color: '#FFD700',
+  },
+  pointsPill: {
+    backgroundColor: 'rgba(0,0,0,0.2)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginBottom: 10,
   },
   podiumPoints: {
     fontSize: 12,
-    fontWeight: '700',
-    color: Colors.textSecondary,
-    marginBottom: 10,
+    fontWeight: '800',
+    color: '#FFF',
   },
   podiumBase: {
     width: '100%',
     borderTopLeftRadius: 10,
     borderTopRightRadius: 10,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
   listContainer: {
-    paddingBottom: 20,
+    paddingBottom: 100,
   },
   listItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFF',
+    backgroundColor: 'rgba(255,255,255,0.08)',
     marginHorizontal: 16,
     marginBottom: 12,
-    padding: 16,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 5,
-    elevation: 2,
+    padding: 14,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  listRank: {
-    width: 30,
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: Colors.textSecondary,
-    textAlign: 'center',
+  listRankBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  listRankText: {
+    fontSize: 14,
+    fontWeight: '900',
+    color: '#FFF',
   },
   listAvatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    marginLeft: 10,
-    marginRight: 16,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
   },
   listInfo: {
     flex: 1,
   },
   listName: {
     fontSize: 16,
-    fontWeight: '600',
-    color: Colors.text,
-  },
-  listPoints: {
-    fontSize: 16,
     fontWeight: '700',
-    color: Colors.primary,
+    color: '#FFF',
+  },
+  listPointsPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  listPointsText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#FFD700',
   },
 });

@@ -1,5 +1,7 @@
 import 'react-native-gesture-handler';
 import React, { useEffect, useState } from 'react';
+import { Alert } from 'react-native';
+import axios from 'axios';
 import { 
   useFonts, 
   DMSans_400Regular, 
@@ -28,6 +30,28 @@ import { LanguageSelectionScreen } from './src/screens/auth/LanguageSelectionScr
 import { ShopScreen } from './src/screens/shop/ShopScreen';
 import { MatchingGameScreen } from './src/screens/learn/MatchingGameScreen';
 import { FlashcardGameScreen } from './src/screens/learn/FlashcardGameScreen';
+
+let isAuthAlertShowing = false;
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      if (!isAuthAlertShowing) {
+        isAuthAlertShowing = true;
+        const authStore = useAuthStore.getState();
+        if (authStore && authStore.logout) {
+          authStore.logout().catch(() => {});
+        }
+        Alert.alert(
+          'Phiên đăng nhập hết hạn',
+          'Vui lòng đăng nhập lại để tiếp tục sử dụng ứng dụng.',
+          [{ text: 'Đã hiểu', onPress: () => { isAuthAlertShowing = false; } }]
+        );
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 
 const Root = createStackNavigator();
 

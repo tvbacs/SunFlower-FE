@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration } from 'react-native';
+import { View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration, ScrollView } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -146,14 +146,16 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
   if (isGameOver) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.resultContainer}>
-          <Ionicons name="ribbon" size={120} color="#FFD700" />
-          <Text style={styles.resultTitle}>HOÀN THÀNH!</Text>
-          <Text style={styles.resultScore}>Bạn đạt {score} Điểm</Text>
-          <TouchableOpacity style={[styles.backBtn, { backgroundColor: Colors.primary }]} onPress={() => navigation.goBack()}>
-            <Text style={styles.backBtnText}>Về Góc Thử Thách</Text>
-          </TouchableOpacity>
-        </View>
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
+          <View style={styles.resultContainer}>
+            <Ionicons name="ribbon" size={120} color="#FFD700" />
+            <Text style={styles.resultTitle}>HOÀN THÀNH!</Text>
+            <Text style={styles.resultScore}>Bạn đạt {score} Điểm</Text>
+            <TouchableOpacity style={[styles.backBtn, { backgroundColor: Colors.primary }]} onPress={() => navigation.goBack()}>
+              <Text style={styles.backBtnText}>Về Góc Thử Thách</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
       </SafeAreaView>
     );
   }

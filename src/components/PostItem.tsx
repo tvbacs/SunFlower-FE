@@ -220,8 +220,8 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
       {item.post_type && item.post_type !== 'normal' && item.exercise_data && (
         <View style={styles.exerciseCard}>
           <View style={[styles.exerciseHeader, { backgroundColor: Colors.primary }]}>
-            <Ionicons name="game-controller" size={18} color="#000" />
-            <Text style={[styles.exerciseTitle, { color: '#000' }]}>
+            <Ionicons name="game-controller" size={18} color="#FFF" />
+            <Text style={[styles.exerciseTitle, { color: '#FFF' }]}>
               {item.post_type === 'fill_blank' && 'ĐIỀN TỪ CÒN THIẾU'}
               {item.post_type === 'order_words' && 'SẮP XẾP CÂU'}
               {item.post_type === 'translate' && 'THỬ TÀI DỊCH THUẬT'}
@@ -361,7 +361,7 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
 const styles = StyleSheet.create({
   postCard: {
     backgroundColor: '#FFF',
-    borderRadius: 24,
+    borderRadius: 28,
     paddingTop: 20,
     paddingHorizontal: 0,
     marginHorizontal: 16,
@@ -399,7 +399,6 @@ const styles = StyleSheet.create({
     right: -2,
     zIndex: 10,
     borderRadius: 11,
-    backgroundColor: '#FFF',
   },
   userInfo: {
     flex: 1,
@@ -520,7 +519,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFF',
     paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 14,
+    borderRadius: 24,
     borderWidth: 1,
     borderColor: '#CBD5E1',
     shadowColor: '#000',
@@ -548,10 +547,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: -2,
-    borderRadius: 16,
+    borderRadius: 24,
   },
   optionFront: {
-    borderRadius: 16,
+    borderRadius: 24,
     height: '100%',
     borderWidth: 2,
     justifyContent: 'center',
@@ -567,7 +566,7 @@ const styles = StyleSheet.create({
   },
   translateInputPremium: {
     backgroundColor: '#FFF',
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 14,
     fontSize: 14,
     fontWeight: '400',
@@ -586,7 +585,7 @@ const styles = StyleSheet.create({
   },
   submitBtnPremium: {
     backgroundColor: '#FFF',
-    borderRadius: 16,
+    borderRadius: 24,
     paddingVertical: 15,
     alignItems: 'center',
     borderWidth: 1.5,
@@ -599,7 +598,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
   },
   feedbackCard: {
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 16,
     borderWidth: 1,
   },

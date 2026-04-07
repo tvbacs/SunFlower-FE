@@ -48,10 +48,10 @@ export const Button: React.FC<ButtonProps> = ({
     switch (variant) {
       case 'outline':
       case 'text':
-        return styles.textDark; // Yellow theme needs dark text for visibility
+        return styles.textDark; 
       case 'primary':
       default:
-        return styles.textDark; 
+        return styles.textLight; 
     }
   };
 
@@ -69,7 +69,7 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? Colors.text : Colors.primary} />
+        <ActivityIndicator color={variant === 'primary' ? '#FFF' : Colors.primary} />
       ) : (
         <Text style={[styles.text, getTextStyle(), textStyle]}>{title}</Text>
       )}
@@ -119,5 +119,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   textDark: {
     color: Colors.text,
+  },
+  textLight: {
+    color: '#FFF',
   },
 });

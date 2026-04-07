@@ -637,23 +637,23 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
           {/* For synonym_match */}
           {currentQ.question_type === 'synonym_match' ? (
-            <View style={[styles.mcqHeader, { borderLeftColor: '#3B82F6', borderLeftWidth: 4, paddingLeft: 12, backgroundColor: 'rgba(59,130,246,0.06)', borderRadius: 12 }]}>
+            <View style={[styles.mcqHeader, { paddingVertical: 15, paddingHorizontal: 20, backgroundColor: Colors.primary + '08', borderRadius: 20 }]}>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: '#3B82F6', textTransform: 'uppercase', letterSpacing: 1 }}>Từ đồng nghĩa</Text>
+                <Text style={{ fontSize: 13, fontWeight: '700', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 1.5 }}>Từ đồng nghĩa</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <TouchableOpacity
-                  style={[styles.mcqAudioBtn, { backgroundColor: 'rgba(59,130,246,0.1)' }]}
+                  style={[styles.mcqAudioBtn, { backgroundColor: Colors.primary + '15' }]}
                   onPress={() => playPronunciation(currentQ.target_word)}
                 >
-                  <Ionicons name="volume-high" size={22} color="#3B82F6" />
+                  <Ionicons name="volume-high" size={24} color={Colors.primary} />
                 </TouchableOpacity>
-                <View style={{ marginLeft: 10 }}>
-                  <Text style={[styles.mcqWord, { color: '#3B82F6' }]}>{currentQ.target_word.split('=')[0].trim()}</Text>
+                <View style={{ marginLeft: 12 }}>
+                  <Text style={[styles.mcqWord, { color: Colors.primary }]}>{currentQ.target_word.split('=')[0].trim()}</Text>
                   {currentQ.type ? <Text style={styles.mcqWordType}>{currentQ.type}</Text> : null}
                 </View>
               </View>
-              <Text style={[styles.mcqLabel, { color: '#1D4ED8', marginTop: 8 }]}>Chọn từ đồng nghĩa với từ trên</Text>
+              <Text style={[styles.mcqLabel, { color: Colors.primary, marginTop: 8, opacity: 0.8 }]}>Chọn từ đồng nghĩa với từ trên</Text>
             </View>
           ) : null}
 
@@ -668,13 +668,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
                         {currentQ.target_word.split('=')[0].trim()}
                       </Text>
                     ) : (
-                      <View>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
                         <Text style={styles.nativeMeaning}>
                           <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>VNese : </Text>{currentQ.native_meaning}
                         </Text>
                         {currentQ.type ? (
-                          <Text style={[styles.nativeMeaning, { marginTop: 4 }]}>
-                            <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>PoS : </Text>({currentQ.type})
+                          <Text style={[styles.nativeMeaning, { marginLeft: 8, color: '#64748B', fontWeight: '500' }]}>
+                            ({currentQ.type})
                           </Text>
                         ) : null}
                       </View>
@@ -837,7 +837,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
               onPress={handleTypingSubmit}
               disabled={isAnswering || !typedAnswer.trim()}
             >
-              {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitTypingText}>Kiểm tra</Text>}
+              {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={[styles.submitTypingText, !typedAnswer.trim() && styles.submitTypingTextDisabled]}>Kiểm tra</Text>}
             </TouchableOpacity>
           </View>
         ) : isTypingMode ? (
@@ -901,9 +901,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 </View>
 
 
-                <Text style={{ textAlign: 'center', color: '#64748B', fontSize: 13, fontWeight: '500', marginTop: 12 }}>
-                  Gõ từ còn thiếu vào ô trống phía trên
-                </Text>
+
 
               </View>
             ) : (
@@ -950,7 +948,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
               onPress={handleTypingSubmit}
               disabled={isAnswering || !typedAnswer.trim()}
             >
-              {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitTypingText}>Kiểm tra</Text>}
+              {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={[styles.submitTypingText, !typedAnswer.trim() && styles.submitTypingTextDisabled]}>Kiểm tra</Text>}
             </TouchableOpacity>
           </View>
         ) : (
@@ -973,26 +971,28 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       isWrongOpt && styles.gridOptionWrong,
                     ]}
                   >
-                    {optImg ? (
-                      <Image source={{ uri: optImg }} style={styles.gridOptionImg} resizeMode="cover" />
-                    ) : (
-                      <View style={styles.gridOptionImgPlaceholder}>
-                        <Ionicons name={optImg ? "image-outline" : "text-outline"} size={28} color={isCorrectOpt ? '#fff' : isWrongOpt ? '#fff' : '#CBD5E1'} />
+                    <View style={{ borderRadius: 24, overflow: 'hidden', flex: 1 }}>
+                      {optImg ? (
+                        <Image source={{ uri: optImg }} style={styles.gridOptionImg} resizeMode="cover" />
+                      ) : (
+                        <View style={styles.gridOptionImgPlaceholder}>
+                          <Ionicons name={optImg ? "image-outline" : "text-outline"} size={28} color={isCorrectOpt ? '#fff' : isWrongOpt ? '#fff' : '#CBD5E1'} />
+                        </View>
+                      )}
+                      <View style={styles.gridOptionBody}>
+                        {isCorrectOpt && <Ionicons name="checkmark-circle" size={16} color="#fff" style={{ marginBottom: 2 }} />}
+                        {isWrongOpt && <Ionicons name="close-circle" size={16} color="#fff" style={{ marginBottom: 2 }} />}
+                        <Text
+                          style={[
+                            styles.gridOptionText,
+                            isWrongOpt && { color: '#fff' },
+                            isCorrectOpt && { color: '#fff' }
+                          ]}
+                          numberOfLines={3}
+                        >
+                          {optText.split('=')[0].trim()}
+                        </Text>
                       </View>
-                    )}
-                    <View style={styles.gridOptionBody}>
-                      {isCorrectOpt && <Ionicons name="checkmark-circle" size={16} color="#fff" style={{ marginBottom: 2 }} />}
-                      {isWrongOpt && <Ionicons name="close-circle" size={16} color="#fff" style={{ marginBottom: 2 }} />}
-                      <Text
-                        style={[
-                          styles.gridOptionText,
-                          isWrongOpt && { color: '#fff' },
-                          isCorrectOpt && { color: '#1A1A1A' }
-                        ]}
-                        numberOfLines={3}
-                      >
-                        {optText.split('=')[0].trim()}
-                      </Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -1010,13 +1010,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
                    const isCorrectOpt = currentQ.correct_indices.includes(idx);
                    if (isCorrectOpt) {
                       btnStyle = [styles.optionBtn, styles.optionCorrect];
-                      textStyle = [styles.optionText, { color: '#1A1A1A' }];
+                      textStyle = [styles.optionText, { color: '#FFFFFF' }];
                    } else if (isSelected) {
                       btnStyle = [styles.optionBtn, styles.optionWrong];
                       textStyle = [styles.optionText, styles.optionTextWhite];
                    }
                 } else if (isSelected) {
-                    btnStyle = [styles.optionBtn, { borderColor: Colors.primary, backgroundColor: 'rgba(255,179,0,0.1)' }];
+                    btnStyle = [styles.optionBtn, { borderColor: Colors.primary, backgroundColor: Colors.white }];
                     textStyle = [styles.optionText, { color: Colors.primary }];
                 }
 
@@ -1042,7 +1042,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 onPress={handleMultiChoiceSubmit}
                 disabled={isAnswering || selectedOptions.length === 0}
               >
-                {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitTypingText}>Kiểm tra</Text>}
+                {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={[styles.submitTypingText, !typedAnswer.trim() && styles.submitTypingTextDisabled]}>Kiểm tra</Text>}
               </TouchableOpacity>
             </View>
           ) : (
@@ -1055,7 +1055,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 if (selectedOption !== null) {
                   if (idx === currentQ.correct_index) {
                     btnStyle = [styles.optionBtn, styles.optionCorrect];
-                    textStyle = [styles.optionText, { color: '#1A1A1A' }];
+                    textStyle = [styles.optionText, { color: '#FFFFFF' }];
                   } else if (idx === selectedOption) {
                     btnStyle = [styles.optionBtn, styles.optionWrong];
                     textStyle = [styles.optionText, styles.optionTextWhite];
@@ -1097,10 +1097,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 <Ionicons
                   name={isLastAnswerCorrect ? "checkmark-circle" : (isSkipped ? "help-circle" : "close-circle")}
                   size={28}
-                  color={isLastAnswerCorrect ? Colors.primary : (isSkipped ? "#2196F3" : "#F44336")}
+                  color={isLastAnswerCorrect ? '#0084FF' : (isSkipped ? "#2196F3" : "#F44336")}
                 />
               </View>
-              <Text style={[styles.popupHeaderText, { color: isLastAnswerCorrect ? '#F57F17' : (isSkipped ? '#1976D2' : '#C62828') }]}>
+              <Text style={[styles.popupHeaderText, { color: isLastAnswerCorrect ? '#0084FF' : (isSkipped ? '#1976D2' : '#C62828') }]}>
                 {isLastAnswerCorrect ? 'Tuyệt vời!' : (isSkipped ? 'Bỏ qua câu này' : 'Chưa chính xác')}
               </Text>
             </View>
@@ -1108,7 +1108,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <View style={styles.wordInfoContainer}>
               <Text style={[
                 styles.popupWordEn,
-                { color: isLastAnswerCorrect ? '#E65100' : (isSkipped ? '#0D47A1' : '#B71C1C'), textAlign: 'center', marginBottom: 4, fontSize: 24 }
+                { color: isLastAnswerCorrect ? '#0084FF' : (isSkipped ? '#0D47A1' : '#B71C1C'), textAlign: 'center', marginBottom: 4, fontSize: 24 }
               ]}>
                 {(currentQ.target_word || currentQ.answer).split('=')[0].trim()}
               </Text>
@@ -1157,12 +1157,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
               <TouchableOpacity
                 style={[
                   styles.continueBtn,
-                  { backgroundColor: isLastAnswerCorrect ? Colors.primary : (isSkipped ? '#2196F3' : '#F44336') }
+                  { backgroundColor: isLastAnswerCorrect ? '#0084FF' : (isSkipped ? '#2196F3' : '#F44336') }
                 ]}
                 onPress={handleNextQuestion}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.continueBtnText, isLastAnswerCorrect && { color: '#000' }]}>TIẾP TỤC</Text>
+                <Text style={styles.continueBtnText}>TIẾP TỤC</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1205,7 +1205,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#FFB300',
+    backgroundColor: '#0084FF', // Màu xanh sáng đồng bộ
     borderRadius: 6,
     position: 'relative',
   },
@@ -1249,16 +1249,16 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   optionBtn: {
     backgroundColor: Colors.white,
-    borderWidth: 2,
+    borderWidth: 0,
     borderColor: '#EAEAEA',
-    borderRadius: 10,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
+    borderRadius: 24,
+    paddingVertical: 18,
+    paddingHorizontal: 22,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 4,
   },
   optionCorrect: {
     backgroundColor: Colors.primary,
@@ -1275,7 +1275,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     textAlign: 'left',
   },
   optionTextWhite: {
-    color: '#000',
+    color: '#FFF',
   },
   typingSection: {
     paddingHorizontal: 20,
@@ -1284,16 +1284,16 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#fff',
-    borderWidth: 2,
+    borderWidth: 0,
     borderColor: '#F1F5F9',
-    borderRadius: 18,
+    borderRadius: 24,
     paddingHorizontal: 16,
-    height: 56,
+    height: 58,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
   },
   typingInput: {
     flex: 1,
@@ -1302,16 +1302,16 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '600',
   },
   hintBtn: {
-    height: 56,
+    height: 58,
     paddingHorizontal: 16,
-    backgroundColor: '#FFF9C4',
-    borderRadius: 18,
+    backgroundColor: Colors.primary,
+    borderRadius: 24,
     justifyContent: 'center',
     alignItems: 'center',
     marginLeft: 10,
   },
   hintText: {
-    color: '#000000',
+    color: '#FFFFFF',
     fontWeight: '800',
     fontSize: 12,
   },
@@ -1327,19 +1327,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
     textDecorationLine: 'underline',
   },
   hintBlock: {
-    backgroundColor: '#FFFDE7',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 24,
     marginTop: 10,
     marginBottom: 2,
-    borderWidth: 1,
-    borderColor: '#FFF9C4',
+    borderWidth: 0,
+    borderColor: Colors.primary + '20',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
   },
   nativeMeaningContainer: {
     flexShrink: 1,
@@ -1357,28 +1357,31 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   submitTypingBtn: {
     width: '100%',
-    backgroundColor: '#FFC107',
-    borderRadius: 18,
-    height: 54,
+    backgroundColor: Colors.primary,
+    borderRadius: 24,
+    height: 58,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 20,
-    shadowColor: '#FFB300',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
     shadowRadius: 6,
     elevation: 4,
   },
   submitTypingBtnDisabled: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#E2E8F0',
     shadowOpacity: 0,
     elevation: 0,
   },
   submitTypingText: {
-    color: '#000000',
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '800',
     letterSpacing: 0.3,
+  },
+  submitTypingTextDisabled: {
+    color: '#94A3B8',
   },
   popupOverlay: {
     flex: 1,
@@ -1417,7 +1420,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
   },
   bgSuccess: {
-    backgroundColor: '#FFFDE7',
+    backgroundColor: '#E0F2FE',
   },
   bgError: {
     backgroundColor: '#FFF5F5',
@@ -1586,12 +1589,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
   doneBtn: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 30,
-    paddingVertical: 14,
+    paddingVertical: 18,
     borderRadius: 20,
     marginTop: 30,
   },
   doneBtnText: {
-    color: '#000',
+    color: '#FFF',
     fontWeight: '700',
     fontSize: 16,
   },
@@ -1624,12 +1627,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   listenAudioCard: {
     width: '100%',
-    backgroundColor: '#FFA000',
+    backgroundColor: Colors.primary,
     borderRadius: 30,
     paddingVertical: 40,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FFA000',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.3,
     shadowRadius: 20,
@@ -1702,23 +1705,23 @@ const getStyles = (Colors: any) => StyleSheet.create({
   fallbackWordBox: {
     alignSelf: 'center',
     alignItems: 'center',
-    backgroundColor: '#FEF3C7',
+    backgroundColor: Colors.primary + '08',
     paddingVertical: 18,
     paddingHorizontal: 32,
     borderRadius: 24,
     borderWidth: 1.5,
-    borderColor: '#FDE68A',
+    borderColor: Colors.primary + '15',
     marginBottom: 20,
   },
   fallbackWord: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#92400E',
+    color: Colors.primary,
     letterSpacing: 1,
   },
   fallbackSub: {
     fontSize: 15,
-    color: '#B45309',
+    color: Colors.primary + 'CC',
     marginTop: 6,
     fontStyle: 'italic',
   },
@@ -1742,15 +1745,15 @@ const getStyles = (Colors: any) => StyleSheet.create({
     textAlign: 'center',
   },
   wordShowcaseCard: {
-    marginHorizontal: 20,
+    marginHorizontal: 12,
     marginTop: 4,
     marginBottom: 16,
-    backgroundColor: '#FFC107',
+    backgroundColor: Colors.primary,
     borderRadius: 24,
     padding: 22,
     flexDirection: 'row',
     alignItems: 'flex-start',
-    shadowColor: '#F59E0B',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,
     shadowRadius: 16,
@@ -1762,7 +1765,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   wordShowcaseMain: {
     fontSize: 36,
     fontWeight: '800',
-    color: '#1A1A1A',
+    color: '#FFFFFF',
     letterSpacing: 0.5,
   },
   wordTypePill: {
@@ -1773,18 +1776,18 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 20,
   },
   wordTypePillText: {
-    color: 'rgba(0,0,0,0.85)',
+    color: '#FFFFFF',
     fontSize: 15,
     fontStyle: 'italic',
     fontWeight: '800',
   },
   wordShowcasePronun: {
-    color: 'rgba(0,0,0,0.5)',
+    color: 'rgba(255,255,255,0.7)',
     fontSize: 15,
     fontStyle: 'italic',
   },
   wordShowcaseHint: {
-    color: 'rgba(0,0,0,0.4)',
+    color: 'rgba(255,255,255,0.6)',
     fontSize: 12,
     fontWeight: '600',
     marginTop: 12,
@@ -1807,15 +1810,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
   gridOptionBtn: {
     width: '47%',
     backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    borderWidth: 2,
+    borderRadius: 24,
+    borderWidth: 0,
     borderColor: '#E2E8F0',
-    overflow: 'hidden',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 4,
   },
   gridOptionCorrect: {
     backgroundColor: Colors.primary,
@@ -1863,7 +1865,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   optionImg: {
     width: 64,
     height: 64,
-    borderRadius: 10,
+    borderRadius: 24,
     marginLeft: 12,
     flexShrink: 0,
   },
@@ -1902,7 +1904,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     minHeight: 60,
     backgroundColor: '#fff',
     borderRadius: 20,
-    borderWidth: 2,
+    borderWidth: 0,
     borderColor: '#E2E8F0',
     borderStyle: 'dashed',
     padding: 12,
@@ -1935,24 +1937,22 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   wordChipPool: {
     backgroundColor: '#fff',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 16,
+    borderWidth: 0,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   wordChipSelected: {
-    backgroundColor: '#EFF6FF',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#BFDBFE',
+    backgroundColor: Colors.primary + '15',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 16,
+    borderWidth: 0,
   },
   wordChipText: {
     fontSize: 16,

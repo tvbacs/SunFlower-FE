@@ -263,8 +263,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
         <View style={styles.headerCard}>
           <View style={styles.headerCardLeft}>
-            <View style={styles.statIconBox}>
-              <Ionicons name="book" size={20} color={Colors.primary} />
+            <View style={[styles.statIconBox, { backgroundColor: 'rgba(0, 191, 255, 0.15)' }]}>
+              <Ionicons name="book" size={20} color="#00BFFF" />
             </View>
             <View>
               <Text style={styles.statValue}>{vocabs.length}</Text>
@@ -289,7 +289,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           >
             <Text style={[
               styles.mainActionBtnText,
-              { color: '#1A1A1A' },
+              { color: '#FFFFFF' },
               isLearnNewDisabled && dueCount === 0 && styles.disabledText
             ]}>
               {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (${newCount})`}
@@ -398,11 +398,11 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <TouchableOpacity style={styles.deleteBtn} onPress={handleDeleteTopic}>
             <Ionicons name="trash" size={24} color="#F44336" />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.deleteBtn, { backgroundColor: '#FFF8E1' }]} onPress={() => setEditOptionsVisible(true)}>
-            <Ionicons name="create" size={22} color="#FFA000" />
+          <TouchableOpacity style={[styles.deleteBtn, { backgroundColor: Colors.primary + '10' }]} onPress={() => setEditOptionsVisible(true)}>
+            <Ionicons name="create" size={22} color={Colors.primary} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.addBtn} onPress={() => navigation.navigate('CreateTopic', { existingTopicId: topicId, existingTopicName: displayTitle })}>
-            <Ionicons name="add" size={28} color="#FF9800" />
+          <TouchableOpacity style={[styles.addBtn, { backgroundColor: Colors.primary + '10' }]} onPress={() => navigation.navigate('CreateTopic', { existingTopicId: topicId, existingTopicName: displayTitle })}>
+            <Ionicons name="add" size={28} color={Colors.primary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -451,7 +451,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                 {/* Right Part: Actions & Badge (Fixed) */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
                   <TouchableOpacity onPress={() => speak(item.target_word)} style={styles.iconBtn}>
-                    <Ionicons name="volume-medium-outline" size={20} color="#000" />
+                    <Ionicons name="volume-medium-outline" size={20} color="#FFF" />
                   </TouchableOpacity>
                   
                   <TouchableOpacity 
@@ -472,7 +472,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                     }} 
                     style={styles.iconBtn}
                   >
-                    <Ionicons name="create-outline" size={20} color="#000" />
+                    <Ionicons name="create-outline" size={20} color="#FFF" />
                   </TouchableOpacity>
 
 
@@ -659,7 +659,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#F3F4F6',
   },
   navBar: {
     paddingTop: 50,
@@ -695,6 +695,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   headerInfo: {
     paddingHorizontal: 20,
     paddingBottom: 16,
+    backgroundColor: '#F3F4F6',
   },
   headerBanner: {
     width: '100%',
@@ -739,20 +740,18 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderColor: '#EAEAEA',
   },
   headerCard: {
-    backgroundColor: Colors.white,
-    padding: 12,
-    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+    borderRadius: 24,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 16,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: '#F0F0F0',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 6,
   },
   headerCardLeft: {
     flexDirection: 'row',
@@ -778,9 +777,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '600',
   },
   mainActionBtn: {
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingHorizontal: 20,
+    paddingVertical: 18,
+    borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -798,36 +797,52 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 14,
+    paddingVertical: 18,
+    borderRadius: 22,
     gap: 6,
-    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
   },
   smallActionBtnText: {
     fontSize: 13,
     fontWeight: '700',
   },
   dueBtn: {
-    backgroundColor: '#FFD54F',
+    backgroundColor: Colors.primary + 'CC',
   },
   reviewBtn: {
     backgroundColor: '#E8F5E9',
-    borderColor: '#4CAF50',
+    shadowColor: '#4CAF50',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
   },
   wrongWordsBtn: {
     backgroundColor: '#FFF0EB',
-    borderColor: '#FF6B35',
+    shadowColor: '#FF6B35',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+    elevation: 3,
   },
   disabledBtn: {
     backgroundColor: '#F5F5F5',
-    borderColor: '#E0E0E0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   disabledText: {
     color: '#BDBDBD',
   },
 
   minigameBtn: {
-    backgroundColor: '#FBC02D',
+    backgroundColor: Colors.primary,
     padding: 16,
     borderRadius: 16,
     flexDirection: 'row',
@@ -835,14 +850,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'center',
     marginTop: -10,
     marginBottom: 20,
-    shadowColor: '#FBC02D',
+    shadowColor: Colors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
     elevation: 4,
   },
   minigameBtnText: {
-    color: '#000',
+    color: '#FFF',
     fontSize: 16,
     fontWeight: '700',
     marginLeft: 10,
@@ -856,19 +871,18 @@ const getStyles = (Colors: any) => StyleSheet.create({
   vocabCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: '#FFFFFF',
     marginHorizontal: 20,
     marginBottom: 12,
     padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#F0F0F0',
+    borderRadius: 20,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 6,
   },
+
   iconBtn: {
     width: 34,
     height: 34,
@@ -879,12 +893,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginLeft: 6,
   },
   masteredCard: {
-
-
-
-
     backgroundColor: '#F9FFF9',
-    borderColor: '#E2F1E2',
   },
   vocabImg: {
     width: 48,
@@ -955,14 +964,17 @@ const getStyles = (Colors: any) => StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: Colors.white,
+    backgroundColor: '#FFFFFF',
     marginHorizontal: 20,
     marginBottom: 16,
     paddingHorizontal: 14,
-    height: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
+    height: 54,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 4,
   },
   searchIcon: {
     marginRight: 8,

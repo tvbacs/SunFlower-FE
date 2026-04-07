@@ -201,8 +201,8 @@ export const ProfileScreen = () => {
       'Bạn cần đăng xuất để thay đổi ngôn ngữ. Bạn có muốn tiếp tục?',
       [
         { text: 'Hủy', style: 'cancel' },
-        { 
-          text: 'Đăng xuất', 
+        {
+          text: 'Đăng xuất',
           style: 'destructive',
           onPress: async () => {
             useSettingsStore.getState().setHasSelectedLanguage(false);
@@ -215,6 +215,13 @@ export const ProfileScreen = () => {
 
   const renderHeader = () => (
     <View style={styles.header}>
+      <TouchableOpacity
+        onPress={() => navigation.goBack()}
+        style={styles.backBtn}
+        activeOpacity={0.7}
+      >
+        <Ionicons name="chevron-back" size={24} color={Colors.text} />
+      </TouchableOpacity>
       <View style={styles.avatarContainer}>
         {user?.avatar_url ? (
           <Image
@@ -309,19 +316,6 @@ export const ProfileScreen = () => {
             <Ionicons name="chevron-forward" size={20} color="#CCC" />
           </TouchableOpacity>
         )}
-
-        <View style={[styles.menuItem, { paddingVertical: 10 }]}>
-          <View style={[styles.iconWrapper, { backgroundColor: isDarkMode ? '#424242' : '#FFF3E0' }]}>
-            <Ionicons name={isDarkMode ? "moon" : "sunny"} size={20} color={isDarkMode ? "#FFDE38" : "#FF9800"} />
-          </View>
-          <Text style={styles.menuText}>Giao diện Tối</Text>
-          <Switch
-            value={isDarkMode}
-            onValueChange={toggleTheme}
-            trackColor={{ false: '#767577', true: Colors.primary }}
-            thumbColor={'#fff'}
-          />
-        </View>
 
         <TouchableOpacity style={styles.menuItem} onPress={handleChangeLanguage}>
           <View style={[styles.iconWrapper, { backgroundColor: '#F3E5F5' }]}>
@@ -617,12 +611,22 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flex: 1,
     backgroundColor: Colors.background,
   },
+  backBtn: {
+    position: 'absolute',
+    top: 16,
+    left: 16,
+    zIndex: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   header: {
     alignItems: 'center',
     paddingVertical: 40,
     backgroundColor: Colors.white,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
   },
   avatarContainer: {
     position: 'relative',
@@ -742,25 +746,32 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: '#FF4D4F',
   },
   tabsContainer: {
+    alignSelf: 'center',
     flexDirection: 'row',
-    width: '100%',
+    backgroundColor: '#F3F4F6',
+    borderRadius: 24,
+    padding: 4,
     marginTop: 24,
-    borderTopWidth: 1,
-    borderTopColor: Colors.border,
+    marginBottom: 4,
+    width: '85%',
   },
   tabBtn: {
     flex: 1,
-    paddingVertical: 14,
+    paddingVertical: 10,
     alignItems: 'center',
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    borderRadius: 20,
   },
   tabActive: {
-    borderBottomColor: Colors.primary,
+    backgroundColor: '#FFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
   },
   tabText: {
-    fontSize: 15,
-    fontWeight: '600',
+    fontSize: 14,
+    fontWeight: '700',
     color: Colors.textSecondary,
   },
   tabTextActive: {
@@ -916,7 +927,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
   },
-  
+
   // Action Sheet Styles
   actionSheetOverlay: {
     flex: 1,
@@ -972,4 +983,4 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginTop: 2,
   },
 });
-
+
