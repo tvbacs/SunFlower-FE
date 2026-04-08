@@ -34,7 +34,7 @@ const TOEIC_ITEMS = TOEIC_GRAMMAR.map((part) => ({
 
 // ─── Component card ───────────────────────────────────────────────────────────
 
-const ListCard = ({ item, index, isBasic, onPress, styles }: any) => (
+const ListCard = ({ item, index, isBasic, onPress, styles, Colors }: any) => (
   <TouchableOpacity 
     style={styles.card} 
     onPress={onPress} 
@@ -48,10 +48,10 @@ const ListCard = ({ item, index, isBasic, onPress, styles }: any) => (
       )}
     </View>
     <View style={styles.cardText}>
-      <Text style={[styles.cardTitle, { color: item.color }]}>{item.title}</Text>
+      <Text style={[styles.cardTitle, { color: Colors.primary, textAlign: 'center' }]}>{item.title}</Text>
     </View>
-    <View style={[styles.chevronBox, { backgroundColor: item.color + '15' }]}>
-      <Ionicons name="chevron-forward" size={20} color={item.color} />
+    <View style={[styles.chevronBox, { backgroundColor: Colors.primary + '10' }]}>
+      <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
     </View>
   </TouchableOpacity>
 );
@@ -121,6 +121,7 @@ export const GrammarCategoryScreen = ({ route, navigation }: any) => {
             index={index + 1} 
             isBasic={isBasic} 
             styles={styles} 
+            Colors={Colors}
             onPress={() => handlePress(item)} 
           />
         )}
