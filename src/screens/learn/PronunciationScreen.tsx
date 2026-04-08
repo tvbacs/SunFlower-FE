@@ -25,7 +25,7 @@ export const PronunciationScreen = ({ navigation }: any) => {
   const fetchLearnedWords = async () => {
     setLoading(true);
     try {
-      const res = await getLearnedVocabs();
+      const res = await getLearnedVocabs(learningLanguage);
       if (res.success) {
         // Map common Vocabulary fields to what the screen expects
         const mapped = res.data.map((v: any) => ({

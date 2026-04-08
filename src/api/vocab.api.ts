@@ -1,13 +1,8 @@
-import axios from 'axios';
-import { useAuthStore } from '../store/authStore';
-import { ENDPOINTS } from '../constants/endpoints';
+import client from './client';
 
-const BASE_URL = ENDPOINTS.API_URL;
-
-export const getLearnedVocabs = async () => {
-  const token = useAuthStore.getState().token;
-  const { data } = await axios.get(`${BASE_URL}/vocabulary/learned`, {
-    headers: { Authorization: `Bearer ${token}` }
+export const getLearnedVocabs = async (lang?: string) => {
+  const { data } = await client.get(`/vocabulary/learned`, {
+    params: { lang }
   });
   return data;
 };
