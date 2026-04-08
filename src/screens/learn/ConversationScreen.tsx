@@ -42,17 +42,29 @@ export const ConversationScreen = ({ navigation }: any) => {
   };
 
   const playText = (text: string) => {
-    speak(text);
+    // Xóa bỏ các ký tự định dạng để AI đọc tự nhiên hơn
+    const cleanText = text.replace(/__/g, '').replace(/\*\*/g, '');
+    speak(cleanText);
   };
 
   const renderText = (content: string, isA: boolean) => {
-    const parts = content.split(/(\*\*.*?\*\*)/g);
+    // Tách văn bản theo cả dấu ** và __
+    const parts = content.split(/(\*\*.*?\*\*|__.*?__)/g);
     return (
       <Text style={[styles.content, isA ? styles.textA : styles.textB]}>
         {parts.map((p, i) => {
+          // Xử lý **bold**
           if (p.startsWith('**') && p.endsWith('**')) {
             return (
               <Text key={i} style={{ fontWeight: '900', textDecorationLine: 'underline' }}>
+                {p.slice(2, -2)}
+              </Text>
+            );
+          }
+          // Xử lý __bold__ (Thay đổi theo yêu cầu người dùng)
+          if (p.startsWith('__') && p.endsWith('__')) {
+            return (
+              <Text key={i} style={{ fontWeight: '900' }}>
                 {p.slice(2, -2)}
               </Text>
             );

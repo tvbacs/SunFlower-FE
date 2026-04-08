@@ -16,7 +16,7 @@ const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 2; // 2 columns with paddings
 
 // Game Card Component with 3D press effect
-const GameCard = ({ title, subtitle, icon, color, darkColor, onPress }: any) => {
+const GameCard = ({ title, subtitle, icon, color, darkColor, titleColor, onPress }: any) => {
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
@@ -49,7 +49,7 @@ const GameCard = ({ title, subtitle, icon, color, darkColor, onPress }: any) => 
           </View>
           
           <View style={styles.cardTextContent}>
-            <Text style={styles.cardTitle}>{title}</Text>
+            <Text style={[styles.cardTitle, titleColor ? { color: titleColor } : {}]}>{title}</Text>
             <Text style={styles.cardSubtitle}>{subtitle}</Text>
           </View>
         </View>
@@ -194,8 +194,9 @@ export const GamesScreen = ({ navigation }: any) => {
                   title="Nối Từ" 
                   subtitle="Tốc độ & Phản xạ"
                   icon="extension-puzzle" 
-                  color="#FF9800"
-                  darkColor="#E65100"
+                  color="#FFB800"
+                  darkColor="#FFB800"
+                  titleColor="#FFB800"
                   onPress={() => openGame('MatchingGame')}
                 />
                 

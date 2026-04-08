@@ -189,7 +189,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
       >
         {!isPlaying && !isGameOver ? (
           <View style={styles.introContainer}>
-            <Ionicons name="game-controller" size={80} color={Colors.primary} />
+            <Ionicons name="game-controller" size={80} color="#FFB800" />
             <Text style={styles.introTitle}>Trò Chơi Nối Từ</Text>
             <Text style={styles.introDesc}>
               Ghép các từ tiếng Anh với nghĩa tiếng Việt tương ứng càng nhanh càng tốt trong {duration} giây!
@@ -312,7 +312,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   introTitle: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#0084FF', // Bright Blue
+    color: '#FFB800', // Chuyển sang màu Vàng SunFlower
     marginTop: 20,
     marginBottom: 10,
   },

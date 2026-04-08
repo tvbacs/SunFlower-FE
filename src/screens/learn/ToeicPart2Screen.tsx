@@ -135,19 +135,34 @@ export const ToeicPart2Screen = ({ route, navigation }: any) => {
             <Text style={styles.typeBadgeText}>{title}</Text>
           </View>
         </View>
-        <TouchableOpacity onPress={playAudio} disabled={isPlaying} style={styles.audioIconBtn}>
-            <Ionicons name={isPlaying ? "volume-high" : "volume-medium"} size={26} color={isPlaying ? Colors.primary : "#4B5563"} />
-        </TouchableOpacity>
+        <View style={{ width: 44 }} /> 
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <Animated.View style={[styles.mainCard, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
           
-          {/* Question Text */}
+          {/* Question Text - Chỉ hiện khi đã chọn đáp án */}
           <View style={styles.questionSection}>
-             <Text style={styles.questionText}>{questionData?.question}</Text>
-             {showExplanation && (
-                 <Text style={styles.questionViText}>{questionData?.question_vi}</Text>
+             {selectedOption !== null ? (
+               <>
+                 <Text style={styles.questionText}>{questionData?.question}</Text>
+                 {showExplanation && (
+                     <Text style={styles.questionViText}>{questionData?.question_vi}</Text>
+                 )}
+               </>
+             ) : (
+               <View style={{ alignItems: 'center', paddingVertical: 10 }}>
+                 <TouchableOpacity 
+                   style={styles.bigAudioBtn} 
+                   onPress={playAudio}
+                   disabled={isPlaying}
+                 >
+                   <Ionicons name={isPlaying ? "volume-high" : "volume-medium"} size={36} color="#FFF" />
+                 </TouchableOpacity>
+                 <Text style={{ fontSize: 16, fontWeight: '700', color: '#6B7280', textAlign: 'center', marginTop: 15 }}>
+                   Nghe câu hỏi qua loa và chọn đáp án bên dưới
+                 </Text>
+               </View>
              )}
           </View>
 
@@ -179,7 +194,7 @@ export const ToeicPart2Screen = ({ route, navigation }: any) => {
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.optionContent, (isSelected || (showExplanation && isCorrect)) && styles.activeContentText]}>
-                        {opt.content}
+                        {selectedOption !== null ? opt.content : '???' }
                     </Text>
                     {showExplanation && opt.content_vi && (
                         <Text style={styles.optionViText}>{opt.content_vi}</Text>
@@ -432,5 +447,18 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: '#FFF',
     fontSize: 16,
     fontWeight: '800',
+  },
+  bigAudioBtn: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: Colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 8,
   },
 });

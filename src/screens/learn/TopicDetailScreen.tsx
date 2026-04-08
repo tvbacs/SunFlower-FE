@@ -234,6 +234,33 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const handleDeleteVocab = (vocabId: string, word: string) => {
+    Alert.alert(
+      'Xác nhận xóa',
+      `Bạn có chắc chắn muốn xóa từ "${word}" khỏi chủ đề này không?`,
+      [
+        { text: 'Hủy', style: 'cancel' },
+        { 
+          text: 'Xóa', 
+          style: 'destructive', 
+          onPress: async () => {
+            try {
+              const res = await axios.delete(`${ENDPOINTS.API_URL}/vocabulary/${vocabId}`, {
+                headers: { Authorization: `Bearer ${token}` }
+              });
+              if (res.data.success) {
+                showAlert('Thành công', 'Đã xóa từ vựng!', 'success');
+                fetchVocabs();
+              }
+            } catch (err: any) {
+              showAlert('Lỗi', err.response?.data?.message || 'Không thể xóa từ vựng lúc này.', 'error');
+            }
+          }
+        }
+      ]
+    );
+  };
+
   const handleNavigateToQuiz = (mode: string, titleSuffix: string) => {
     showAlert(
       '💡 Chú ý',
@@ -302,7 +329,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
               { color: '#FFFFFF' },
               isLearnNewDisabled && dueCount === 0 && styles.disabledText
             ]}>
-              {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (${newCount})`}
+              {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (5/${newCount})`}
 
             </Text>
           </TouchableOpacity>
@@ -460,10 +487,13 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                 
                 {/* Right Part: Actions & Badge (Fixed) */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
-                  <TouchableOpacity onPress={() => speak(item.target_word)} style={styles.iconBtn}>
-                    <Ionicons name="volume-medium-outline" size={20} color="#FFF" />
+                  <TouchableOpacity 
+                    onPress={() => handleDeleteVocab(item._id, item.target_word)} 
+                    style={[styles.iconBtn, { backgroundColor: '#FFEBEE' }]}
+                  >
+                    <Ionicons name="trash-outline" size={18} color="#F44336" />
                   </TouchableOpacity>
-                  
+
                   <TouchableOpacity 
                     onPress={() => {
                       navigation.navigate('EditVocab', {
@@ -503,9 +533,6 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                   </View>
                 </View>
               </View>
-
-
-
             </View>
           );
         }}

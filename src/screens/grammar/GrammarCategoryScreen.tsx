@@ -11,14 +11,16 @@ import { BASIC_GRAMMAR, TOEIC_GRAMMAR, GrammarCategory } from '../../data/gramma
 
 const { width } = Dimensions.get('window');
 
+const COLORS = ['#F97316', '#EF4444', '#F59E0B', '#EA580C', '#DC2626', '#B45309', '#FACC15', '#FB923C'];
+
 // ─── Dữ liệu hiển thị ────────────────────────────────────────────────────────
 
-const BASIC_ITEMS = BASIC_GRAMMAR.lessons.map((l) => ({
+const BASIC_ITEMS = BASIC_GRAMMAR.lessons.map((l, index) => ({
   id: l.id,
   title: l.title,
   subtitle: l.subtitle ?? '',
   icon: l.icon ?? 'book-outline',
-  color: '#3B82F6',
+  color: COLORS[index % COLORS.length],
 }));
 
 const TOEIC_ITEMS = TOEIC_GRAMMAR.map((part) => ({
@@ -32,18 +34,21 @@ const TOEIC_ITEMS = TOEIC_GRAMMAR.map((part) => ({
 
 // ─── Component card ───────────────────────────────────────────────────────────
 
-const ListCard = ({ item, onPress, styles }: any) => (
-  <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.75}>
-    <View style={[styles.iconBox, { backgroundColor: item.color + '20' }]}>
-      <Ionicons name={item.icon} size={26} color={item.color} />
+const ListCard = ({ item, index, isBasic, onPress, styles }: any) => (
+  <TouchableOpacity 
+    style={styles.card} 
+    onPress={onPress} 
+    activeOpacity={0.75}
+  >
+    <View style={[styles.iconBox, { backgroundColor: item.color + '15' }]}>
+      {isBasic ? (
+        <Text style={{ fontSize: 22, fontWeight: '900', color: item.color }}>{index}</Text>
+      ) : (
+        <Ionicons name={item.icon} size={28} color={item.color} />
+      )}
     </View>
     <View style={styles.cardText}>
-      <Text style={styles.cardTitle}>{item.title}</Text>
-      {!!item.subtitle && (
-        <Text style={styles.cardSub} numberOfLines={1}>
-          {item.subtitle}
-        </Text>
-      )}
+      <Text style={[styles.cardTitle, { color: item.color }]}>{item.title}</Text>
     </View>
     <View style={[styles.chevronBox, { backgroundColor: item.color + '15' }]}>
       <Ionicons name="chevron-forward" size={20} color={item.color} />
@@ -62,13 +67,18 @@ export const GrammarCategoryScreen = ({ route, navigation }: any) => {
   const isBasic = category === 'basic';
   const data = isBasic ? BASIC_ITEMS : TOEIC_ITEMS;
 
-  const headerColor = isBasic ? '#3B82F6' : '#F97316';
+  const headerColor = isBasic ? '#F97316' : '#F97316';
   const headerIcon = isBasic ? 'book' : 'ribbon';
 
   const handlePress = (item: any) => {
     if (isBasic) {
-      // Bài học cơ bản → màn hình nội dung (sẽ làm sau khi có data)
-      navigation.navigate('GrammarLesson', { topicArea: item.title });
+      // Tìm lesson gốc để lấy content
+      const lesson = BASIC_GRAMMAR.lessons.find((l) => l.id === item.id);
+      navigation.navigate('GrammarLesson', {
+        topicArea: item.title,
+        lessonId: item.id,
+        content: lesson?.content ?? null,
+      });
     } else {
       // Part TOEIC → danh sách bài trong part đó
       navigation.navigate('GrammarPartDetail', {
@@ -88,9 +98,7 @@ export const GrammarCategoryScreen = ({ route, navigation }: any) => {
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={28} color={Colors.text} />
         </TouchableOpacity>
-        <View style={[styles.headerIconBox, { backgroundColor: headerColor + '20' }]}>
-          <Ionicons name={headerIcon} size={22} color={headerColor} />
-        </View>
+
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle} numberOfLines={1}>{title}</Text>
           <Text style={styles.headerSub}>
@@ -107,8 +115,14 @@ export const GrammarCategoryScreen = ({ route, navigation }: any) => {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <ListCard item={item} styles={styles} onPress={() => handlePress(item)} />
+        renderItem={({ item, index }) => (
+          <ListCard 
+            item={item} 
+            index={index + 1} 
+            isBasic={isBasic} 
+            styles={styles} 
+            onPress={() => handlePress(item)} 
+          />
         )}
         ListFooterComponent={<View style={{ height: 30 }} />}
       />

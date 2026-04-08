@@ -1,6 +1,6 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
-import { Text } from "../../components/common/CustomText";
+import { Text, TextInput } from "../../components/common/CustomText";
 import { View, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -15,6 +15,7 @@ export const PronunciationScreen = ({ navigation }: any) => {
 
   const [words, setWords] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const { learningLanguage } = useSettingsStore();
 
   useEffect(() => {
@@ -46,6 +47,11 @@ export const PronunciationScreen = ({ navigation }: any) => {
     speak(text);
   };
 
+  const filteredWords = words.filter(item => 
+    item.word.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    item.mean.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -70,15 +76,40 @@ export const PronunciationScreen = ({ navigation }: any) => {
         </TouchableOpacity>
       </View>
 
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <View style={styles.searchBox}>
+          <Ionicons name="search-outline" size={20} color="#9BA3AF" style={{ marginRight: 10 }} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Tìm kiếm từ vựng hoặc nghĩa..."
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholderTextColor="#9BA3AF"
+          />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')}>
+              <Ionicons name="close-circle" size={20} color="#9BA3AF" />
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+
       <FlatList
-        data={words}
+        data={filteredWords}
         keyExtractor={(item, index) => index.toString()}
         contentContainerStyle={{ padding: 20 }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Ionicons name="mic-off-outline" size={60} color="#E0E0E0" />
-            <Text style={styles.emptyTitle}>Chưa có từ vựng nào</Text>
-            <Text style={styles.emptySub}>Hãy học thêm từ mới trong các Topic để có dữ liệu luyện tập phát âm nhé!</Text>
+            <Text style={styles.emptyTitle}>
+              {searchQuery ? 'Không tìm thấy kết quả' : 'Chưa có từ vựng nào'}
+            </Text>
+            <Text style={styles.emptySub}>
+              {searchQuery 
+                ? `Không có từ nào khớp với "${searchQuery}"`
+                : 'Hãy học thêm từ mới trong các Topic để có dữ liệu luyện tập phát âm nhé!'}
+            </Text>
           </View>
         }
         renderItem={({ item }) => (
@@ -139,7 +170,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   headerSub: {
     fontSize: 12,
-    color: Colors.primary,
+    color: '#1E40AF', // Xanh Navy đậm cho dòng chữ phụ
     fontWeight: '600',
   },
   refreshBtn: {
@@ -147,18 +178,17 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   wordCard: {
     backgroundColor: '#fff',
-    borderRadius: 16,
+    borderRadius: 20, // Tăng độ bo góc
     padding: 20,
-    marginBottom: 15,
+    marginBottom: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#eee',
-    elevation: 2,
+    // Xóa border
+    elevation: 5,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 4 }, // Đổ bóng sâu hơn
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
   },
   wordInfo: {
     flex: 1,
@@ -166,7 +196,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   wordText: {
     fontSize: 22,
     fontWeight: '800',
-    color: Colors.primary,
+    color: '#FFB800', // Màu vàng hướng dương rực rỡ
   },
   ipaText: {
     fontSize: 16,
@@ -212,5 +242,30 @@ const getStyles = (Colors: any) => StyleSheet.create({
     textAlign: 'center',
     marginTop: 10,
     lineHeight: 22,
+  },
+  searchContainer: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: '#fff',
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#fff', // Chuyển sang nền trắng để nổi bật Shadow
+    borderRadius: 16, // Tăng độ bo góc
+    paddingHorizontal: 14,
+    height: 50,
+    // Thêm Shadow cho ô tìm kiếm
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 15,
+    color: '#1F2937',
+    padding: 0,
   },
 });

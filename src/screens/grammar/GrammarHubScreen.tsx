@@ -104,7 +104,7 @@ export const GrammarHubScreen = ({ navigation }: any) => {
           <Ionicons name="arrow-back" size={28} color={Colors.text} />
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>📖 Học Ngữ Pháp</Text>
+          <Text style={styles.headerTitle}>Học Ngữ Pháp</Text>
           <Text style={styles.headerSub}>Chọn chương trình học phù hợp</Text>
         </View>
       </View>

@@ -1385,7 +1385,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   fcWordEn: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#0084FF',
+    color: '#FFB800', // Chuyển sang màu Vàng SunFlower
     marginBottom: 2,
   },
   fcPronunciation: {
@@ -1394,7 +1394,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 6,
   },
   fcType: {
-    color: '#0084FF',
+    color: '#FFB800', // Chuyển sang màu Vàng SunFlower
     fontStyle: 'italic',
   },
   fcWordVi: {

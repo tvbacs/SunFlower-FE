@@ -12,6 +12,249 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useSettingsStore } from '../../store/settingsStore';
 
+// ─── Component: Bài tập thực hành tương tác (Supports 1-2-3 and A-B-C-D) ─────
+const InteractivePracticeItem = ({ item, styles, isListeningMode }: any) => {
+  const [showTranslation, setShowTranslation] = React.useState(false);
+  const [selected, setSelected] = React.useState<any>(null);
+
+  const isMCQ = item.options && item.options.length > 0;
+  const options = isMCQ ? ['A', 'B', 'C', 'D'] : [1, 2, 3];
+
+  return (
+    <View style={styles.practiceCard}>
+      {/* Chỉ hiện văn bản câu hỏi khi KHÔNG phải chế độ luyện nghe HOẶC khi đã chọn đáp án */}
+      {(!isListeningMode || selected !== null) ? (
+        <Text style={styles.practiceQ}>{item.q}</Text>
+      ) : (
+        <View style={{ paddingVertical: 10 }}>
+           <Text style={[styles.practiceQ, { textAlign: 'center', fontStyle: 'italic', color: '#999' }]}>
+             (Nghe nội dung qua loa và chọn đáp án)
+           </Text>
+        </View>
+      )}
+      
+      {/* Chỉ hiện loa TO ở giữa khi là chế độ luyện nghe (Toeic) */}
+      {isListeningMode && (
+        <View style={styles.centerAudioContainer}>
+          <TouchableOpacity 
+            style={styles.centerAudioBtn} 
+            onPress={() => speak(item.q)}
+            activeOpacity={0.7}
+          >
+            <Ionicons name="volume-high" size={28} color="#fff" />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {/* Nút chọn đáp án */}
+      <View style={isMCQ ? styles.mcqOptions : styles.practiceOptions}>
+        {options.map((id, idx) => {
+          const isSelected = selected === id;
+          const isCorrect = id === item.ans;
+          
+          let btnStyle = [isMCQ ? styles.mcqBtn : styles.optionBtn];
+          if (isSelected) {
+            btnStyle.push(isCorrect ? styles.optionBtnCorrect : styles.optionBtnIncorrect);
+          }
+
+          return (
+            <TouchableOpacity 
+              key={id} 
+              style={btnStyle}
+              onPress={() => setSelected(id)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.optionBtnText, isSelected && { color: '#fff' }, isMCQ && { fontSize: 14 }]}>
+                {isMCQ 
+                  ? `${id}. ${(isListeningMode && selected === null) ? '???' : item.options[idx]}` 
+                  : `CT ${id}`}
+              </Text>
+              {isSelected && isCorrect && <Ionicons name="checkmark-circle" size={14} color="#fff" style={{ marginLeft: 4 }} />}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      {/* Phần dịch nghĩa / Giải thích (nếu có) */}
+      <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: '#EEE', paddingTop: 10 }}>
+        {showTranslation ? (
+          <Text style={styles.practiceD}>
+            {isMCQ ? `💡 Gợi ý: ${item.d || 'Đang cập nhật hướng dẫn...'}` : `🇻🇳 ${item.d}`}
+          </Text>
+        ) : (
+          <TouchableOpacity onPress={() => setShowTranslation(true)} style={styles.showTransBtn}>
+            <Text style={styles.showTransBtnText}>
+              {isMCQ ? 'Hiện hướng dẫn' : 'Hiện nghĩa'}
+            </Text>
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+};
+
+// ─── Helper: render nội dung bài học dạng string ───────────────────────────
+const renderContent = (text: string, styles: any, Colors: any, isListeningMode: boolean = false) => {
+  const lines = text.split('\n');
+  const elements: React.ReactElement[] = [];
+  let key = 0;
+
+  // Detect nếu đang trong block bài tập
+  let inPractice = false;
+  let practiceLines: string[] = [];
+  let practiceKeyStart = 0;
+
+  const flushPractice = () => {
+    if (practiceLines.length === 0) return;
+    const items: any[] = [];
+    
+    for (let i = 0; i < practiceLines.length; i++) {
+      const line = practiceLines[i].trim();
+      if (!line) continue;
+      
+      if (line.startsWith('Dịch:') || line.startsWith('Gợi ý:')) {
+        if (items.length > 0) {
+          const prefix = line.startsWith('Dịch:') ? 'Dịch:' : 'Gợi ý:';
+          items[items.length - 1].d = line.replace(prefix, '').trim();
+        }
+      } else if (/^[A-D]\./.test(line)) {
+        // Thu thập các lựa chọn A, B, C, D
+        if (items.length > 0) {
+          if (!items[items.length - 1].options) items[items.length - 1].options = [];
+          items[items.length - 1].options.push(line.substring(2).trim());
+        }
+      } else if (line.includes('| Ans:')) {
+        const parts = line.split('| Ans:');
+        const qText = parts[0].replace(/^\d+\.\s*/, '').trim();
+        const ansRaw = parts[1].trim();
+        const ans = isNaN(parseInt(ansRaw)) ? ansRaw : parseInt(ansRaw);
+        
+        if (qText) {
+          // Trường hợp câu hỏi và đáp án cùng 1 dòng (Bài 1)
+          items.push({ q: qText, d: '', ans, options: [] });
+        } else if (items.length > 0) {
+          // Trường hợp đáp án nằm ở dòng riêng (Bài 2 trắc nghiệm)
+          items[items.length - 1].ans = ans;
+        }
+      } else if (/^\d+\./.test(line)) {
+        // Bắt đầu một câu hỏi mới
+        items.push({ q: line.replace(/^\d+\.\s*/, '').trim(), d: '', ans: 0, options: [] });
+      }
+    }
+    
+    items.forEach((item, idx) => {
+      if (item.ans || (item.options && item.options.length > 0)) {
+        elements.push(
+          <InteractivePracticeItem 
+            key={`pr_${practiceKeyStart}_${idx}`} 
+            item={item} 
+            styles={styles} 
+            isListeningMode={isListeningMode}
+          />
+        );
+      }
+    });
+    practiceLines = [];
+    inPractice = false;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
+    const line = raw.trim();
+    key++;
+
+    if (!line) {
+      if (!inPractice) {
+        elements.push(<View key={`sp_${key}`} style={{ height: 6 }} />);
+      }
+      continue;
+    }
+
+    // Phát hiện đầu phần bài tập thực hành (Hỗ trợ III, IV, V và BÀI TẬP/LUYỆN TẬP)
+    if (/^(?:III|IV|V)\.\s*(?:BÀI TẬP|LUYỆN TẬP)/i.test(line) && !inPractice) {
+      elements.push(
+        <View key={`sec_${key}`} style={[styles.sectionHeader, { backgroundColor: '#FEF3C7', borderLeftColor: '#F59E0B' }]}>
+          <Text style={[styles.sectionHeaderText, { color: '#92400E' }]}>{line}</Text>
+        </View>
+      );
+      inPractice = true;
+      practiceKeyStart = key;
+      continue;
+    }
+
+    // Nếu đang trong phần bài tập
+    if (inPractice) {
+      practiceLines.push(line);
+      continue;
+    }
+
+    // Tiêu đề phần Roman numeral: I. II. III.
+    if (/^(I{1,3}|IV|V|VI|VII)\./.test(line)) {
+      elements.push(
+        <View key={`sec_${key}`} style={styles.sectionHeader}>
+          <Text style={styles.sectionHeaderText}>{line}</Text>
+        </View>
+      );
+      continue;
+    }
+
+    // Mục số: 1. 2. 3. 4.
+    if (/^\d+\./.test(line)) {
+      elements.push(
+        <Text key={`num_${key}`} style={styles.numberedItem}>{line}</Text>
+      );
+      continue;
+    }
+
+    // Dòng bảng (có tab)
+    if (raw.includes('\t')) {
+      const cols = raw.split('\t').map(c => c.trim()).filter(Boolean);
+      if (cols.length >= 2) {
+        elements.push(
+          <View key={`tbl_${key}`} style={styles.tableRow}>
+            {cols.map((col, ci) => (
+              <Text key={ci} style={[styles.tableCell, ci === 0 && styles.tableCellFirst]}>{col}</Text>
+            ))}
+          </View>
+        );
+        continue;
+      }
+    }
+
+    // Ghi chú (bắt đầu bằng dấu ngoặc)
+    if (line.startsWith('(') && line.endsWith(')')) {
+      elements.push(
+        <Text key={`note_${key}`} style={styles.noteText}>{line}</Text>
+      );
+      continue;
+    }
+
+    // Ex: / Cách dịch:
+    if (line.startsWith('Ex:') || line.startsWith('Cách dịch:')) {
+      elements.push(
+        <Text key={`ex_${key}`} style={styles.exText}>{line}</Text>
+      );
+      continue;
+    }
+
+    // Text thường
+    const isFirstLine = elements.length === 0 && line.length > 0;
+    elements.push(
+      <Text 
+        key={`txt_${key}`} 
+        style={[styles.bodyText, isFirstLine && styles.mainTitle]}
+      >
+        {line}
+      </Text>
+    );
+  }
+
+  // Flush bài tập còn lại
+  flushPractice();
+
+  return <>{elements}</>;
+};
+
 export const GrammarLessonScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
@@ -119,14 +362,12 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
           <Ionicons name="arrow-back" size={28} color={Colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle} numberOfLines={1}>{topicArea}</Text>
-        <TouchableOpacity onPress={readTheory} style={{ padding: 5 }}>
-          <Ionicons name="volume-medium" size={26} color={Colors.primary} />
-        </TouchableOpacity>
+        <View style={{ width: 40 }} /> 
       </View>
 
       {phase === 'theory' && (
         <>
-          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 180 }}>
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 250 }}>
             {/* Disclaimer Badge */}
 
 
@@ -183,13 +424,8 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
                 )}
               </View>
             ) : (
-              <View style={styles.theoryCard}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <Text style={{ fontSize: 18, fontWeight: 'bold', color: Colors.primary }}>Lý thuyết cốt lõi</Text>
-                </View>
-                <Text style={styles.theoryText}>
-                  {lessonData.theory}
-                </Text>
+              <View>
+                {renderContent(lessonData.theory, styles, Colors, lessonId?.startsWith('toeic_'))}
               </View>
             )}
           </ScrollView>
@@ -222,8 +458,7 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
                   navigation.navigate('ToeicPart2', { type, title: topicArea });
                 }}
               >
-                <Text style={styles.startQuizBtnText}>Luyện tập {topicArea} chuyên sâu</Text>
-                <Ionicons name="headset" size={24} color="#fff" />
+                <Text style={styles.startQuizBtnText}>Luyện tập {topicArea}</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -308,7 +543,7 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
 
 const getStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingTop: 5, paddingBottom: 10 },
   backBtn: { padding: 4, marginRight: 16 },
   headerTitle: { fontSize: 20, fontWeight: '800', color: Colors.text, flex: 1 },
   disclaimerBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF3CD', padding: 12, borderRadius: 12, marginBottom: 20, borderWidth: 1, borderColor: '#FFEEBA' },
@@ -323,8 +558,24 @@ const getStyles = (Colors: any) => StyleSheet.create({
   exampleLine: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
   exampleTarget: { fontSize: 16, fontWeight: '700', color: Colors.text, flex: 1 },
   exampleTranslate: { fontSize: 14, color: '#666', fontStyle: 'italic', marginLeft: 24 },
-  bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 20, backgroundColor: Colors.white, borderTopWidth: 1, borderColor: '#F0F0F0' },
-  startQuizBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: Colors.primary, paddingVertical: 18, paddingHorizontal: 24, borderRadius: 16 },
+  bottomBar: { 
+    position: 'absolute', 
+    bottom: 0, 
+    left: 0, 
+    right: 0, 
+    paddingHorizontal: 20, 
+    paddingTop: 12, 
+    paddingBottom: 95, 
+    backgroundColor: Colors.white, 
+    borderTopWidth: 1, 
+    borderColor: '#F0F0F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
+    elevation: 20
+  },
+  startQuizBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary, paddingVertical: 18, paddingHorizontal: 24, borderRadius: 16 },
   startQuizBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   
   quizContainer: { flex: 1, padding: 20 },
@@ -336,5 +587,181 @@ const getStyles = (Colors: any) => StyleSheet.create({
   explainTitle: { color: '#1E88E5', fontWeight: '800', marginBottom: 6 },
   explainText: { color: '#1E88E5', lineHeight: 22 },
   nextBtn: { backgroundColor: Colors.primary, padding: 18, borderRadius: 16, alignItems: 'center', marginTop: 20 },
-  nextBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' }
+  nextBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+
+  // ── Structured content renderer styles ──
+  sectionHeader: {
+    backgroundColor: Colors.primary + '15',
+    borderLeftWidth: 4,
+    borderLeftColor: Colors.primary,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  sectionHeaderText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: Colors.primary,
+  },
+  numberedItem: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.text,
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  bodyText: {
+    fontSize: 15,
+    color: '#444',
+    lineHeight: 24,
+    marginBottom: 4,
+    paddingLeft: 4,
+  },
+  noteText: {
+    fontSize: 13,
+    color: '#888',
+    fontStyle: 'italic',
+    marginTop: 6,
+    marginBottom: 4,
+    paddingLeft: 4,
+  },
+  exText: {
+    fontSize: 14,
+    color: Colors.primary,
+    fontStyle: 'italic',
+    backgroundColor: Colors.primary + '10',
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 6,
+    marginBottom: 4,
+  },
+  tableRow: {
+    flexDirection: 'row',
+    backgroundColor: '#F8F9FA',
+    borderRadius: 8,
+    marginBottom: 4,
+    overflow: 'hidden',
+  },
+  tableCell: {
+    flex: 1,
+    fontSize: 13,
+    color: '#555',
+    padding: 8,
+    lineHeight: 20,
+  },
+  tableCellFirst: {
+    fontWeight: '700',
+    color: Colors.text,
+    backgroundColor: '#EAECEF',
+    flex: 0.9,
+  },
+  practiceCard: {
+    backgroundColor: Colors.white,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 10,
+    borderLeftWidth: 3,
+    borderLeftColor: '#F59E0B',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  practiceQ: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: Colors.text,
+    lineHeight: 22,
+    marginBottom: 6,
+  },
+  practiceD: {
+    fontSize: 14,
+    color: '#666',
+    fontStyle: 'italic',
+    lineHeight: 20,
+  },
+  mainTitle: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: '#D97706', // Màu vàng sậm (hổ phách) để dễ đọc trên nền trắng
+    textAlign: 'center',
+    marginTop: 10,
+    marginBottom: 20,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+  },
+  practiceOptions: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  optionBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#DDD',
+    backgroundColor: '#F9F9F9',
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  optionBtnCorrect: {
+    backgroundColor: '#4CAF50',
+    borderColor: '#4CAF50',
+  },
+  optionBtnIncorrect: {
+    backgroundColor: '#F44336',
+    borderColor: '#F44336',
+  },
+  optionBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#666',
+  },
+  showTransBtn: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  showTransBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
+  },
+  mcqOptions: {
+    marginTop: 12,
+    gap: 10,
+  },
+  mcqBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    backgroundColor: '#F9FAFB',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  centerAudioContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 15,
+  },
+  centerAudioBtn: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 5,
+  },
 });

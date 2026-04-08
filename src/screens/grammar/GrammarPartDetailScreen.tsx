@@ -37,11 +37,11 @@ export const GrammarPartDetailScreen = ({ route, navigation }: any) => {
         </View>
       </View>
 
-      {/* Special Practice Button for Part 2 */}
+      {/* Nút Luyện tập Đặc biệt cho Part 2 */}
       {partId === 'toeic_part2' && (
         <TouchableOpacity 
           style={styles.specialPracticeBtn} 
-          onPress={() => setShowToeicTypeModal(true)}
+          onPress={() => navigation.navigate('ToeicPart2', { type: 'all', title: 'Tổng hợp Part 2' })}
         >
           <View style={styles.practiceIconBox}>
              <Ionicons name="headset" size={24} color="#FFF" />
@@ -54,7 +54,7 @@ export const GrammarPartDetailScreen = ({ route, navigation }: any) => {
         </TouchableOpacity>
       )}
 
-      {/* Lesson list */}
+      {/* Danh sách bài học */}
       <FlatList
         data={lessons}
         keyExtractor={(item) => item.id}
