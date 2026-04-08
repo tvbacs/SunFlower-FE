@@ -72,7 +72,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   // Use a ref to guarantee synchronous updates of answers
   const sessionAnswersRef = useRef<{ vocab_id: string, is_correct: boolean }[]>([]);
   const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
-  const [showPreview, setShowPreview] = useState(true);
+  const [showPreview, setShowPreview] = useState(false);
   const [uniqueVocabs, setUniqueVocabs] = useState<any[]>([]);
 
   const [cannotHear, setCannotHear] = useState(false);
@@ -210,11 +210,17 @@ export const QuizScreen = ({ route, navigation }: any) => {
               type: q.type,
               pronunciation: q.pronunciation?.split(/[= ]/)[0].trim(),
               image_url: q.image_url,
-              synonyms: rawSynonyms.map((s: any) => s.trim()).filter(Boolean)
+              synonyms: rawSynonyms.map((s: any) => s.trim()).filter(Boolean),
+              is_first_time: q.is_first_time,
             });
           }
         });
-        setUniqueVocabs(unique.slice(0, 5));
+        const uniqueSliced = unique.slice(0, 5);
+        setUniqueVocabs(uniqueSliced);
+
+        // Chỉ hiện màn xem trước nếu là lần đầu tiên học (tất cả từ đều chưa học - is_first_time)
+        const allBrandNew = uniqueSliced.length > 0 && uniqueSliced.every(v => v.is_first_time === true);
+        setShowPreview(mode === 'new' && allBrandNew);
       }
     } catch (error) {
       console.error(error);

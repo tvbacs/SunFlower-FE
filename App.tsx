@@ -1,6 +1,11 @@
 import 'react-native-gesture-handler';
 import React, { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, LogBox } from 'react-native';
+
+// Ẩn warning từ expo-notifications khi chạy trong Expo Go (không ảnh hưởng chức năng)
+LogBox.ignoreLogs([
+  'expo-notifications functionality is not fully supported in Expo Go',
+]);
 import axios from 'axios';
 import { 
   useFonts, 
@@ -71,16 +76,19 @@ export default function App() {
 
   useEffect(() => {
     hydrate?.();
-    const t = setTimeout(() => setShowSplash(false), 2500);
+    const t = setTimeout(() => setShowSplash(false), 1500);
     
     // Server pre-warm (Ping) - Wakes up server earlier on cold start
     const pingServer = async () => {
-      // Import ENDPOINTS only if needed here or use raw URL if easier
-      // Let's use any common endpoint since we don't have a dedicated /ping
+      // Ping /ping endpoint (không query DB) để wake up Render server sớm nhất có thể
       try {
         const ENDPOINTS = require('./src/constants/endpoints').ENDPOINTS;
-        const axios = require('axios');
-        axios.get(`${ENDPOINTS.API_URL}/users/home-metadata`, { timeout: 15000 }).catch(() => {});
+        const BASE = ENDPOINTS.API_URL.replace('/api', '');
+        fetch(`${BASE}/ping`, { method: 'GET' }).catch(() => {});
+        // Sau 3s ping thêm lần nữa để chắc ăn hơn (phòng lần đầu bị drop)
+        setTimeout(() => {
+          fetch(`${BASE}/ping`, { method: 'GET' }).catch(() => {});
+        }, 3000);
       } catch (e) {}
     };
     pingServer();

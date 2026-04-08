@@ -43,9 +43,6 @@ export async function registerForPushNotificationsAsync() {
     // Lưu ý: Push Notifications (từ server) không hỗ trợ đầy đủ trên Expo Go.
     // Nếu bạn thấy Warning của Expo Go, đó là bình thường.
     try {
-      if (Constants.appOwnership === 'expo') {
-        console.log('Running in Expo Go: Push tokens might not work perfectly. Local notifications still work!');
-      }
       
       const projectId = Constants?.expoConfig?.extra?.eas?.projectId ?? 'f001d2d3-14b9-492c-8141-dc6b90634dbd';
       token = (await Notifications.getExpoPushTokenAsync({ projectId })).data;
