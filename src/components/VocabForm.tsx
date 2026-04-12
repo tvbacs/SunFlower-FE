@@ -22,6 +22,7 @@ interface VocabFormData {
   imageUri: string | null;
   synonym?: string;
   relatedForms?: string;
+  description?: string;
 }
 
 interface VocabFormProps {
@@ -324,6 +325,16 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         multiline
         value={data.exampleNative}
         onChangeText={(v) => onChange('exampleNative', v)}
+      />
+      
+      <Text style={styles.label}>Ghi chú / Mô tả</Text>
+      <TextInput
+        style={[styles.input, { minHeight: 80 }]}
+        placeholder="VD: Nhấn trọng âm ở âm tiết 2..."
+        placeholderTextColor="#B0BEC5"
+        multiline
+        value={data.description}
+        onChangeText={(v) => onChange('description', v)}
       />
 
       <Text style={styles.label}>Ảnh minh họa</Text>

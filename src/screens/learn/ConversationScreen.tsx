@@ -103,7 +103,6 @@ export const ConversationScreen = ({ navigation }: any) => {
         ref={scrollRef}
         style={styles.chatContainer}
         contentContainerStyle={{ paddingVertical: 20 }}
-        onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
       >
         {/* Topic Input & Suggestions */}
         <View style={styles.topicSection}>

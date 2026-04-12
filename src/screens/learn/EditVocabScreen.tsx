@@ -23,6 +23,7 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
     exampleTarget: initialData.exampleTarget || '',
     exampleNative: initialData.exampleNative || '',
     imageUri: initialData.imageUrl || null,
+    description: initialData.description || '',
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -75,6 +76,7 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
       data.append('pronunciation', formData.pronunciation);
       data.append('example_target', formData.exampleTarget);
       data.append('example_native', formData.exampleNative);
+      data.append('description', formData.description || '');
 
       if (formData.imageUri && formData.imageUri !== initialData.imageUrl) {
         if (formData.imageUri.startsWith('http')) {

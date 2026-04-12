@@ -41,7 +41,8 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
     exampleNative: '', 
     imageUri: null as string | null, 
     synonym: '',
-    relatedForms: ''
+    relatedForms: '',
+    description: ''
   };
   const [forms, setForms] = useState([{...initialForm}]);
   const [isSavingAll, setIsSavingAll] = useState(false);
@@ -115,6 +116,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
             if (aiData.pronunciation) currentForms[globalIdx].pronunciation = aiData.pronunciation;
             if (aiData.example_target) currentForms[globalIdx].exampleTarget = aiData.example_target;
             if (aiData.example_native) currentForms[globalIdx].exampleNative = aiData.example_native;
+            if (aiData.description) currentForms[globalIdx].description = aiData.description;
             
             // Handle synonyms and related forms in bulk
             if (aiData.synonyms_list && aiData.synonyms_list.length > 0) {
@@ -197,6 +199,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
         formData.append('pronunciation', f.pronunciation);
         formData.append('example_target', f.exampleTarget);
         formData.append('example_native', f.exampleNative);
+        formData.append('description', f.description || '');
 
         
         if (f.imageUri) {
@@ -293,10 +296,10 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
             </View>
           ) : (
             /* BƯỚC 2: THÊM TỪ VỰNG */
-            <View style={styles.stepContainer}>
-              <View style={styles.stepHeader}>
-                <View style={styles.stepBadge}><Text style={styles.stepBadgeText}>2</Text></View>
-                <Text style={styles.stepTitle}>Thêm từ vựng</Text>
+            <View style={stepContainerStyles.stepContainer}>
+              <View style={stepContainerStyles.stepHeader}>
+                <View style={stepContainerStyles.stepBadge}><Text style={stepContainerStyles.stepBadgeText}>2</Text></View>
+                <Text style={stepContainerStyles.stepTitle}>Thêm từ vựng</Text>
               </View>
 
               <Text style={{ fontSize: 16, fontWeight: '600', color: Colors.text, marginBottom: 16 }}>
@@ -416,6 +419,36 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
     </SafeAreaView>
   );
 };
+
+const stepContainerStyles = StyleSheet.create({
+  stepContainer: {
+    marginBottom: 40,
+  },
+  stepHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  stepBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#3B82F6', // Dummy color, will be overridden or used as base
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  stepBadgeText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 14,
+  },
+  stepTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1E293B',
+  },
+});
 
 const getStyles = (Colors: any) => StyleSheet.create({
   container: {

@@ -24,7 +24,16 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
   const flipAnim = useRef(new Animated.Value(0)).current;
 
   // Deck State
-  const cards = vocabs || [];
+  const [cards, setCards] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (vocabs && vocabs.length > 0) {
+      const shuffled = [...vocabs].sort(() => Math.random() - 0.5);
+      setCards(shuffled);
+    } else {
+      setIsGameOver(true);
+    }
+  }, [vocabs]);
 
   const isSwiping = useRef(false);
 
@@ -209,6 +218,14 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
               </TouchableOpacity>
               
               <Text style={styles.meaningTitle}>{currentCard.native_meaning}</Text>
+              
+              {currentCard.description ? (
+                <View style={styles.noteBox}>
+                  <Ionicons name="document-text-outline" size={16} color="#6B7280" />
+                  <Text style={styles.noteText}>{currentCard.description}</Text>
+                </View>
+              ) : null}
+
               {currentCard.example && (
                 <View style={styles.exampleBox}>
                   <Text style={styles.exampleText}>"{currentCard.example}"</Text>
@@ -216,7 +233,7 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
               )}
               
               <TouchableOpacity style={styles.flipBtnLine} onPress={handleFlip}>
-                <Ionicons name="arrow-undo" size={24} color={Colors.primary} />
+                <Ionicons name="arrow-undo" size={24} color="#FFA000" />
                 <Text style={styles.flipBtnLineText}>Quay lại</Text>
               </TouchableOpacity>
             </Animated.View>
@@ -317,6 +334,23 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     textAlign: 'center',
     lineHeight: 24,
+  },
+  noteBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#F3F4F6',
+    padding: 10,
+    borderRadius: 10,
+    marginTop: 8,
+    width: '100%',
+    justifyContent: 'center',
+  },
+  noteText: {
+    fontSize: 14,
+    color: '#6B7280',
+    fontStyle: 'italic',
+    textAlign: 'center',
   },
   flipBtn: {
     position: 'absolute',

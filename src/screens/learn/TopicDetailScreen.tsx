@@ -483,6 +483,15 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                   >
                     {item.native_meaning}
                   </Text>
+                  {item.description ? (
+                    <Text 
+                      style={styles.descriptionText} 
+                      numberOfLines={2} 
+                      ellipsizeMode="tail"
+                    >
+                      {item.description}
+                    </Text>
+                  ) : null}
                 </View>
                 
                 {/* Right Part: Actions & Badge (Fixed) */}
@@ -508,7 +517,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                           pronunciation: item.pronunciation,
                           exampleTarget: item.example_target,
                           exampleNative: item.example_native,
-                          imageUrl: item.image_url
+                          imageUrl: item.image_url,
+                          description: item.description
                         }
                       });
                     }} 
@@ -969,6 +979,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 14,
     color: Colors.textSecondary,
     marginTop: 4,
+  },
+  descriptionText: {
+    fontSize: 12,
+    color: '#64748B',
+    marginTop: 2,
+    fontStyle: 'italic',
   },
   badge: {
     paddingHorizontal: 10,
