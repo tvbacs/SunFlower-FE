@@ -87,6 +87,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [surveyShakeAnim] = useState(new Animated.Value(0));
   const [surveySlideAnim] = useState(new Animated.Value(0));
   const [surveyHint, setSurveyHint] = useState('');
+  const [surveyHintStage, setSurveyHintStage] = useState(0); // 0: none, 1: underscores, 2: full word
 
   // Animation for progress bar
   const animatedProgressValue = useRef(new Animated.Value(0)).current;
@@ -425,6 +426,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           setSurveyIndex(prev => prev + 1);
           setSurveyTypedAnswer('');
           setSurveyHint('');
+          setSurveyHintStage(0);
           // Position to right
           surveySlideAnim.setValue(400);
           // Slide in from right
@@ -456,12 +458,24 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (!currentVocab) return;
     
     const word = currentVocab.word;
-    const masked = word.split('').map((char: string, index: number) => {
-      if (char === ' ') return '  ';
-      return index % 2 === 0 ? char : '_';
-    }).join(' ');
+    const nextStage = (surveyHintStage + 1) % 3;
     
-    setSurveyHint(masked);
+    if (nextStage === 0) {
+      setSurveyHint('');
+      setSurveyHintStage(0);
+    } else if (nextStage === 1) {
+      // Stage 1: Just underscores
+      const underscores = word.split('').map((char: string) => {
+        if (char === ' ') return '  ';
+        return '_';
+      }).join(' ');
+      setSurveyHint(underscores);
+      setSurveyHintStage(1);
+    } else {
+      // Stage 2: Full word
+      setSurveyHint(word.split('').join(' '));
+      setSurveyHintStage(2);
+    }
   };
 
   const handleSkip = () => {
@@ -760,14 +774,18 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     width: 64, 
                     height: 64, 
                     borderRadius: 20, 
-                    backgroundColor: '#FFFBEB', 
+                    backgroundColor: surveyHintStage === 0 ? '#FFFBEB' : (surveyHintStage === 1 ? '#FEF3C7' : Colors.primary + '15'), 
                     justifyContent: 'center', 
                     alignItems: 'center',
                     borderWidth: 1.5,
-                    borderColor: '#FEF3C7'
+                    borderColor: surveyHintStage === 0 ? '#FEF3C7' : (surveyHintStage === 1 ? '#FDE68A' : Colors.primary + '30')
                   }}
                 >
-                  <Ionicons name="bulb-outline" size={28} color="#D97706" />
+                  <Ionicons 
+                    name={surveyHintStage === 0 ? "bulb-outline" : (surveyHintStage === 1 ? "eye-outline" : "eye")} 
+                    size={28} 
+                    color={surveyHintStage === 0 ? "#D97706" : (surveyHintStage === 1 ? "#B45309" : Colors.primary)} 
+                  />
                 </TouchableOpacity>
               </View>
 
@@ -961,7 +979,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
               <View style={{ flex: 1, paddingRight: (currentQ.image_url && currentQ.question_type === 'fill_blank') ? 12 : 0 }}>
                 {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && (
                   <View style={[styles.nativeMeaningContainer, { marginBottom: 8 }]}>
-                    {isReinforcement && currentQ.target_word ? (
+                    {isReinforcement && currentQ.target_word && !isTypingMode && !isListenMode ? (
                       <Text style={[styles.nativeMeaning, { color: Colors.primary, fontSize: 20, fontWeight: '800' }]}>
                         {currentQ.target_word.split('=')[0].trim()}
                       </Text>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform, Modal } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform, Modal, SafeAreaView } from 'react-native';
 import { Text, TextInput } from "../../components/common/CustomText";
 import axios from 'axios';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -16,35 +16,33 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
 
 const SearchInput = ({ value, onChange, Colors, styles }: any) => {
-  const [localValue, setLocalValue] = React.useState(value);
-  const timerRef = React.useRef<any>(null);
-
-  React.useEffect(() => {
-    setLocalValue(value);
-  }, [value]);
-
-  const handleChange = (text: string) => {
-    setLocalValue(text);
-    if (timerRef.current) clearTimeout(timerRef.current);
-    
-    timerRef.current = setTimeout(() => {
-      onChange(text);
-    }, 2000);
-  };
-
   return (
-    <View style={[styles.searchContainer, { marginHorizontal: 0, marginTop: 8 }]}>
-      <Ionicons name="search" size={20} color={Colors.textSecondary} style={styles.searchIcon} />
+    <View style={[
+      styles.searchContainer, 
+      { 
+        marginHorizontal: 0, 
+        marginTop: 8,
+        backgroundColor: '#F1F5F9',
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: value ? Colors.primary : '#E2E8F0',
+        paddingHorizontal: 15,
+        flexDirection: 'row',
+        alignItems: 'center',
+        height: 54
+      }
+    ]}>
+      <Ionicons name="search" size={20} color={value ? Colors.primary : "#64748B"} style={{ marginRight: 10 }} />
       <TextInput
-        style={styles.searchInput}
+        style={{ flex: 1, height: '100%', fontSize: 16, color: Colors.text }}
         placeholder="Tìm kiếm từ vựng..."
-        placeholderTextColor={Colors.textSecondary}
-        value={localValue}
-        onChangeText={handleChange}
+        placeholderTextColor="#94A3B8"
+        value={value}
+        onChangeText={onChange}
       />
-      {localValue.length > 0 && (
-        <TouchableOpacity onPress={() => { setLocalValue(''); onChange(''); }}>
-          <Ionicons name="close-circle" size={20} color={Colors.textSecondary} />
+      {value.length > 0 && (
+        <TouchableOpacity onPress={() => onChange('')}>
+          <Ionicons name="close-circle" size={20} color="#64748B" />
         </TouchableOpacity>
       )}
     </View>
@@ -66,6 +64,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   const { showAlert } = useAlert();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [isSearchModalVisible, setSearchModalVisible] = useState(false);
+  const [modalSearchQuery, setModalSearchQuery] = useState('');
 
 
 
@@ -272,15 +272,10 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     );
   };
 
-  const renderHeader = () => {
+  const headerComponent = React.useMemo(() => {
     const newCount      = vocabs.filter(v => (v.repetition || 0) < 1).length;
-    // Tất cả từ đã học ít nhất 1 lần (ôn tập FIFO không tăng level)
-
     const learnedCount  = vocabs.filter(v => (v.repetition || 0) >= 1).length;
-    // Từ hay sai (có wrong_count > 0) — backend đã map vào vocabs response
     const wrongCount    = vocabs.filter(v => (v.wrong_count || 0) > 0).length;
-
-    // Từ ĐẾN HẠN ôn tập (Golden Time) trong chính chủ đề này
     const dueCount      = vocabs.filter(v => 
       (v.repetition || 0) >= 1 && 
       v.next_review_at && 
@@ -291,8 +286,6 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
     return (
       <View style={styles.headerInfo}>
-        {/* Removed blurry banner for a cleaner look */}
-
         <View style={styles.titleRow}>
           <Text style={styles.title}>{displayTitle}</Text>
         </View>
@@ -330,12 +323,10 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
               isLearnNewDisabled && dueCount === 0 && styles.disabledText
             ]}>
               {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (5/${newCount})`}
-
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* Hàng 2: Bài cũ & Ôn tập từ hay sai */}
         <View style={styles.secondaryActionRow}>
           <TouchableOpacity 
             style={[styles.smallActionBtn, styles.reviewBtn, learnedCount === 0 && styles.disabledBtn]} 
@@ -360,17 +351,31 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           </TouchableOpacity>
         </View>
 
-
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
-        <SearchInput 
-          value={searchQuery} 
-          onChange={setSearchQuery} 
-          Colors={Colors} 
-          styles={styles}
-        />
+        <TouchableOpacity 
+          activeOpacity={0.8}
+          onPress={() => {
+            setModalSearchQuery('');
+            setSearchModalVisible(true);
+          }}
+          style={{ 
+            marginTop: 8,
+            backgroundColor: '#F1F5F9',
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
+            paddingHorizontal: 15,
+            flexDirection: 'row',
+            alignItems: 'center',
+            height: 54
+          }}
+        >
+          <Ionicons name="search" size={20} color="#64748B" style={{ marginRight: 10 }} />
+          <Text style={{ flex: 1, fontSize: 16, color: '#94A3B8' }}>Tìm kiếm từ vựng...</Text>
+        </TouchableOpacity>
       </View>
     );
-  };
+  }, [vocabs, Colors, displayTitle, displayDesc, styles]);
 
   if (loading) {
     return (
@@ -451,7 +456,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         contentContainerStyle={{ paddingBottom: 40 }}
         refreshing={refreshing}
         onRefresh={onRefresh}
-        ListHeaderComponent={renderHeader}
+        ListHeaderComponent={headerComponent}
         renderItem={({ item }) => {
           const count      = item.repetition || 0;
           const isMastered = count >= 4;
@@ -700,6 +705,106 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
             </View>
           </View>
         </View>
+      </Modal>
+
+      {/* SEARCH MODAL */}
+      <Modal visible={isSearchModalVisible} animationType="slide" transparent={false}>
+        <SafeAreaView style={{ flex: 1, backgroundColor: Colors.white }}>
+          <View style={{ 
+            flexDirection: 'row', 
+            alignItems: 'center', 
+            paddingHorizontal: 16, 
+            paddingVertical: 12,
+            borderBottomWidth: 1,
+            borderBottomColor: '#F1F5F9'
+          }}>
+            <View style={{ 
+              flex: 1,
+              flexDirection: 'row', 
+              alignItems: 'center', 
+              backgroundColor: '#F1F5F9', 
+              borderRadius: 20, 
+              paddingHorizontal: 15,
+              height: 46
+            }}>
+              <Ionicons name="search" size={20} color="#64748B" />
+              <TextInput
+                autoFocus
+                style={{ flex: 1, height: '100%', paddingLeft: 10, fontSize: 15, color: Colors.text }}
+                placeholder="Tìm từ vựng hoặc nghĩa..."
+                value={modalSearchQuery}
+                onChangeText={setModalSearchQuery}
+              />
+              {modalSearchQuery !== '' && (
+                <TouchableOpacity onPress={() => setModalSearchQuery('')}>
+                  <Ionicons name="close-circle" size={20} color="#64748B" />
+                </TouchableOpacity>
+              )}
+            </View>
+            <TouchableOpacity 
+              style={{ marginLeft: 12 }} 
+              onPress={() => setSearchModalVisible(false)}
+            >
+              <Text style={{ color: Colors.primary, fontWeight: '700' }}>Hủy</Text>
+            </TouchableOpacity>
+          </View>
+
+          <FlatList
+            data={vocabs.filter(v => 
+              v.target_word.toLowerCase().includes(modalSearchQuery.toLowerCase()) ||
+              v.native_meaning.toLowerCase().includes(modalSearchQuery.toLowerCase())
+            )}
+            keyExtractor={(item) => `search-${item._id}`}
+            contentContainerStyle={{ padding: 16 }}
+            ListEmptyComponent={
+              modalSearchQuery ? (
+                <View style={{ alignItems: 'center', marginTop: 40 }}>
+                  <Ionicons name="search-outline" size={60} color="#CBD5E1" />
+                  <Text style={{ color: '#94A3B8', marginTop: 12, fontSize: 16 }}>Không tìm thấy từ nào phù hợp</Text>
+                </View>
+              ) : null
+            }
+            renderItem={({ item }) => (
+              <TouchableOpacity 
+                style={[styles.vocabCard, { marginBottom: 12, marginHorizontal: 0 }]}
+                onPress={() => {
+                  setSearchModalVisible(false);
+                  navigation.navigate('EditVocab', {
+                    vocabId: item._id,
+                    topicId: topicId,
+                    initialData: {
+                      targetWord: item.synonym 
+                        ? `${item.target_word} = ${item.synonym.replace(/, /g, ' = ')}` 
+                        : item.target_word,
+                      nativeMeaning: item.native_meaning,
+                      type: item.type,
+                      pronunciation: item.pronunciation,
+                      exampleTarget: item.example_target,
+                      exampleNative: item.example_native,
+                      imageUrl: item.image_url,
+                      description: item.description
+                    }
+                  });
+                }}
+              >
+                 {item.image_url ? (
+                  <Image source={{ uri: item.image_url }} style={styles.vocabImg} />
+                ) : (
+                  <View style={[styles.vocabImgPlaceholder, { backgroundColor: Colors.primary + '10' }]}>
+                    <Text style={[styles.vocabImgPlaceholderText, { color: Colors.primary }]}>{item.target_word.charAt(0).toUpperCase()}</Text>
+                  </View>
+                )}
+                <View style={[styles.vocabContent, { borderBottomWidth: 0 }]}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.targetWord}>{item.target_word}</Text>
+                    <Text style={styles.nativeMeaning}>{item.native_meaning}</Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color="#CBD5E1" />
+                </View>
+              </TouchableOpacity>
+            )}
+          />
+        </SafeAreaView>
       </Modal>
     </View>
   );

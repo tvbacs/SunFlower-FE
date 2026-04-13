@@ -52,6 +52,8 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
   const [isProcessingBulk, setIsProcessingBulk] = useState(false);
   const [bulkProgress, setBulkProgress] = useState(0);
   const [saveProgress, setSaveProgress] = useState({ current: 0, total: 0 });
+  const [topicVocabs, setTopicVocabs] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
 
 
   const handleScroll = (e: any) => {
@@ -65,6 +67,25 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
   const handleCreateTopic = async () => {
     if (!topicName.trim()) return showAlert('Lỗi', 'Vui lòng nhập tên Topic', 'error');
     setStep(2);
+  };
+
+  useEffect(() => {
+    if (createdTopicId && token) {
+      fetchExistingVocabs();
+    }
+  }, [createdTopicId, token]);
+
+  const fetchExistingVocabs = async () => {
+    try {
+      const { data } = await axios.get(`${ENDPOINTS.API_URL}/vocabulary?topic_id=${createdTopicId}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (data.success) {
+        setTopicVocabs(data.data);
+      }
+    } catch (err) {
+      console.log('Error fetching existing vocabs', err);
+    }
   };
 
   const updateForm = (idx: number, field: string, value: any) => {
@@ -306,6 +327,73 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                 Topic:  <Text style={{ color: Colors.primary }}>{topicName}</Text>
               </Text>
 
+              {/* TÌM KIẾM TỪ HIỆN CÓ */}
+              <View style={{ marginBottom: 20 }}>
+                <View style={{ 
+                  flexDirection: 'row', 
+                  alignItems: 'center', 
+                  backgroundColor: '#F1F5F9', 
+                  borderRadius: 20, 
+                  paddingHorizontal: 15,
+                  borderWidth: 1,
+                  borderColor: searchQuery ? Colors.primary : '#E2E8F0'
+                }}>
+                  <Ionicons name="search" size={20} color="#64748B" />
+                  <TextInput
+                    style={{ flex: 1, height: 50, paddingLeft: 10, fontSize: 15 }}
+                    placeholder="Tìm kiếm từ trong Topic này..."
+                    value={searchQuery}
+                    onChangeText={setSearchQuery}
+                  />
+                  {searchQuery !== '' && (
+                    <TouchableOpacity onPress={() => setSearchQuery('')}>
+                      <Ionicons name="close-circle" size={20} color="#64748B" />
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {searchQuery !== '' && (
+                  <View style={{ 
+                    marginTop: 8, 
+                    backgroundColor: '#FFF', 
+                    borderRadius: 16, 
+                    padding: 8,
+                    borderWidth: 1,
+                    borderColor: '#E2E8F0',
+                    maxHeight: 200,
+                    shadowColor: '#000',
+                    shadowOffset: { width: 0, height: 4 },
+                    shadowOpacity: 0.05,
+                    shadowRadius: 10,
+                    elevation: 2
+                  }}>
+                    {topicVocabs.filter(v => 
+                      v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                      v.native_meaning.toLowerCase().includes(searchQuery.toLowerCase())
+                    ).length > 0 ? (
+                      topicVocabs
+                        .filter(v => 
+                          v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                          v.native_meaning.toLowerCase().includes(searchQuery.toLowerCase())
+                        )
+                        .slice(0, 5)
+                        .map((v, i) => (
+                          <View key={i} style={{ 
+                            padding: 12,
+                            borderBottomWidth: i === 4 ? 0 : 1,
+                            borderBottomColor: '#F1F5F9'
+                          }}>
+                            <Text style={{ fontWeight: '700', color: '#1E293B', fontSize: 16 }}>{v.target_word}</Text>
+                            <Text style={{ color: '#64748B', marginTop: 4, fontSize: 14 }}>{v.native_meaning}</Text>
+                          </View>
+                        ))
+                    ) : (
+                      <Text style={{ textAlign: 'center', padding: 10, color: '#94A3B8', fontStyle: 'italic' }}>Không tìm thấy từ này trong Topic.</Text>
+                    )}
+                  </View>
+                )}
+              </View>
+
               {isProcessingBulk && (
                 <View style={{ backgroundColor: '#E3F2FD', padding: 16, borderRadius: 12, marginBottom: 16 }}>
                   <Text style={{ color: '#1E88E5', fontWeight: '700', marginBottom: 8 }}>Hệ thống đang phân tích hàng loạt ({bulkProgress}%)...</Text>
@@ -333,6 +421,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                       <VocabForm 
                         data={form as any} 
                         onChange={(field, val) => handleFieldChange(idx, field, val)} 
+                        existingVocabs={topicVocabs}
                       />
                     </View>
                   ))}

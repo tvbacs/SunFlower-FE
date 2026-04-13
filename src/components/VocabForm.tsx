@@ -32,9 +32,10 @@ interface VocabFormProps {
   onDelete?: () => void;
   isSaving?: boolean;
   showSaveButton?: boolean;
+  existingVocabs?: any[];
 }
 
-export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSaveButton = false }: VocabFormProps) => {
+export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSaveButton = false, existingVocabs }: VocabFormProps) => {
   const { Colors } = useTheme();
   const styles = React.useMemo(() => getStyles(Colors), [Colors]);
   const { token } = useAuthStore();
@@ -46,6 +47,12 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
   const [synonymError, setSynonymError] = useState('');
   const [synonymSuggestions, setSynonymSuggestions] = useState<string[]>([]);
   const [relatedFormsSuggestions, setRelatedFormsSuggestions] = useState<string[]>([]);
+  
+  const isDuplicate = React.useMemo(() => {
+    if (!existingVocabs || !data.targetWord.trim()) return false;
+    const currentWord = data.targetWord.split(/[=/;,]+/)[0].trim().toLowerCase();
+    return existingVocabs.some(v => v.target_word.toLowerCase() === currentWord);
+  }, [data.targetWord, existingVocabs]);
   const prevImageUri = useRef<string | null>(data.imageUri);
 
   useEffect(() => {
@@ -203,12 +210,16 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
       </View>
 
       <TextInput
-        style={[styles.input, !!synonymError && { borderColor: '#F44336' }]}
+        style={[styles.input, (!!synonymError || isDuplicate) && { borderColor: '#F44336' }]}
         placeholder="VD: Environment = Setting"
         placeholderTextColor="#B0BEC5"
         value={data.targetWord}
         onChangeText={handleCheckSynonymInput}
       />
+
+      {isDuplicate && (
+        <Text style={[styles.errorText, { color: '#DC2626' }]}>⚠️ Từ này đã tồn tại trong Topic này!</Text>
+      )}
 
       {isCheckingSynonym && (
         <View style={styles.actionRow}>
