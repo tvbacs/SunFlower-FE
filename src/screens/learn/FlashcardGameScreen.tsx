@@ -198,7 +198,7 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
                 <Text style={styles.nopeText}>ĐÃ QUÊN</Text>
               </Animated.View>
               
-              <Text style={styles.wordTitle}>{currentCard.target_word}</Text>
+              <Text style={styles.wordTitle}>{(currentCard.target_word || '').split('=')[0].trim()}</Text>
               {(currentCard.word_type || currentCard.type) && <Text style={styles.wordType}>({currentCard.word_type || currentCard.type})</Text>}
               {currentCard.pronunciation && <Text style={styles.wordPronunciation}>{currentCard.pronunciation}</Text>}
               
@@ -212,7 +212,7 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
             <Animated.View style={[styles.card, styles.backCard, { transform: [{ rotateY: backInterpolate }] }]}>
               <TouchableOpacity 
                 style={styles.speakerBtn} 
-                onPress={() => Speech.speak(currentCard.target_word, { language: 'en' })}
+                onPress={() => Speech.speak((currentCard.target_word || '').split('=')[0].trim(), { language: 'en' })}
               >
                 <Ionicons name="volume-high" size={28} color={Colors.primary} />
               </TouchableOpacity>

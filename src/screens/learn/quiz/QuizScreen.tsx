@@ -87,49 +87,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const speakTimerRef = useRef<any>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
 
-  useEffect(() => {
-    fetchSession();
-  }, [topicId, mode]);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (shouldShowResultOnFocusRef.current) {
-        // Coming back from MatchingGame — show result
-        setIsFinished(true);
-        shouldShowResultOnFocusRef.current = false;
-        playApplauseSound();
-      } else if (hasExitedRef.current) {
-        // User pressed X and came back (screen still in stack) — restart fresh
-        hasExitedRef.current = false;
-        fetchSession();
-      }
-    }, [])
-  );
-
-  useEffect(() => {
-    if (questions.length > 0) {
-      const progress = (currentIndex) / questions.length;
-      Animated.timing(progressAnim, {
-        toValue: progress,
-        duration: 400,
-        useNativeDriver: false,
-      }).start();
-
-      const q = questions[currentIndex];
-      
-      // Only play audio if we are actually looking at the quiz, not the modals
-      if (!showPreview && !showReviewSurvey && q && (q.question_type === 'meaning_to_word' || q.question_type === 'word_to_meaning' || q.question_type === 'image_to_target_word' || q.question_type === 'listen_and_write' || q.question_type === 'recall')) {
-        if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
-        const wordToSpeak = q.root_word ? q.root_word : (q.answer || q.target_word);
-        speakTimerRef.current = setTimeout(() => speak(wordToSpeak), 100);
-      }
-
-      if (q && q.question_type === 'fill_blank') {
-        initSentenceBuilder(q);
-      }
-    }
-  }, [currentIndex, questions, showPreview, showReviewSurvey]);
-
   const fetchSession = async () => {
     try {
       setLoading(true);
@@ -164,7 +121,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
             const rawSynonyms = q.synonym ? q.synonym.split(/[=/;,]+/) : (q.target_word?.includes('=') ? q.target_word.split('=').slice(1) : []);
             unique.push({
               id: q.vocab_id,
-              word: (q.root_word || q.target_word || '').replace(/[{}]/g, '').split('=')[0].trim(),
+              word: (q.root_word || q.target_word || '').split('=')[0].trim(),
               meaning: q.native_meaning,
               image_url: q.image_url,
               pronunciation: q.pronunciation,
@@ -191,6 +148,25 @@ export const QuizScreen = ({ route, navigation }: any) => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    fetchSession();
+  }, [topicId, mode]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (shouldShowResultOnFocusRef.current) {
+        // Coming back from MatchingGame — show result
+        setIsFinished(true);
+        shouldShowResultOnFocusRef.current = false;
+        playApplauseSound();
+      } else if (hasExitedRef.current) {
+        // User pressed X and came back (screen still in stack) — restart fresh
+        hasExitedRef.current = false;
+        fetchSession();
+      }
+    }, [fetchSession])
+  );
   const initSentenceBuilder = (q: any) => {
     setSelectedWords([]);
     setSentencePrefix('');
