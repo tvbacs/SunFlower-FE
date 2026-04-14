@@ -6,6 +6,9 @@ let globalAudioPlayer: any = null;
 
 export const speak = (text: string): Promise<void> => {
   return new Promise(async (resolve) => {
+    if (!text) { resolve(); return; }
+    let cleanText = text.includes('=') ? text.split('=')[0].trim() : text.trim();
+    cleanText = cleanText.replace(/[{}]/g, '');
     const settings = useSettingsStore.getState().voice;
     const learningLanguage = useSettingsStore.getState().learningLanguage || 'en';
     let currentIdentifier = settings.voiceIdentifier;
@@ -31,7 +34,7 @@ export const speak = (text: string): Promise<void> => {
           ? currentIdentifier 
           : learningLanguage.split('-')[0];
           
-        const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${langParam}&q=${encodeURIComponent(text)}`;
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${langParam}&q=${encodeURIComponent(cleanText)}`;
         
         globalAudioPlayer = createAudioPlayer(url);
         
@@ -100,7 +103,7 @@ export const speak = (text: string): Promise<void> => {
        console.log('Voice detection error:', e);
     }
 
-    Speech.speak(text, {
+    Speech.speak(cleanText, {
       language: currentLanguage,
       pitch: settings.pitch || 1.0,
       rate: settings.rate || 0.75,
@@ -109,7 +112,7 @@ export const speak = (text: string): Promise<void> => {
       onError: (error) => {
           console.error('Lỗi phát âm Speech:', error);
           // Last resort fallback with minimal settings
-          Speech.speak(text, { language: currentLanguage });
+          Speech.speak(cleanText, { language: currentLanguage });
           resolve();
       },
     });
@@ -145,8 +148,10 @@ export const speakSlow = async (text: string) => {
 
   const settings = useSettingsStore.getState().voice;
   const learningLanguage = useSettingsStore.getState().learningLanguage || 'en';
+  let cleanText = text.includes('=') ? text.split('=')[0].trim() : text.trim();
+  cleanText = cleanText.replace(/[{}]/g, '');
 
-  Speech.speak(text, {
+  Speech.speak(cleanText, {
     language: settings.language || learningLanguage,
     rate: 0.5,
     voice: settings.voiceIdentifier,

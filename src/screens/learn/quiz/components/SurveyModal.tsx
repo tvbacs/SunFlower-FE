@@ -1,0 +1,132 @@
+import React from 'react';
+import { View, Text, TouchableOpacity, TextInput, Image, Animated, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+interface SurveyModalProps {
+  uniqueVocabs: any[];
+  surveyIndex: number;
+  surveyTypedAnswer: string;
+  setSurveyTypedAnswer: (text: string) => void;
+  surveyHint: string;
+  surveyShakeAnim: any;
+  surveySlideAnim: any;
+  handleSurveySubmit: () => void;
+  handleShowSurveyHint: () => void;
+  isSurveyAnimating: boolean;
+  Colors: any;
+  styles: any;
+}
+
+export const SurveyModal: React.FC<SurveyModalProps> = ({
+  uniqueVocabs,
+  surveyIndex,
+  surveyTypedAnswer,
+  setSurveyTypedAnswer,
+  surveyHint,
+  surveyShakeAnim,
+  surveySlideAnim,
+  handleSurveySubmit,
+  handleShowSurveyHint,
+  isSurveyAnimating,
+  Colors,
+  styles,
+}) => {
+  const currentV = uniqueVocabs[surveyIndex];
+  if (!currentV) return null;
+
+  return (
+  <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View style={styles.headerHalfPill}>
+         <Text style={{ fontSize: 16, fontWeight: '900', color: Colors.primary }}>Khảo sát ôn tập</Text>
+         <View style={{ marginLeft: 15, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: Colors.primary + '15', borderRadius: 12 }}>
+            <Text style={{ fontSize: 13, fontWeight: '800', color: Colors.primary }}>{surveyIndex + 1} / {uniqueVocabs.length}</Text>
+         </View>
+      </View>
+
+      <Animated.ScrollView contentContainerStyle={{ padding: 24, alignItems: 'center' }}>
+        <Animated.View style={{ 
+          width: '100%', 
+          alignItems: 'center',
+          transform: [
+            { translateX: surveyShakeAnim },
+            { translateX: surveySlideAnim }
+          ]
+        }}>
+          <View style={{ width: '100%', alignItems: 'center', marginBottom: 30 }}>
+            {currentV.image_url ? (
+              <Image source={{ uri: currentV.image_url }} style={{ width: '100%', height: 220, borderRadius: 24, backgroundColor: '#f0f0f0' }} resizeMode="cover" />
+            ) : (
+              <View style={{ width: '100%', height: 200, borderRadius: 24, backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' }}>
+                <Ionicons name="image-outline" size={60} color="#CBD5E1" />
+              </View>
+            )}
+          </View>
+
+          <View style={{ backgroundColor: '#fff', padding: 20, borderRadius: 24, width: '100%', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 2 }}>
+             <Text style={{ fontSize: 12, fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Nghĩa của từ là:</Text>
+             <Text style={{ fontSize: 20, fontWeight: '800', color: '#1E293B', textAlign: 'center' }}>{currentV.meaning}</Text>
+          </View>
+
+          <View style={{ width: '100%', marginTop: 30 }}>
+            {surveyHint ? (
+              <View style={{ marginBottom: 16, alignItems: 'center' }}>
+                <Text style={{ fontSize: 18, fontWeight: '700', color: Colors.primary, letterSpacing: 4 }}>
+                  {surveyHint}
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={[styles.inputWrapper, { flex: 1, height: 64, borderWidth: 1.5, borderColor: '#F1F5F9' }]}>
+                <TextInput
+                  style={[styles.typingInput, { fontSize: 16, textAlign: 'center' }]}
+                  placeholder="Đoán từ tiếng Anh..."
+                  placeholderTextColor="#94A3B8"
+                  value={surveyTypedAnswer}
+                  onChangeText={setSurveyTypedAnswer}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  onSubmitEditing={handleSurveySubmit}
+                  autoFocus={true}
+                />
+              </View>
+
+              <TouchableOpacity 
+                onPress={handleShowSurveyHint}
+                style={{ 
+                  marginLeft: 12, 
+                  width: 64, 
+                  height: 64, 
+                  borderRadius: 20, 
+                  backgroundColor: !surveyHint ? '#FFFBEB' : '#FEF3C7', 
+                  justifyContent: 'center', 
+                  alignItems: 'center',
+                  borderWidth: 1.5,
+                  borderColor: !surveyHint ? '#FEF3C7' : '#FDE68A'
+                }}
+              >
+                <Ionicons 
+                  name={!surveyHint ? "bulb-outline" : "eye-outline"} 
+                  size={28} 
+                  color={!surveyHint ? "#D97706" : "#B45309"} 
+                />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={{ marginTop: 12, fontSize: 13, color: '#94A3B8', textAlign: 'center', fontStyle: 'italic' }}>
+              Gợi ý: Bạn có thể nhập từ gốc hoặc từ đồng nghĩa
+            </Text>
+          </View>
+        </Animated.View>
+
+        <TouchableOpacity 
+          style={[styles.submitTypingBtn, !surveyTypedAnswer.trim() && styles.submitTypingBtnDisabled, { marginTop: 30, height: 64 }]}
+          onPress={handleSurveySubmit}
+          disabled={!surveyTypedAnswer.trim() || isSurveyAnimating}
+        >
+          {isSurveyAnimating ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitTypingText}>KIỂM TRA</Text>}
+        </TouchableOpacity>
+      </Animated.ScrollView>
+    </KeyboardAvoidingView>
+  );
+};

@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 import { VocabLearnScreen } from '../screens/learn/VocabLearnScreen';
 import { TopicDetailScreen } from '../screens/learn/TopicDetailScreen';
-import { QuizScreen } from '../screens/learn/QuizScreen';
+import { QuizScreen } from '../screens/learn/quiz';
 import { GrammarLessonScreen } from '../screens/grammar/GrammarLessonScreen';
 import { GrammarHubScreen } from '../screens/grammar/GrammarHubScreen';
 import { GrammarCategoryScreen } from '../screens/grammar/GrammarCategoryScreen';

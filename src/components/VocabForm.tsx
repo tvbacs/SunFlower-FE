@@ -47,6 +47,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
   const [synonymError, setSynonymError] = useState('');
   const [synonymSuggestions, setSynonymSuggestions] = useState<string[]>([]);
   const [relatedFormsSuggestions, setRelatedFormsSuggestions] = useState<string[]>([]);
+  const [spellingWarning, setSpellingWarning] = useState('');
   
   const isDuplicate = React.useMemo(() => {
     if (!existingVocabs || !data.targetWord.trim()) return false;
@@ -92,6 +93,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
   const handleCheckSynonymInput = async (text: string) => {
     onChange('targetWord', text);
     setSynonymError('');
+    setSpellingWarning('');
 
     const parts = text.split(/[=/;,]+/).map(p => p.trim()).filter(p => p);
     if (parts.length < 2 || !parts[0] || !parts[1]) {
@@ -141,6 +143,15 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
 
       if (res.data.success) {
         const aiData = res.data.data;
+        
+        // Simple Spelling Validation
+        const returnedWord = aiData.target_word || wordOnly;
+        if (wordOnly.toLowerCase() !== returnedWord.toLowerCase()) {
+          setSpellingWarning(returnedWord);
+        } else {
+          setSpellingWarning('');
+        }
+
         onChange('nativeMeaning', aiData.native_meaning || '');
         onChange('type', aiData.type || 'noun');
         onChange('pronunciation', aiData.pronunciation || '');
@@ -156,6 +167,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         if (aiData.image_url) onChange('imageUri', aiData.image_url);
       }
     } catch (err) {
+      setSpellingWarning('Không tìm thấy từ này. Vui lòng kiểm tra lại chính tả.');
       showAlert('Lỗi', 'Không thể điền tự động lúc này. Hãy thử nhập tay nhé!', 'error');
     } finally {
       setIsGeneratingAI(false);
@@ -204,9 +216,20 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
 
   return (
     <View style={styles.formCard}>
+      <View style={styles.instructionBanner}>
+        <Ionicons name="bulb-outline" size={18} color="#D97706" />
+        <View style={{ flex: 1 }}>
+          <Text style={styles.instructionText}>
+            • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>=</Text> cho từ đồng nghĩa (car = auto)
+          </Text>
+          <Text style={styles.instructionText}>
+            • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>{'{ }'}</Text> cho cụm từ đục lỗ (the {'{sun}'} is hot)
+          </Text>
+        </View>
+      </View>
+
       <View style={styles.headerRow}>
         <Text style={styles.label}>Từ vựng</Text>
-        <Text style={styles.hint}>Mẹo: car = auto (đồng nghĩa)</Text>
       </View>
 
       <TextInput
@@ -216,6 +239,21 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         value={data.targetWord}
         onChangeText={handleCheckSynonymInput}
       />
+
+      {spellingWarning ? (
+        <TouchableOpacity 
+          style={styles.warningContainer}
+          onPress={() => {
+            onChange('targetWord', spellingWarning);
+            setSpellingWarning('');
+          }}
+        >
+          <Ionicons name="warning" size={16} color="#F44336" />
+          <Text style={styles.warningText}>
+            Có vẻ bạn viết sai chính tả? Ý bạn là <Text style={{ textDecorationLine: 'underline', color: Colors.primary }}>{spellingWarning}</Text>? (Nhấn để sửa)
+          </Text>
+        </TouchableOpacity>
+      ) : null}
 
       {isDuplicate && (
         <Text style={[styles.errorText, { color: '#DC2626' }]}>⚠️ Từ này đã tồn tại trong Topic này!</Text>
@@ -435,6 +473,39 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 13,
     marginVertical: 8,
     fontWeight: '600',
+  },
+  instructionBanner: {
+    flexDirection: 'row',
+    backgroundColor: '#FFFBEB',
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#FEF3C7',
+    marginBottom: 10,
+    gap: 8,
+  },
+  instructionText: {
+    fontSize: 12,
+    color: '#92400E',
+    lineHeight: 18,
+    fontWeight: '500',
+  },
+  warningContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    padding: 10,
+    borderRadius: 12,
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+    gap: 6,
+  },
+  warningText: {
+    color: '#F44336',
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
   },
   suggestionBlock: {
     marginVertical: 10,

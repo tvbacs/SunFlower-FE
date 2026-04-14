@@ -467,7 +467,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                 <Image source={{ uri: item.image_url }} style={styles.vocabImg} />
               ) : (
                 <View style={[styles.vocabImgPlaceholder, { backgroundColor: Colors.primary + '10' }]}>
-                  <Text style={[styles.vocabImgPlaceholderText, { color: Colors.primary }]}>{item.target_word.charAt(0).toUpperCase()}</Text>
+                  <Text style={[styles.vocabImgPlaceholderText, { color: Colors.primary }]}>{item.target_word.replace(/[{}]/g, '').charAt(0).toUpperCase()}</Text>
                 </View>
               )}
 
@@ -479,7 +479,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                     numberOfLines={1} 
                     ellipsizeMode="tail"
                   >
-                    {item.target_word}
+                    {item.target_word.replace(/[{}]/g, '')}
                   </Text>
                   <Text 
                     style={styles.nativeMeaning} 
