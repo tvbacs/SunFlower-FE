@@ -10,6 +10,9 @@ interface ResultPopupProps {
   currentQ: any;
   lastUserAnswerText?: string;
   handleNextQuestion: () => void;
+  onDismiss: () => void;
+  onToggleFlag: (vocab: any) => void;
+  isFlagged: boolean;
   styles: any;
   navigation: any;
 }
@@ -21,6 +24,9 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   currentQ,
   lastUserAnswerText,
   handleNextQuestion,
+  onDismiss,
+  onToggleFlag,
+  isFlagged,
   styles,
   navigation,
 }) => {
@@ -253,33 +259,32 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
             {/* Footer actions */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
               <TouchableOpacity 
-                onPress={() => {
-                  navigation.navigate('EditVocab', {
-                    vocabId: currentQ.vocab_id,
-                    topicId: currentQ.topic_id,
-                    initialData: {
-                      targetWord: (currentQ.root_word || currentQ.target_word || '').replace(/[{}]/g, '').split('=')[0].trim(),
-                      nativeMeaning: currentQ.native_meaning || '',
-                      type: currentQ.type || 'noun',
-                      pronunciation: currentQ.pronunciation || '',
-                      exampleTarget: currentQ.example_target || currentQ.sentence || '',
-                      exampleNative: currentQ.example_native || currentQ.sentence_vi || '',
-                      imageUrl: currentQ.image_url || null,
-                      description: currentQ.description || '',
-                    }
-                  });
-                }}
+                onPress={() => onToggleFlag(currentQ)}
                 style={{
                   height: 52,
                   paddingHorizontal: 18,
                   borderRadius: 26,
                   borderWidth: 1.5,
-                  borderColor: '#E2E8F0',
+                  borderColor: isFlagged ? '#F59E0B' : '#E2E8F0',
+                  backgroundColor: isFlagged ? '#FFFBEB' : 'transparent',
                   justifyContent: 'center',
                   alignItems: 'center',
+                  flexDirection: 'row',
+                  gap: 8
                 }}
               >
-                <Text style={{ color: '#64748B', fontSize: 13, fontWeight: '700' }}>Sửa từ này</Text>
+                <Ionicons 
+                  name={isFlagged ? "flag" : "flag-outline"} 
+                  size={18} 
+                  color={isFlagged ? "#D97706" : "#64748B"} 
+                />
+                <Text style={{ 
+                  color: isFlagged ? "#D97706" : "#64748B", 
+                  fontSize: 13, 
+                  fontWeight: '700' 
+                }}>
+                  {isFlagged ? "Đã đánh dấu sửa" : "Nhắc sửa từ"}
+                </Text>
               </TouchableOpacity>
 
               <TouchableOpacity

@@ -219,6 +219,23 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
               
               <Text style={styles.meaningTitle}>{currentCard.native_meaning}</Text>
               
+              {currentCard.synonym ? (
+                <View style={{ 
+                  flexDirection: 'row', 
+                  flexWrap: 'wrap', 
+                  justifyContent: 'center', 
+                  gap: 6, 
+                  marginBottom: 15,
+                  paddingHorizontal: 20
+                }}>
+                  {currentCard.synonym.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean).map((s: string, i: number) => (
+                    <View key={i} style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, borderWidth: 1, borderColor: '#FCD34D' }}>
+                      <Text style={{ fontSize: 13, color: '#92400E', fontWeight: '700' }}>≈ {s}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              
               {currentCard.description ? (
                 <View style={styles.noteBox}>
                   <Ionicons name="document-text-outline" size={16} color="#6B7280" />

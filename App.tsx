@@ -5,6 +5,7 @@ import { Alert, LogBox } from 'react-native';
 // Ẩn warning từ expo-notifications khi chạy trong Expo Go (không ảnh hưởng chức năng)
 LogBox.ignoreLogs([
   'expo-notifications functionality is not fully supported in Expo Go',
+  '`expo-notifications` functionality is not fully supported in Expo Go',
 ]);
 import axios from 'axios';
 import { 

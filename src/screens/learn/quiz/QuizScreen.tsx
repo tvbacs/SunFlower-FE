@@ -29,6 +29,7 @@ import { getStyles } from './QuizStyles';
 import { ResultPopup } from './components/ResultPopup';
 import { PreviewModal } from './components/PreviewModal';
 import { SurveyModal } from './components/SurveyModal';
+import { EditReminderModal } from './components/EditReminderModal';
 
 export const QuizScreen = ({ route, navigation }: any) => {
   const { topicId, mode } = route.params || {};
@@ -57,6 +58,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [isSubmittingSession, setIsSubmittingSession] = useState(false);
   const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
   const shouldShowResultOnFocusRef = useRef(false);
+  const isFinishedRef = useRef(false);
+  const hasExitedRef = useRef(false); // tracks when user pressed X to exit
+  const [flaggedVocabs, setFlaggedVocabs] = useState<any[]>([]);
+  const [showEditReminder, setShowEditReminder] = useState(false);
 
   // Survey & Preview States
   const [showPreview, setShowPreview] = useState(false);
@@ -89,9 +94,14 @@ export const QuizScreen = ({ route, navigation }: any) => {
   useFocusEffect(
     useCallback(() => {
       if (shouldShowResultOnFocusRef.current) {
+        // Coming back from MatchingGame — show result
         setIsFinished(true);
         shouldShowResultOnFocusRef.current = false;
         playApplauseSound();
+      } else if (hasExitedRef.current) {
+        // User pressed X and came back (screen still in stack) — restart fresh
+        hasExitedRef.current = false;
+        fetchSession();
       }
     }, [])
   );
@@ -114,7 +124,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         speakTimerRef.current = setTimeout(() => speak(wordToSpeak), 100);
       }
 
-      if (q && q.question_type === 'fill_blank' && q.sentence) {
+      if (q && q.question_type === 'fill_blank') {
         initSentenceBuilder(q);
       }
     }
@@ -123,6 +133,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const fetchSession = async () => {
     try {
       setLoading(true);
+      setIsFinished(false);
+      setCurrentIndex(0);
+      setScore(0);
+      sessionAnswersRef.current = [];
       let url = `${ENDPOINTS.API_URL}/vocabulary/session?`;
       if (topicId === 'golden' || mode === 'golden_time') url += `mode=golden_time`;
       else if (mode === 'review') url += `mode=review&topic_id=${topicId}`;
@@ -181,20 +195,18 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setSelectedWords([]);
     setSentencePrefix('');
     setSentenceSuffix('');
+    setTypedAnswer('');
+
+    // Only process if there's an actual sentence
+    if (!q.sentence) return;
+
     let sentenceToProcess = q.sentence.replace(/_{2,}/g, '____').replace(/\.{2,}/g, '____');
     const primaryAnswer = q.answer.split('=')[0].trim();
     const allCandidates: string[] = q.accepted_answers ? q.accepted_answers.map((a: string) => a.trim()) : [primaryAnswer];
     const hasBlank = sentenceToProcess.includes('____');
     let foundWordInSentence = primaryAnswer;
-    setTypedAnswer('');
 
-    const bracketRegex = /\{(.*?)\}/;
-    const bracketMatch = sentenceToProcess.match(bracketRegex);
-
-    if (bracketMatch) {
-      foundWordInSentence = bracketMatch[1];
-      sentenceToProcess = sentenceToProcess.replace(bracketMatch[0], '____');
-    } else if (!hasBlank) {
+    if (!hasBlank) {
       let matched = false;
       for (const candidate of allCandidates) {
         if (!candidate) continue;
@@ -506,8 +518,51 @@ export const QuizScreen = ({ route, navigation }: any) => {
     }
   };
 
+  const handleEditVocab = (vocab: any) => {
+    navigation.navigate('EditVocab', {
+      vocabId: vocab.id,
+      topicId: vocab.topic_id || topicId,
+      initialData: {
+        targetWord: vocab.target_word,
+        nativeMeaning: vocab.native_meaning,
+        type: vocab.type,
+        pronunciation: vocab.pronunciation,
+        exampleTarget: vocab.example_target,
+        exampleNative: vocab.example_native,
+        imageUrl: vocab.image_url,
+        description: vocab.description,
+      }
+    });
+  };
+
   const handleFinish = () => {
-    navigation.goBack();
+    if (flaggedVocabs.length > 0) {
+      setShowEditReminder(true);
+    } else {
+      navigation.popToTop();
+    }
+  };
+
+  const toggleFlagVocab = (vocab: any) => {
+    setFlaggedVocabs(prev => {
+      const isAlreadyFlagged = prev.some(v => v.id === vocab.vocab_id);
+      if (isAlreadyFlagged) {
+        return prev.filter(v => v.id !== vocab.vocab_id);
+      } else {
+        return [...prev, {
+          id: vocab.vocab_id,
+          topic_id: vocab.topic_id,
+          target_word: vocab.target_word,
+          native_meaning: vocab.native_meaning,
+          type: vocab.type,
+          pronunciation: vocab.pronunciation,
+          example_target: vocab.example_target,
+          example_native: vocab.example_native,
+          image_url: vocab.image_url,
+          description: vocab.description
+        }];
+      }
+    });
   };
 
   if (isFinished) {
@@ -530,12 +585,22 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 </View>
               )}
 
-              <TouchableOpacity style={[styles.doneBtn, { marginTop: 40, width: '80%' }]} onPress={handleFinish}>
+              <TouchableOpacity style={[styles.doneBtn, { marginTop: 40 }]} onPress={handleFinish}>
                 <Text style={styles.doneBtnText}>Hoàn thành</Text>
               </TouchableOpacity>
             </View>
           )}
         </View>
+        <EditReminderModal
+          visible={showEditReminder}
+          onClose={() => setShowEditReminder(false)}
+          onConfirm={() => {
+            setShowEditReminder(false);
+            navigation.popToTop();
+          }}
+          flaggedVocabs={flaggedVocabs}
+          onEditVocab={handleEditVocab}
+        />
       </View>
     );
   }
@@ -576,16 +641,35 @@ export const QuizScreen = ({ route, navigation }: any) => {
   );
 
   const currentQ = questions[currentIndex];
-  if (!currentQ) return null;
+  if (!currentQ) {
+    // This happens briefly when coming back from MatchingGame before useFocusEffect fires.
+    // If shouldShowResultOnFocusRef is set, we know we're about to show the result screen.
+    // Just render empty to avoid flickering.
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        {shouldShowResultOnFocusRef.current
+          ? null
+          : <ActivityIndicator size="large" color={Colors.primary} />}
+      </View>
+    );
+  }
 
   const isTypingMode = currentQ.question_type === 'meaning_to_word' || currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'listen_and_write' || currentQ.question_type === 'fill_blank' || currentQ.question_type === 'recall';
   const isListenMode = currentQ.question_type === 'listen_and_write';
+
+  const hasOptions = currentQ.options && currentQ.options.length > 0;
+  const isSynonymMatch = currentQ.question_type === 'synonym_match';
+  const isRecallMode = currentQ.question_type === 'recall';
+  
+  // The user wants to hide synonyms in listening, grid-4 (MCQ), synonym_match, recall, and survey.
+  // We show them only in typing-based screens (excluding listening).
+  const shouldShowSynonyms = !isListenMode && !isSynonymMatch && !isRecallMode && !hasOptions && !showReviewSurvey && currentQ.question_type !== 'word_to_meaning';
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* Header / Progress Bar */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity onPress={() => { stopSpeech(); hasExitedRef.current = true; navigation.goBack(); }} style={styles.backBtn}>
           <Ionicons name="close" size={28} color="#1E293B" />
         </TouchableOpacity>
         <View style={styles.progressBarOuter}>
@@ -683,8 +767,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     </Text>
                   </View>
                 )}
-
-                {(!!currentQ.synonym || currentQ.target_word?.includes('=')) && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && (
+                
+                {shouldShowSynonyms && (!!currentQ.synonym || currentQ.target_word?.includes('=')) && (
                   <View style={{
                     marginBottom: 12,
                     backgroundColor: '#FFFBEB',
@@ -1106,6 +1190,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
         currentQ={currentQ}
         lastUserAnswerText={lastUserAnswerText}
         handleNextQuestion={handleNextQuestion}
+        onDismiss={() => setShowResultPopup(false)}
+        onToggleFlag={toggleFlagVocab}
+        isFlagged={flaggedVocabs.some(v => v.id === currentQ.vocab_id)}
         styles={styles}
         navigation={navigation}
       />

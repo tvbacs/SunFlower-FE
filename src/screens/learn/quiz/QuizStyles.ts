@@ -410,11 +410,15 @@ export const getStyles = (Colors: any) => StyleSheet.create({
     paddingVertical: 18,
     borderRadius: 20,
     marginTop: 30,
+    width: '80%',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   doneBtnText: {
     color: '#FFF',
     fontWeight: '700',
     fontSize: 16,
+    textAlign: 'center',
   },
   resultContainer: {
     flex: 1,

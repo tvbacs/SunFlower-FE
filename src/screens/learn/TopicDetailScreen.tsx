@@ -488,6 +488,15 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                   >
                     {item.native_meaning}
                   </Text>
+                  {item.synonym ? (
+                    <Text 
+                      style={{ fontSize: 13, color: '#F59E0B', fontWeight: '600', marginTop: 2 }} 
+                      numberOfLines={1} 
+                      ellipsizeMode="tail"
+                    >
+                      ≈ {item.synonym.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean).join(', ')}
+                    </Text>
+                  ) : null}
                   {item.description ? (
                     <Text 
                       style={styles.descriptionText} 

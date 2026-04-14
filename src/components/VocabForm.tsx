@@ -113,7 +113,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         headers: { Authorization: `Bearer ${token}` }
       });
 
-      if (res.data.success) {
+      if (res.data.success && res.data.data) {
         const { is_synonym, suggestions, related_forms } = res.data.data;
         if (!is_synonym) {
           setSynonymError(`'${word1}' và '${word2}' không phải từ đồng nghĩa trực tiếp.`);
@@ -221,9 +221,6 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         <View style={{ flex: 1 }}>
           <Text style={styles.instructionText}>
             • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>=</Text> cho từ đồng nghĩa (car = auto)
-          </Text>
-          <Text style={styles.instructionText}>
-            • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>{'{ }'}</Text> cho cụm từ đục lỗ (the {'{sun}'} is hot)
           </Text>
         </View>
       </View>

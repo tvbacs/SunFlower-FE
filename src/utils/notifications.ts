@@ -6,7 +6,6 @@ import Constants from 'expo-constants';
 // Cách hiển thị thông báo khi app đang mở
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
     shouldShowBanner: true,
