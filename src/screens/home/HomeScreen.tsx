@@ -581,7 +581,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
 
                   {/* Golden Time Badge */}
                   <TouchableOpacity
-                    style={{ minWidth: 100 }}
+                    style={{ minWidth: 90, flexShrink: 0 }}
                     activeOpacity={1}
                     onPressIn={handleGoldenTimePressIn}
                     onPressOut={handleGoldenTimePressOut}
@@ -614,7 +614,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
                             color={goldenTimeCount > 0 ? '#FFD54F' : '#FFFFFF'}
                           />
                         </View>
-                        <Text style={[styles.goldenTimeBadgeTitle, (goldenTimeCount === 0) && { color: '#FFFFFF', fontSize: 16 }]}>
+                        <Text style={[styles.goldenTimeBadgeTitle, (goldenTimeCount === 0) && { color: '#FFFFFF', fontSize: 14 }]} numberOfLines={1} ellipsizeMode="tail">
                           {goldenTimeCount > 0 ? `${goldenTimeCount} từ` : (vocabStats?.learnedCount > 0 ? 'Hẹn gặp lại!' : 'Bắt đầu học')}
                         </Text>
                         <Text style={styles.goldenTimeBadgeSub} numberOfLines={1}>

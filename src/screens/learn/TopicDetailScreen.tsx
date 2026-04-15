@@ -353,25 +353,36 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
         <TouchableOpacity 
-          activeOpacity={0.8}
+          activeOpacity={0.7}
           onPress={() => {
             setModalSearchQuery('');
             setSearchModalVisible(true);
           }}
           style={{ 
-            marginTop: 8,
-            backgroundColor: '#F1F5F9',
+            marginTop: 10,
+            backgroundColor: Colors.white || '#FFFFFF',
             borderRadius: 20,
-            borderWidth: 1,
-            borderColor: '#E2E8F0',
-            paddingHorizontal: 15,
+            paddingHorizontal: 14,
+            paddingVertical: 13,
             flexDirection: 'row',
             alignItems: 'center',
-            height: 54
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 3 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 4,
           }}
         >
-          <Ionicons name="search" size={20} color="#64748B" style={{ marginRight: 10 }} />
-          <Text style={{ flex: 1, fontSize: 16, color: '#94A3B8' }}>Tìm kiếm từ vựng...</Text>
+          <View style={{
+            width: 34, height: 34, borderRadius: 10,
+            backgroundColor: Colors.primary + '15',
+            justifyContent: 'center', alignItems: 'center',
+            marginRight: 10,
+          }}>
+            <Ionicons name="search" size={18} color={Colors.primary} />
+          </View>
+          <Text style={{ flex: 1, fontSize: 15, color: '#94A3B8', fontWeight: '500' }}>Tìm kiếm từ vựng...</Text>
+          <Ionicons name="chevron-forward" size={18} color={Colors.primary + '80'} />
         </TouchableOpacity>
       </View>
     );

@@ -55,6 +55,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [lastUserAnswerText, setLastUserAnswerText] = useState('');
   const [isSkipped, setIsSkipped] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
+  const [skippingVocabId, setSkippingVocabId] = useState<string | null>(null);
   const [isFinished, setIsFinished] = useState(false);
   const [pointsEarned, setPointsEarned] = useState(0);
   const [isSubmittingSession, setIsSubmittingSession] = useState(false);
@@ -149,6 +150,41 @@ export const QuizScreen = ({ route, navigation }: any) => {
       navigation.goBack();
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Skip a word in PreviewModal — fetch a replacement vocab from API
+  const handleSkipVocab = async (vocabId: string) => {
+    if (skippingVocabId) return;
+    setSkippingVocabId(vocabId);
+    try {
+      const { data } = await axios.get(
+        `${ENDPOINTS.API_URL}/vocabulary/session?topic_id=${topicId}&exclude_ids=${vocabId}&limit=1`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (data.success && data.data?.length > 0) {
+        const newQ = data.data[0];
+        const newVocab = {
+          id: newQ.vocab_id,
+          word: (newQ.root_word || newQ.target_word || '').split('=')[0].trim(),
+          meaning: newQ.native_meaning,
+          image_url: newQ.image_url,
+          pronunciation: newQ.pronunciation,
+          type: newQ.type,
+          synonyms: newQ.synonym ? newQ.synonym.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean) : []
+        };
+        // Replace in uniqueVocabs list
+        setUniqueVocabs(prev => prev.map(v => v.id === vocabId ? newVocab : v));
+        // Remove old vocab questions and add new ones
+        setQuestions(prev => [
+          ...prev.filter((q: any) => q.vocab_id !== vocabId),
+          ...data.data
+        ]);
+      }
+    } catch (e) {
+      console.log('Skip vocab error', e);
+    } finally {
+      setSkippingVocabId(null);
     }
   };
 
@@ -249,29 +285,24 @@ export const QuizScreen = ({ route, navigation }: any) => {
       }
     }
 
-    currentEffectiveAnswerRef.current = foundWordInSentence;
+    // Always use the root/answer word for the bank and answer check,
+    // NOT the inflected form found in the sentence (e.g. user knows "wipe", not "wiped").
+    const rootAnswer = q.answer.split('=')[0].trim();
+    currentEffectiveAnswerRef.current = rootAnswer;
 
-    // Word Bank Setup: Combine current session words + AI distractors
+    // Word Bank: Root answer + 4 other words from the session
     const sessionDistractors = questions
-      .map(item => (item.target_word || item.answer || '').split('=')[0].trim())
-      .filter(w => w && w.toLowerCase() !== foundWordInSentence.toLowerCase());
-    
-    // Pick 3-4 from session
-    const pickedSession = sessionDistractors
+      .map((item: any) => (item.target_word || item.answer || '').split('=')[0].trim())
+      .filter((w: string) => w && w.toLowerCase() !== rootAnswer.toLowerCase())
+      .filter((v: string, i: number, a: string[]) => a.indexOf(v) === i) // unique
       .sort(() => Math.random() - 0.5)
       .slice(0, 4);
 
-    const aiDistractors = (q.distractors || []).map((d: string) => d.trim());
-    
-    // Mix them up, keep unique, and shuffle
-    const combinedDistractors = [...pickedSession, ...aiDistractors];
-    const bank = [foundWordInSentence, ...combinedDistractors]
-      .filter((v, i, a) => v && a.indexOf(v) === i) // unique and not empty
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 8); 
-      
+    const bank = [rootAnswer, ...sessionDistractors]
+      .sort(() => Math.random() - 0.5);
+
     setQuizBank(bank);
-    setTypedAnswer(''); // Ensure it's empty at start
+    setTypedAnswer('');
 
     if (sentenceToProcess.includes('____')) {
       const parts = sentenceToProcess.split('____');
@@ -508,11 +539,14 @@ export const QuizScreen = ({ route, navigation }: any) => {
       setSelectedOptions([]);
       setTypedAnswer('');
     } else {
-      finishSession();
+      // Calculate finalScore from the ground-truth ref to avoid stale closure
+      // (score state may not have committed the last answer yet)
+      const finalScore = sessionAnswersRef.current.filter(a => a.is_correct).length;
+      finishSession(finalScore);
     }
   };
 
-  const finishSession = async () => {
+  const finishSession = async (finalScore?: number) => {
     setIsTransitioning(true);
     setIsSubmittingSession(true);
     try {
@@ -520,8 +554,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
         vocab_id: a.vocab_id,
         is_correct_overall: a.is_correct
       }));
+      // Use finalScore passed in (computed from ref) to avoid stale closure on score state
+      const totalCorrect = finalScore !== undefined ? finalScore : score;
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
-        total_correct: score,
+        total_correct: totalCorrect,
         words,
         mode
       }, {
@@ -592,7 +628,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (flaggedVocabs.length > 0) {
       setShowEditReminder(true);
     } else {
-      navigation.popToTop();
+      if (navigation.canGoBack()) {
+        navigation.popToTop();
+      } else {
+        navigation.goBack();
+      }
     }
   };
 
@@ -649,7 +689,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
           onClose={() => setShowEditReminder(false)}
           onConfirm={() => {
             setShowEditReminder(false);
-            navigation.popToTop();
+            if (navigation.canGoBack()) {
+              navigation.popToTop();
+            } else {
+              navigation.goBack();
+            }
           }}
           flaggedVocabs={flaggedVocabs}
           onEditVocab={handleEditVocab}
@@ -657,6 +701,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
       </View>
     );
   }
+
+  if (isTransitioning) return (
+    <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <ActivityIndicator size="large" color={Colors.primary} />
+      <Text style={{ textAlign: 'center', marginTop: 14, color: '#999', fontSize: 15 }}>Đang lưu kết quả...</Text>
+    </View>
+  );
 
   if (loading) return (
     <View style={[styles.container, { justifyContent: 'center' }]}>
@@ -687,6 +738,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
       uniqueVocabs={uniqueVocabs}
       speak={speak}
       onStart={() => setShowPreview(false)}
+      onSkipVocab={handleSkipVocab}
+      skippingVocabId={skippingVocabId}
       insets={insets}
       Colors={Colors}
       styles={styles}
@@ -1020,7 +1073,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     </View>
 
                     {sentenceSuffix.split(' ').map((word: string, i: number) => (
-                      <Text key={`post-${i}`} style={[styles.wordChipText, { color: Colors.text, marginRight: 4, marginBottom: 4 }]}>
+                      <Text key={`post-${i}`} style={[styles.wordChipText, { color: sentenceSuffix.includes("Can't find blank") ? '#EF4444' : Colors.text, marginRight: 4, marginBottom: 4 }]}>
                         {word}
                       </Text>
                     ))}
