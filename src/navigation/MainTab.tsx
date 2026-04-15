@@ -9,7 +9,7 @@ import { HomeScreen } from '../screens/home/HomeScreen';
 import { LearnStack } from '../navigation/LearnStack';
 import { LeaderboardScreen } from '../screens/leaderboard/LeaderboardScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
-import { GamesScreen } from '../screens/games/GamesScreen';
+import { GameStack } from '../navigation/GameStack';
 import { ShopScreen } from '../screens/shop/ShopScreen';
 import AnimatedTabButton from '../components/navigation/AnimatedTabButton';
 import { Colors } from '../constants/colors';
@@ -90,7 +90,7 @@ export default function MainTab() {
       />
       <Tab.Screen
         name="Games"
-        component={GamesScreen}
+        component={GameStack}
         options={{
           tabBarIcon: ({ color }: any) => <Ionicons name="game-controller-outline" size={26} color={color} />,
         }}

@@ -130,6 +130,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
 
   const handleAIGenerate = async () => {
     if (!data.targetWord.trim()) return showAlert('Chú ý', 'Vui lòng nhập từ mới trước khi sử dụng tính năng điền tự động.', 'error');
+    if (!data.nativeMeaning.trim()) return showAlert('Chú ý', 'Hãy nhập nghĩa tiếng Việt sát nhất mà bạn muốn để AI gợi ý từ đồng nghĩa chính xác nhé!', 'error');
 
     setIsGeneratingAI(true);
     try {
@@ -312,9 +313,9 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
       )}
 
       <TouchableOpacity
-        style={[styles.aiBtn, (!data.targetWord.trim() || !!synonymError) && { opacity: 0.5 }]}
+        style={[styles.aiBtn, (!data.targetWord.trim() || !data.nativeMeaning.trim() || !!synonymError) && { opacity: 0.5 }]}
         onPress={handleAIGenerate}
-        disabled={isGeneratingAI || !data.targetWord.trim() || !!synonymError}
+        disabled={isGeneratingAI || !data.targetWord.trim() || !data.nativeMeaning.trim() || !!synonymError}
       >
         {isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
           <Text style={styles.aiBtnText}>Điền tự động</Text>

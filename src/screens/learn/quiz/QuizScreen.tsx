@@ -13,7 +13,9 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import axios from 'axios';
@@ -80,6 +82,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [selectedWords, setSelectedWords] = useState<number[]>([]);
   const [sentencePrefix, setSentencePrefix] = useState('');
   const [sentenceSuffix, setSentenceSuffix] = useState('');
+  const [quizBank, setQuizBank] = useState<string[]>([]);
 
   // Refs & Sound
   const sessionAnswersRef = useRef<{ vocab_id: string, is_correct: boolean }[]>([]);
@@ -167,6 +170,30 @@ export const QuizScreen = ({ route, navigation }: any) => {
       }
     }, [fetchSession])
   );
+
+  useEffect(() => {
+    if (questions.length > 0) {
+      const progress = (currentIndex) / questions.length;
+      Animated.timing(progressAnim, {
+        toValue: progress,
+        duration: 400,
+        useNativeDriver: false,
+      }).start();
+
+      const q = questions[currentIndex];
+      
+      // Auto-speak when moving to a new question
+      if (!showPreview && !showReviewSurvey && q && (q.question_type === 'meaning_to_word' || q.question_type === 'word_to_meaning' || q.question_type === 'image_to_target_word' || q.question_type === 'listen_and_write' || q.question_type === 'recall')) {
+        if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
+        const wordToSpeak = q.root_word ? q.root_word : (q.answer || q.target_word);
+        speakTimerRef.current = setTimeout(() => speak(wordToSpeak), 100);
+      }
+
+      if (q && q.question_type === 'fill_blank') {
+        initSentenceBuilder(q);
+      }
+    }
+  }, [currentIndex, questions, showPreview, showReviewSurvey]);
   const initSentenceBuilder = (q: any) => {
     setSelectedWords([]);
     setSentencePrefix('');
@@ -184,10 +211,18 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
     if (!hasBlank) {
       let matched = false;
-      for (const candidate of allCandidates) {
+      // Combine target, root, and answer as candidates
+      const candidates = [
+        primaryAnswer, 
+        (q.target_word || '').split('=')[0].trim(),
+        (q.root_word || '').split('=')[0].trim()
+      ].filter((v, i, a) => v && a.indexOf(v) === i);
+
+      for (const candidate of candidates) {
         if (!candidate) continue;
-        const escapedTarget = candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(`\\b${escapedTarget}(s|es|ed|ing|ly)?\\b`, 'i');
+        const escaped = candidate.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        // Added 'd' for cases like refuse -> refused
+        const regex = new RegExp(`\\b${escaped}(d|ed|s|es|ing|ly)?\\b`, 'i');
         const match = sentenceToProcess.match(regex);
         if (match) {
           foundWordInSentence = match[0];
@@ -196,20 +231,58 @@ export const QuizScreen = ({ route, navigation }: any) => {
           break;
         }
       }
+
+      // If still not matched, try a last-resort substring match
+      if (!matched) {
+         const lastResort = candidates[0];
+         if (sentenceToProcess.toLowerCase().includes(lastResort.toLowerCase())) {
+            const index = sentenceToProcess.toLowerCase().indexOf(lastResort.toLowerCase());
+            foundWordInSentence = sentenceToProcess.substring(index, index + lastResort.length);
+            sentenceToProcess = sentenceToProcess.substring(0, index) + '____' + sentenceToProcess.substring(index + lastResort.length);
+            matched = true;
+         }
+      }
+
       if (!matched) {
         setSentencePrefix(sentenceToProcess);
-        setSentenceSuffix('');
-        return;
+        setSentenceSuffix(' (Can\'t find blank)'); 
       }
     }
 
     currentEffectiveAnswerRef.current = foundWordInSentence;
+
+    // Word Bank Setup: Combine current session words + AI distractors
+    const sessionDistractors = questions
+      .map(item => (item.target_word || item.answer || '').split('=')[0].trim())
+      .filter(w => w && w.toLowerCase() !== foundWordInSentence.toLowerCase());
+    
+    // Pick 3-4 from session
+    const pickedSession = sessionDistractors
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 4);
+
+    const aiDistractors = (q.distractors || []).map((d: string) => d.trim());
+    
+    // Mix them up, keep unique, and shuffle
+    const combinedDistractors = [...pickedSession, ...aiDistractors];
+    const bank = [foundWordInSentence, ...combinedDistractors]
+      .filter((v, i, a) => v && a.indexOf(v) === i) // unique and not empty
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 8); 
+      
+    setQuizBank(bank);
+    setTypedAnswer(''); // Ensure it's empty at start
 
     if (sentenceToProcess.includes('____')) {
       const parts = sentenceToProcess.split('____');
       setSentencePrefix(parts[0] || '');
       setSentenceSuffix(parts[1] || '');
     }
+  };
+
+  const handleBankPress = (word: string) => {
+    setTypedAnswer(word);
+    Vibration.vibrate(10);
   };
 
 
@@ -327,8 +400,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
       isCorrect = userText === requiredAnswer;
     } else {
       const cleanAnswer = typedAnswer.replace(/[\s_]+$/g, '').trim().toLowerCase();
-      const mainAnswer = q.answer.split('=')[0].trim().toLowerCase();
-      isCorrect = cleanAnswer === mainAnswer;
+      // For fill_blank, use the actual word found in the sentence (e.g. "refused" instead of "refuse")
+      const requiredAnswer = (q.question_type === 'fill_blank' && currentEffectiveAnswerRef.current) 
+        ? currentEffectiveAnswerRef.current.trim().toLowerCase() 
+        : q.answer.split('=')[0].trim().toLowerCase();
+      
+      isCorrect = cleanAnswer === requiredAnswer;
     }
     if (isCorrect) {
       setScore(s => s + 1);
@@ -637,32 +714,34 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const isSynonymMatch = currentQ.question_type === 'synonym_match';
   const isRecallMode = currentQ.question_type === 'recall';
   
-  // The user wants to hide synonyms in listening, grid-4 (MCQ), synonym_match, recall, and survey.
-  // We show them only in typing-based screens (excluding listening).
-  const shouldShowSynonyms = !isListenMode && !isSynonymMatch && !isRecallMode && !hasOptions && !showReviewSurvey && currentQ.question_type !== 'word_to_meaning';
+  // We show them only in typing-based screens (excluding listening and MCQ).
+  const shouldShowSynonyms = !isListenMode && !isSynonymMatch && !hasOptions && !showReviewSurvey;
 
   return (
-    <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Header / Progress Bar */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => { stopSpeech(); hasExitedRef.current = true; navigation.goBack(); }} style={styles.backBtn}>
-          <Ionicons name="close" size={28} color="#1E293B" />
-        </TouchableOpacity>
-        <View style={styles.progressBarOuter}>
-          <View style={styles.progressBarBg}>
-            <Animated.View style={[styles.progressBarFill, { width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]}>
-              <View style={styles.flowerIndicator}>
-                <Ionicons name="sunny" size={14} color="#F59E0B" />
+    <SafeAreaView style={styles.container} edges={['bottom']}>
+      <KeyboardAvoidingView 
+        style={{ flex: 1 }} 
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+          {/* Header */}
+          <View style={styles.header}>
+            <TouchableOpacity onPress={() => { stopSpeech(); hasExitedRef.current = true; navigation.goBack(); }} style={styles.backBtn}>
+              <Ionicons name="close" size={28} color="#1E293B" />
+            </TouchableOpacity>
+            
+            <View style={styles.progressBarOuter}>
+              <View style={styles.progressBarBg}>
+                <Animated.View style={[styles.progressBarFill, { width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }) }]} />
               </View>
-            </Animated.View>
-          </View>
-        </View>
-        <Text style={{ fontSize: 14, fontWeight: '800', color: Colors.primary }}>{currentIndex + 1}/{questions.length}</Text>
-      </View>
+            </View>
 
-      <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
-        {/* Question Header & Image */}
-        <View style={styles.questionContainer}>
+            {/* Padding for symmetry */}
+            <View style={{ width: 10 }} />
+          </View>
+
+          <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
+            {/* Question Header & Image */}
+            <View style={styles.questionContainer}>
 
           {currentQ.image_url && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'listen_and_write' && currentQ.question_type !== 'fill_blank' ? (
             <Image source={{ uri: currentQ.image_url }} style={styles.qImage} resizeMode="cover" />
@@ -791,7 +870,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   </View>
                 )}
 
-                {currentQ.question_type !== 'word_to_meaning' && (
+                {/* Pronunciation & Audio (Hidden in fill_blank to increase difficulty) */}
+                {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: (currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0 }}>
                     <TouchableOpacity
                       onPress={() => speak(currentQ.target_word)}
@@ -924,39 +1004,20 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       </Text>
                     ))}
 
-                    <TextInput
+                    <View 
                       style={[
-                        styles.wordChipSelected,
-                        {
-                          minWidth: 120,
-                          borderWidth: 1.5,
-                          borderColor: Colors.primary,
-                          backgroundColor: '#FFF',
-                          borderRadius: 8,
-                          height: 44,
-                          paddingHorizontal: 12,
-                          fontSize: 18,
-                          fontWeight: '700',
-                          color: Colors.primary,
-                          textAlign: 'center',
-                          marginRight: 4,
-                          marginBottom: 4,
-                          shadowColor: Colors.primary,
-                          shadowOffset: { width: 0, height: 2 },
-                          shadowOpacity: 0.1,
-                          shadowRadius: 4,
-                          elevation: 2
-                        }
+                        styles.targetBlank,
+                        typedAnswer ? styles.targetBlankFilled : null,
+                        isAnswering && isLastAnswerCorrect && styles.targetBlankCorrect,
+                        isAnswering && !isLastAnswerCorrect && styles.targetBlankWrong
                       ]}
-                      placeholder="....."
-                      placeholderTextColor="#CCC"
-                      value={typedAnswer}
-                      onChangeText={setTypedAnswer}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      onSubmitEditing={handleTypingSubmit}
-                      autoFocus={true}
-                    />
+                    >
+                      {typedAnswer ? (
+                        <Text style={styles.targetWordText}>{typedAnswer}</Text>
+                      ) : (
+                        <Text style={{color: '#94A3B8', fontWeight: '800'}}>.....</Text>
+                      )}
+                    </View>
 
                     {sentenceSuffix.split(' ').map((word: string, i: number) => (
                       <Text key={`post-${i}`} style={[styles.wordChipText, { color: Colors.text, marginRight: 4, marginBottom: 4 }]}>
@@ -964,6 +1025,26 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       </Text>
                     ))}
                   </View>
+                </View>
+
+                {/* Word Bank Area */}
+                <View style={[styles.bankContainer, { borderStyle: 'solid', borderColor: '#E2E8F0', paddingBottom: 20 }]}>
+                  {quizBank.map((word, idx) => {
+                    const isSelected = typedAnswer === word;
+                    return (
+                      <TouchableOpacity 
+                        key={idx} 
+                        activeOpacity={0.6}
+                        onPress={() => handleBankPress(word)}
+                        style={[
+                          styles.bankChip,
+                          isSelected && { borderColor: Colors.primary, backgroundColor: Colors.primary + '10' }
+                        ]}
+                      >
+                        <Text style={[styles.bankChipText, isSelected && { color: Colors.primary }]}>{word}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </View>
             ) : (
@@ -1172,6 +1253,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         styles={styles}
         navigation={navigation}
       />
-    </KeyboardAvoidingView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
   );
 };

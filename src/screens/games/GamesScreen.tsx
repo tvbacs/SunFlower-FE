@@ -208,16 +208,22 @@ export const GamesScreen = ({ navigation }: any) => {
                   darkColor="#1565C0"
                   onPress={() => openGame('FlashcardGame')}
                 />
-              </View>
-              
-              <View style={styles.comingSoonCard}>
-                <Ionicons name="lock-closed" size={30} color="#9CA3AF" />
-                <View style={{ marginLeft: 16, flex: 1 }}>
-                  <Text style={styles.comingSoonTitle}>Điền Từ Vào Chỗ Trống</Text>
-                  <Text style={styles.comingSoonDesc}>Phần học đang được nâng cấp</Text>
-                </View>
-                <View style={styles.badgeComingSoon}>
-                  <Text style={styles.badgeText}>Sắp ra mắt</Text>
+
+                <GameCard 
+                  title="Đặt câu AI" 
+                  subtitle="Luyện Viết & Tư Duy"
+                  icon="chatbubble-ellipses" 
+                  color="#10B981"
+                  darkColor="#059669"
+                  onPress={() => openGame('SentenceAIGame')}
+                />
+
+                <View style={styles.gridComingSoon}>
+                   <View style={[styles.iconWrapper, { backgroundColor: '#F3F4F6', marginBottom: 12 }]}>
+                     <Ionicons name="lock-closed" size={24} color="#9CA3AF" />
+                   </View>
+                   <Text style={[styles.cardTitle, { color: '#9CA3AF', fontSize: 14 }]}>Thử thách Nhóm</Text>
+                   <Text style={[styles.cardSubtitle, { fontSize: 11 }]}>Đang phát triển</Text>
                 </View>
               </View>
             </>
@@ -312,6 +318,7 @@ const styles = StyleSheet.create({
   },
   gamesGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     marginBottom: 24,
   },
@@ -387,35 +394,17 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     lineHeight: 22,
   },
-  comingSoonCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  gridComingSoon: {
+    width: CARD_WIDTH,
     backgroundColor: '#F3F4F6',
-    padding: 20,
-    borderRadius: 20,
+    borderRadius: 24,
+    padding: 16,
+    height: 160,
+    justifyContent: 'center',
+    alignItems: 'flex-start',
     borderWidth: 1,
     borderColor: '#E5E7EB',
-  },
-  comingSoonTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#4B5563',
-  },
-  comingSoonDesc: {
-    fontSize: 13,
-    color: '#9CA3AF',
-    marginTop: 2,
-  },
-  badgeComingSoon: {
-    backgroundColor: '#E5E7EB',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: '#6B7280',
-    textTransform: 'uppercase'
+    borderStyle: 'dashed',
+    marginBottom: 16,
   }
 });

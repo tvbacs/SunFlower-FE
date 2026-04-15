@@ -11,6 +11,8 @@ import { GrammarPartDetailScreen } from '../screens/grammar/GrammarPartDetailScr
 import { PronunciationScreen } from '../screens/learn/PronunciationScreen';
 import { ConversationScreen } from '../screens/learn/ConversationScreen';
 import { MatchingGameScreen } from '../screens/learn/MatchingGameScreen';
+import { FlashcardGameScreen } from '../screens/learn/FlashcardGameScreen';
+import SentenceAIGameScreen from '../screens/learn/SentenceAIGameScreen';
 import { AdminSynonymsScreen } from '../screens/admin/AdminSynonymsScreen';
 import { ToeicPart2Screen } from '../screens/learn/ToeicPart2Screen';
 import { EditVocabScreen } from '../screens/learn/EditVocabScreen';
@@ -64,6 +66,14 @@ export const LearnStack = () => {
       <Stack.Screen
         name="MatchingGame"
         component={MatchingGameScreen}
+      />
+      <Stack.Screen
+        name="FlashcardGame"
+        component={FlashcardGameScreen}
+      />
+      <Stack.Screen
+        name="SentenceAIGame"
+        component={SentenceAIGameScreen}
       />
       <Stack.Screen
         name="SynonymsEditor"
