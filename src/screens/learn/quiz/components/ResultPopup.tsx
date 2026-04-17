@@ -139,7 +139,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
             </Text>
 
             {/* Type + Pronunciation as one row (like quiz card) */}
-            {(currentQ.type || currentQ.pronunciation) ? (
+            {(currentQ.type || currentQ.pronunciation || true) ? (
               <View style={{ 
                 flexDirection: 'row', 
                 alignItems: 'center', 
@@ -158,17 +158,21 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
                     backgroundColor: '#E2E8F0', borderRadius: 6
                   }}>{currentQ.type}</Text>
                 ) : null}
-                {currentQ.pronunciation ? (
-                  <TouchableOpacity 
-                    onPress={() => speak(targetWordClean)} 
-                    style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
-                  >
-                    <Ionicons name="volume-medium-outline" size={18} color={accentColor} />
+                <TouchableOpacity 
+                  onPress={() => speak(targetWordClean)} 
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
+                >
+                  <Ionicons name="volume-medium-outline" size={18} color={accentColor} />
+                  {currentQ.pronunciation ? (
                     <Text style={{ fontSize: 14, color: '#475569', fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
                       /{currentQ.pronunciation.split('=')[0].trim().replace(/\//g, '')}/
                     </Text>
-                  </TouchableOpacity>
-                ) : null}
+                  ) : (
+                    <Text style={{ fontSize: 14, color: '#475569', fontWeight: '600' }}>
+                      Nghe
+                    </Text>
+                  )}
+                </TouchableOpacity>
               </View>
             ) : null}
 

@@ -451,16 +451,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
             onPress={() => navigation.navigate('Pronunciation')}
           />
 
-          {/* Khối 4: Hội Thoại */}
-          <AnimatedMenuCard 
-            title="Hội Thoại" 
-            subtitle="Giao tiếp thực tế"
-            icon="chatbubbles"
-            color="#F59E0B"
-            darkColor="#D97706"
-            styles={styles}
-            onPress={() => navigation.navigate('Conversation')}
-          />
+
         </View>
 
         {/* ───── MẸO HỌC TẬP ───── */}

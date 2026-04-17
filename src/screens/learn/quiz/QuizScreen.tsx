@@ -625,14 +625,16 @@ export const QuizScreen = ({ route, navigation }: any) => {
   };
 
   const handleFinish = () => {
+    stopSpeech();
     if (flaggedVocabs.length > 0) {
       setShowEditReminder(true);
     } else {
+      // popToTop để dọn dẹp sạch các màn hình trong Tab Learn
       if (navigation.canGoBack()) {
         navigation.popToTop();
-      } else {
-        navigation.goBack();
       }
+      // Sau đó mới nhảy sang tab Home
+      navigation.navigate('Main', { screen: 'Home' });
     }
   };
 
@@ -691,9 +693,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
             setShowEditReminder(false);
             if (navigation.canGoBack()) {
               navigation.popToTop();
-            } else {
-              navigation.goBack();
             }
+            navigation.navigate('Main', { screen: 'Home' });
           }}
           flaggedVocabs={flaggedVocabs}
           onEditVocab={handleEditVocab}
@@ -1301,7 +1302,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         lastUserAnswerText={lastUserAnswerText}
         handleNextQuestion={handleNextQuestion}
         onDismiss={() => setShowResultPopup(false)}
-        onToggleFlag={toggleFlagVocab}
+        onToggleFlag={(vocab) => toggleFlagVocab(vocab)}
         isFlagged={flaggedVocabs.some(v => v.id === currentQ.vocab_id)}
         styles={styles}
         navigation={navigation}

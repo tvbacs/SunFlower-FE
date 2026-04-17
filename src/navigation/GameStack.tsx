@@ -1,9 +1,8 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { GamesScreen } from '../screens/games/GamesScreen';
-import { MatchingGameScreen } from '../screens/learn/MatchingGameScreen';
-import { FlashcardGameScreen } from '../screens/learn/FlashcardGameScreen';
-import SentenceAIGameScreen from '../screens/learn/SentenceAIGameScreen';
+import { MatchingGameScreen } from '../screens/games/MatchingGameScreen';
+import { FlashcardGameScreen } from '../screens/games/FlashcardGameScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -22,10 +21,7 @@ export const GameStack = () => {
         name="FlashcardGame"
         component={FlashcardGameScreen}
       />
-      <Stack.Screen
-        name="SentenceAIGame"
-        component={SentenceAIGameScreen}
-      />
+
     </Stack.Navigator>
   );
 };

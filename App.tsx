@@ -17,6 +17,11 @@ import {
   DMSans_700Bold, 
   DMSans_700Bold_Italic 
 } from '@expo-google-fonts/dm-sans';
+import {
+  NotoSans_400Regular,
+  NotoSans_700Bold,
+  NotoSans_900Black,
+} from '@expo-google-fonts/noto-sans';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { useAuthStore } from './src/store/authStore'; 
@@ -34,8 +39,10 @@ import { LoadingProvider } from './src/contexts/LoadingContext';
 import { SplashScreen } from './src/screens/splash/SplashScreen';
 import { LanguageSelectionScreen } from './src/screens/auth/LanguageSelectionScreen';
 import { ShopScreen } from './src/screens/shop/ShopScreen';
-import { MatchingGameScreen } from './src/screens/learn/MatchingGameScreen';
-import { FlashcardGameScreen } from './src/screens/learn/FlashcardGameScreen';
+import { MatchingGameScreen } from './src/screens/games/MatchingGameScreen';
+import { FlashcardGameScreen } from './src/screens/games/FlashcardGameScreen';
+import { StatsScreen } from './src/screens/home/StatsScreen';
+import { LeaderboardScreen } from './src/screens/leaderboard/LeaderboardScreen';
 
 let isAuthAlertShowing = false;
 axios.interceptors.response.use(
@@ -73,6 +80,9 @@ export default function App() {
     DMSans_500Medium_Italic,
     DMSans_700Bold,
     DMSans_700Bold_Italic,
+    NotoSans_400Regular,
+    NotoSans_700Bold,
+    NotoSans_900Black,
   });
 
   useEffect(() => {
@@ -126,6 +136,8 @@ export default function App() {
                       <Root.Screen name="FlashcardGame" component={FlashcardGameScreen} />
                     </Root.Group>
                     <Root.Screen name="PublicProfile" component={PublicProfileScreen} />
+                    <Root.Screen name="Stats" component={StatsScreen} />
+                    <Root.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: false }} />
                     <Root.Screen name="AdminStack" component={AdminStack} />
                   </>
                 )

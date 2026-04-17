@@ -90,7 +90,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       const data = new FormData();
       if (!isEditMode) data.append('topic_id', selectedTopicId as string);
       
-      const wordParts = formData.targetWord.split('=').map(p => p.trim());
+      const wordParts = formData.targetWord.split(/[=/]/).map(p => p.trim());
       data.append('target_word', wordParts[0]);
       if (wordParts.length > 1) {
           data.append('synonym', wordParts.slice(1).join(', '));

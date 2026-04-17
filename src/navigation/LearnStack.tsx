@@ -9,13 +9,12 @@ import { GrammarHubScreen } from '../screens/grammar/GrammarHubScreen';
 import { GrammarCategoryScreen } from '../screens/grammar/GrammarCategoryScreen';
 import { GrammarPartDetailScreen } from '../screens/grammar/GrammarPartDetailScreen';
 import { PronunciationScreen } from '../screens/learn/PronunciationScreen';
-import { ConversationScreen } from '../screens/learn/ConversationScreen';
-import { MatchingGameScreen } from '../screens/learn/MatchingGameScreen';
-import { FlashcardGameScreen } from '../screens/learn/FlashcardGameScreen';
-import SentenceAIGameScreen from '../screens/learn/SentenceAIGameScreen';
+
+import { MatchingGameScreen } from '../screens/games/MatchingGameScreen';
+import { FlashcardGameScreen } from '../screens/games/FlashcardGameScreen';
 import { AdminSynonymsScreen } from '../screens/admin/AdminSynonymsScreen';
 import { ToeicPart2Screen } from '../screens/learn/ToeicPart2Screen';
-import { EditVocabScreen } from '../screens/learn/EditVocabScreen';
+import { EditVocabScreen } from '../screens/admin/EditVocabScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -59,10 +58,7 @@ export const LearnStack = () => {
         name="Pronunciation"
         component={PronunciationScreen}
       />
-      <Stack.Screen
-        name="Conversation"
-        component={ConversationScreen}
-      />
+
       <Stack.Screen
         name="MatchingGame"
         component={MatchingGameScreen}
@@ -71,10 +67,7 @@ export const LearnStack = () => {
         name="FlashcardGame"
         component={FlashcardGameScreen}
       />
-      <Stack.Screen
-        name="SentenceAIGame"
-        component={SentenceAIGameScreen}
-      />
+
       <Stack.Screen
         name="SynonymsEditor"
         component={AdminSynonymsScreen}

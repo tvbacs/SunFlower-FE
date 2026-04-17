@@ -68,7 +68,7 @@ export const AdminSynonymsScreen = ({ navigation }: any) => {
   const renderItem = ({ item }: any) => {
     const isEditing = editingId === item._id;
     const ipaCount = item.pronunciation?.split('=').length || 1;
-    const synonymCount = item.synonym ? item.synonym.split('=').length : 0;
+    const synonymCount = item.synonym ? item.synonym.split(/[=/]/).length : 0;
     const isMissing = ipaCount > 1 && synonymCount < ipaCount - 1;
 
     return (
@@ -95,7 +95,7 @@ export const AdminSynonymsScreen = ({ navigation }: any) => {
         <View style={styles.synRow}>
           <Text style={styles.synLabel}>≈</Text>
           {item.synonym ? (
-            <Text style={styles.synValue}>{item.synonym.split('=').map((s: string) => s.trim()).join(', ')}</Text>
+            <Text style={styles.synValue}>{item.synonym.split(/[=/]/).map((s: string) => s.trim()).join(', ')}</Text>
           ) : (
             <Text style={[styles.synValue, { color: '#CCC', fontStyle: 'italic' }]}>Chưa có từ đồng nghĩa</Text>
           )}

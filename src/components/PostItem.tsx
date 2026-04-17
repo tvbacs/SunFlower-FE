@@ -338,8 +338,8 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
                 {hasAnswered && (
                   <View style={[styles.feedbackCard, myAnswer?.is_correct ? styles.feedbackSuccessBg : styles.feedbackErrorBg]}>
                     <View style={{flexDirection: 'row', alignItems: 'center', marginBottom: 4}}>
-                      <Ionicons name={myAnswer?.is_correct ? "checkmark-circle" : "close-circle"} size={22} color={myAnswer?.is_correct ? '#059669' : '#DC2626'} style={{marginRight: 6}} />
-                      <Text style={[styles.feedbackHeading, { color: myAnswer?.is_correct ? '#059669' : '#DC2626' }]}>
+                      <Ionicons name={myAnswer?.is_correct ? "checkmark-circle" : "close-circle"} size={22} color={myAnswer?.is_correct ? '#10B981' : '#EF4444'} style={{marginRight: 6}} />
+                      <Text style={[styles.feedbackHeading, { color: myAnswer?.is_correct ? '#10B981' : '#EF4444' }]}>
                         {myAnswer?.is_correct ? 'Chính Xoác!' : 'Trật lất rồi!'}
                       </Text>
                     </View>
@@ -353,7 +353,6 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
           </View>
         </View>
       )}
-
     </View>
   );
 };
@@ -361,44 +360,44 @@ export const PostItem = ({ item, token, currentUserId, onAnswerSuccess, onOpenOp
 const styles = StyleSheet.create({
   postCard: {
     backgroundColor: '#FFF',
-    borderRadius: 28,
-    paddingTop: 20,
+    borderRadius: 32,
+    paddingTop: 24,
     paddingHorizontal: 0,
     marginHorizontal: 16,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#E5E7EB',
-    overflow: 'hidden',
+    borderColor: '#F3F4F6',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.06,
-    shadowRadius: 16,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.04,
+    shadowRadius: 20,
+    elevation: 2,
+    overflow: 'hidden',
   },
   postHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 16,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
   },
   avatarWrapper: {
     position: 'relative',
-    marginRight: 14,
+    marginRight: 12,
   },
   avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#F3F4F6',
   },
   frameDecoration: {
-    width: 22,
-    height: 22,
+    width: 20,
+    height: 20,
     position: 'absolute',
     bottom: -2,
     right: -2,
     zIndex: 10,
-    borderRadius: 11,
+    borderRadius: 10,
   },
   userInfo: {
     flex: 1,
@@ -409,105 +408,71 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   badgeIcon: {
-    width: 16,
-    height: 16,
-    marginRight: 6,
+    width: 14,
+    height: 14,
+    marginRight: 4,
   },
   username: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '800',
-    color: '#111827',
+    color: '#1F2937',
     flexShrink: 1,
   },
   time: {
-    fontSize: 13,
+    fontSize: 12,
     color: '#9CA3AF',
     fontWeight: '500',
   },
-  premiumStreakBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FFF7ED', // Orange tiny tint
-    borderWidth: 1,
-    borderColor: '#FFEDD5',
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-  streakIconCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: '#F97316',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  streakTextPremium: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#F97316',
-    marginLeft: 6,
-  },
   optionsDotBtn: {
-    marginLeft: 12,
-    padding: 6,
-    borderRadius: 10,
+    marginLeft: 8,
+    padding: 8,
+    borderRadius: 12,
     backgroundColor: '#F9FAFB',
   },
   content: {
     fontSize: 15,
-    lineHeight: 24,
+    lineHeight: 22,
     color: '#374151',
     marginBottom: 16,
-    paddingHorizontal: 18,
+    paddingHorizontal: 22,
   },
   imageWrapper: {
     overflow: 'hidden',
-    marginTop: 8,
+    marginTop: 4,
   },
   postImagePremium: {
     width: '100%',
-    height: 300,
+    height: 280,
   },
-  // Exercise Section Premium
   exerciseCard: {
-    backgroundColor: '#FFF',
-    borderTopWidth: 0,
-    borderBottomWidth: 0, // Removed thick border as requested
-    borderLeftWidth: 0,
-    borderRightWidth: 0,
-    borderColor: '#E2E8F0',
-    overflow: 'hidden',
+    backgroundColor: '#FFFFFF',
     marginBottom: 0,
   },
   exerciseHeader: {
-    backgroundColor: '#EEF2FF',
-    paddingVertical: 10,
-    paddingHorizontal: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 0,
   },
   exerciseTitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '900',
-    color: '#4F46E5',
     marginLeft: 8,
-    letterSpacing: 0.5,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
   exerciseBody: {
-    padding: 18,
+    padding: 20,
   },
   exerciseQuestion: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#1E293B',
-    marginBottom: 10,
-    lineHeight: 26,
-    textAlign: 'left',
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#111827',
+    marginBottom: 16,
+    lineHeight: 24,
   },
   orderWordsPreview: {
-    marginBottom: 20,
+    marginBottom: 16,
   },
   chunksWrapper: {
     flexDirection: 'row',
@@ -516,112 +481,98 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   chunkItemPremium: {
-    backgroundColor: '#FFF',
+    backgroundColor: '#F3F4F6',
     paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 24,
-    borderWidth: 1,
-    borderColor: '#CBD5E1',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-    elevation: 2,
+    borderRadius: 20,
   },
   chunkTextBtn: {
-    fontSize: 15,
+    fontSize: 14,
     color: '#334155',
     fontWeight: '700',
   },
   optionsContainer: {
-    marginTop: 5,
+    marginTop: 4,
   },
-  // Animated Option Btn styles
   optionContainer: {
     width: '100%',
-    height: 58,
+    height: 56,
   },
   optionShadow: {
     position: 'absolute',
     top: 2,
+    bottom: -2,
     left: 0,
     right: 0,
-    bottom: -2,
-    borderRadius: 24,
+    borderRadius: 20,
+    opacity: 0.1,
   },
   optionFront: {
-    borderRadius: 24,
+    borderRadius: 20,
     height: '100%',
-    borderWidth: 2,
+    borderWidth: 1.5,
     justifyContent: 'center',
     paddingHorizontal: 20,
   },
   optionTextPremium: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: '700',
   },
-  // Translate Inputs
   translateContainer: {
-    marginTop: 2,
+    marginTop: 4,
   },
   translateInputPremium: {
-    backgroundColor: '#FFF',
-    borderRadius: 24,
-    padding: 14,
-    fontSize: 14,
-    fontWeight: '400',
-    color: '#1E293B',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    marginBottom: 12,
-    minHeight: 100,
-
+    backgroundColor: '#F9FAFB',
+    borderRadius: 20,
+    padding: 16,
+    fontSize: 15,
+    color: '#111827',
+    borderWidth: 1.5,
+    borderColor: '#F3F4F6',
+    marginBottom: 16,
+    minHeight: 120,
     textAlignVertical: 'top',
   },
   translateInputDisabled: {
-    backgroundColor: '#F1F5F9',
-    borderColor: '#E2E8F0',
-    color: '#64748B',
+    backgroundColor: '#F3F4F6',
+    color: '#6B7280',
   },
   submitBtnPremium: {
-    backgroundColor: '#FFF',
-    borderRadius: 24,
-    paddingVertical: 15,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 20,
+    paddingVertical: 14,
     alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: '#CBD5E1',
   },
   submitBtnText: {
-    color: '#334155',
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 0.4,
+    color: '#1F2937',
+    fontSize: 14,
+    fontWeight: '900',
+    letterSpacing: 0.5,
   },
   feedbackCard: {
-    borderRadius: 24,
+    borderRadius: 20,
     padding: 16,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   feedbackSuccessBg: {
     backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    borderColor: '#10B98120',
   },
   feedbackErrorBg: {
     backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
+    borderColor: '#EF444420',
   },
   feedbackHeading: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '900',
   },
   correctAnswerLabel: {
     fontSize: 14,
-    color: '#475569',
-    marginTop: 4,
+    color: '#4B5563',
+    marginTop: 6,
   },
   correctAnswerText: {
     fontWeight: '800',
-    color: '#1E293B',
-    fontSize: 15,
+    color: '#111827',
   },
 });

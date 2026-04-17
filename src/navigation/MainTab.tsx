@@ -25,8 +25,8 @@ const MyCustomTabBar = ({ state, descriptors, navigation }: any) => {
           const { options } = descriptors[route.key];
           const isFocused = state.index === index;
 
-          // Bỏ qua các tab ẩn (Shop, Profile)
-          if (options.tabBarButton === (() => null) || route.name === 'Shop' || route.name === 'Profile') {
+          // Bỏ qua các tab ẩn (Shop)
+          if (options.tabBarButton === (() => null) || route.name === 'Shop') {
             return null;
           }
 
@@ -96,13 +96,12 @@ export default function MainTab() {
         }}
       />
       <Tab.Screen
-        name="Leaderboard"
-        component={LeaderboardScreen}
+        name="Profile"
+        component={ProfileScreen}
         options={{
-          tabBarIcon: ({ color }: any) => <Ionicons name="trophy-outline" size={26} color={color} />,
+          tabBarIcon: ({ color }: any) => <Feather name="user" size={26} color={color} />,
         }}
       />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ tabBarButton: () => null }} />
     </Tab.Navigator>
   );
 }

@@ -1,13 +1,16 @@
 import * as Speech from 'expo-speech';
 import { useSettingsStore } from '../store/settingsStore';
 import { createAudioPlayer } from 'expo-audio';
+import { ENDPOINTS } from '../constants/endpoints';
 
 let globalAudioPlayer: any = null;
+
+
 
 export const speak = (text: string): Promise<void> => {
   return new Promise(async (resolve) => {
     if (!text) { resolve(); return; }
-    let cleanText = text.includes('=') ? text.split('=')[0].trim() : text.trim();
+    let cleanText = (text.includes('=') || text.includes('/')) ? text.split(/[=/]/)[0].trim() : text.trim();
     cleanText = cleanText.replace(/[{}]/g, '');
     const settings = useSettingsStore.getState().voice;
     const learningLanguage = useSettingsStore.getState().learningLanguage || 'en';
@@ -26,6 +29,8 @@ export const speak = (text: string): Promise<void> => {
     if (isSpeaking) {
       await Speech.stop();
     }
+
+
 
     try {
       // 1. Try High-Quality Cloud Audio (Google TTS) - Only for Female (Default)
@@ -148,7 +153,7 @@ export const speakSlow = async (text: string) => {
 
   const settings = useSettingsStore.getState().voice;
   const learningLanguage = useSettingsStore.getState().learningLanguage || 'en';
-  let cleanText = text.includes('=') ? text.split('=')[0].trim() : text.trim();
+  let cleanText = (text.includes('=') || text.includes('/')) ? text.split(/[=/]/)[0].trim() : text.trim();
   cleanText = cleanText.replace(/[{}]/g, '');
 
   Speech.speak(cleanText, {

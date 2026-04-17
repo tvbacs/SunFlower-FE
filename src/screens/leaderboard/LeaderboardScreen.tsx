@@ -138,6 +138,14 @@ export const LeaderboardScreen = ({ navigation }: any) => {
     
     return (
       <View style={styles.headerContainer}>
+        <TouchableOpacity 
+          style={styles.backButton} 
+          onPress={() => navigation.goBack()}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="arrow-back" size={26} color="#FFF" />
+        </TouchableOpacity>
+
         {/* Decor */}
         <View style={[styles.bgGlow, { backgroundColor: '#FFD700', top: -50, right: -50 }]} />
         <View style={[styles.bgGlow, { backgroundColor: '#3B82F6', bottom: 50, left: -50 }]} />
@@ -293,11 +301,21 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: Colors.primary,
   },
   headerContainer: {
-    paddingTop: 30,
+    paddingTop: 45,
     backgroundColor: 'transparent',
     alignItems: 'center',
     marginBottom: 30,
     overflow: 'hidden',
+    position: 'relative',
+  },
+  backButton: {
+    position: 'absolute',
+    top: 40,
+    left: 16,
+    zIndex: 100,
+    padding: 8,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.2)',
   },
   bgGlow: {
     position: 'absolute',

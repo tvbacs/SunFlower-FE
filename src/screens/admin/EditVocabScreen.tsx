@@ -151,7 +151,7 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
           />
           
           
-          <View style={{ height: 60 }} />
+          <View style={{ height: 160 }} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

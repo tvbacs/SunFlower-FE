@@ -66,9 +66,10 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
   }, [data.imageUri]);
 
   // Auto-merge synonyms into targetWord with '=' if they exist separately (on mount/edit)
+  // Also normalize '/' to '=' if found
   useEffect(() => {
-    if (data.synonym && !data.targetWord.includes('=')) {
-      const merged = `${data.targetWord} = ${data.synonym.replace(/, /g, ' = ')}`;
+    if (data.synonym && !(data.targetWord.includes('=') || data.targetWord.includes('/'))) {
+      const merged = `${data.targetWord} = ${data.synonym.replace(/, /g, ' = ').replace(/\//g, ' = ')}`;
       onChange('targetWord', merged);
     }
   }, []); // Only run once on mount to avoid infinite loops
@@ -221,7 +222,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         <Ionicons name="bulb-outline" size={18} color="#D97706" />
         <View style={{ flex: 1 }}>
           <Text style={styles.instructionText}>
-            • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>=</Text> cho từ đồng nghĩa (car = auto)
+            • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>=</Text> hoặc <Text style={{ fontWeight: 'bold', color: Colors.primary }}>/</Text> cho từ đồng nghĩa (car = auto)
           </Text>
         </View>
       </View>
@@ -235,7 +236,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         placeholder="VD: Environment = Setting"
         placeholderTextColor="#B0BEC5"
         value={data.targetWord}
-        onChangeText={handleCheckSynonymInput}
+        onChangeText={(text) => handleCheckSynonymInput(text.replace(/\//g, ' = '))}
       />
 
       {spellingWarning ? (

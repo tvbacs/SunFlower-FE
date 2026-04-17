@@ -209,7 +209,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
         const formData = new FormData();
         formData.append('topic_id', finalTopicId as string);
         
-        const wordParts = f.targetWord.split('=').map(p => p.trim());
+        const wordParts = f.targetWord.split(/[=/]/).map(p => p.trim());
         formData.append('target_word', wordParts[0]);
         if (wordParts.length > 1) {
             formData.append('synonym', wordParts.slice(1).join(', '));

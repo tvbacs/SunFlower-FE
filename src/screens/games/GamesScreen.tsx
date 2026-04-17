@@ -209,14 +209,7 @@ export const GamesScreen = ({ navigation }: any) => {
                   onPress={() => openGame('FlashcardGame')}
                 />
 
-                <GameCard 
-                  title="Đặt câu AI" 
-                  subtitle="Luyện Viết & Tư Duy"
-                  icon="chatbubble-ellipses" 
-                  color="#10B981"
-                  darkColor="#059669"
-                  onPress={() => openGame('SentenceAIGame')}
-                />
+
 
                 <View style={styles.gridComingSoon}>
                    <View style={[styles.iconWrapper, { backgroundColor: '#F3F4F6', marginBottom: 12 }]}>
