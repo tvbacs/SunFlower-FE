@@ -92,6 +92,38 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const speakTimerRef = useRef<any>(null);
   const progressAnim = useRef(new Animated.Value(0)).current;
 
+  // Animation for results screen - Ranking Style
+  const blob1Anim = useRef(new Animated.Value(0)).current;
+  const blob2Anim = useRef(new Animated.Value(0)).current;
+  const blob3Anim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isFinished) {
+      const createLoop = (anim: Animated.Value, duration: number) => {
+        return Animated.loop(
+          Animated.sequence([
+            Animated.timing(anim, { toValue: 1, duration, useNativeDriver: true }),
+            Animated.timing(anim, { toValue: 0, duration, useNativeDriver: true }),
+          ])
+        );
+      };
+
+      const anim1 = createLoop(blob1Anim, 5000);
+      const anim2 = createLoop(blob2Anim, 8000);
+      const anim3 = createLoop(blob3Anim, 6500);
+
+      anim1.start();
+      anim2.start();
+      anim3.start();
+
+      return () => {
+        anim1.stop();
+        anim2.stop();
+        anim3.stop();
+      };
+    }
+  }, [isFinished]);
+
   const fetchSession = async () => {
     try {
       setLoading(true);
@@ -662,42 +694,76 @@ export const QuizScreen = ({ route, navigation }: any) => {
   };
 
   if (isFinished) {
+    const scale1 = blob1Anim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.2] });
+    const scale2 = blob2Anim.interpolate({ inputRange: [0, 1], outputRange: [1, 1.4] });
+    const move1 = blob3Anim.interpolate({ inputRange: [0, 1], outputRange: [0, 20] });
+
     return (
-      <View style={[styles.container, { backgroundColor: '#F8FAFC' }]}>
+      <View style={[styles.container, { backgroundColor: Colors.primary, overflow: 'hidden' }]}>
+        {/* Animated Background Glows (Ranking Style) */}
+        <Animated.View style={[styles.bgGlow, { 
+          backgroundColor: '#FFF', 
+          top: -60, 
+          left: -60, 
+          transform: [{ scale: scale1 }] 
+        }]} />
+        <Animated.View style={[styles.bgGlow, { 
+          backgroundColor: '#3B82F6', 
+          bottom: 40, 
+          right: -80, 
+          transform: [{ scale: scale2 }] 
+        }]} />
+        <Animated.View style={[styles.bgGlow, { 
+          backgroundColor: '#60A5FA', 
+          top: '40%', 
+          left: -40, 
+          width: 150, 
+          height: 150, 
+          opacity: 0.15,
+          transform: [{ translateY: move1 }] 
+        }]} />
+
         <View style={styles.resultContainer}>
           {isSubmittingSession ? (
             <View style={{ alignItems: 'center' }}>
-              <ActivityIndicator size="large" color={Colors.primary} />
+              <ActivityIndicator size="large" color="#FFF" />
               <Text style={[styles.resultTitle, { marginTop: 20 }]}>Đang hoàn tất...</Text>
             </View>
           ) : (
             <View style={{ alignItems: 'center', width: '100%' }}>
-              <View style={{ 
-                backgroundColor: '#FFF', 
-                padding: 32, 
-                borderRadius: 32, 
-                alignItems: 'center', 
-                width: '100%',
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 10 },
-                shadowOpacity: 0.08,
-                shadowRadius: 20,
-                elevation: 4,
-                borderWidth: 1,
-                borderColor: '#F1F5F9'
-              }}>
-                <Ionicons name="trophy" size={80} color="#FFD700" />
+              <View style={styles.glassCard}>
+                <View style={{ 
+                  backgroundColor: 'rgba(255, 215, 0, 0.2)', 
+                  padding: 20, 
+                  borderRadius: 50, 
+                  marginBottom: 16 
+                }}>
+                  <Ionicons name="medal" size={80} color="#FFD700" />
+                </View>
+                
                 <Text style={styles.resultTitle}>Chúc mừng!</Text>
                 <Text style={styles.resultScore}>Bạn đúng {score}/{questions.length} câu</Text>
+                
                 {pointsEarned > 0 && (
-                  <View style={{ backgroundColor: '#F0FDF4', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, marginTop: 20 }}>
-                    <Text style={{ color: '#16A34A', fontWeight: 'bold', fontSize: 18 }}>+{pointsEarned} XP</Text>
+                  <View style={{ 
+                    backgroundColor: 'rgba(34, 197, 94, 0.2)', 
+                    paddingHorizontal: 24, 
+                    paddingVertical: 12, 
+                    borderRadius: 24, 
+                    marginTop: 20,
+                    borderWidth: 1,
+                    borderColor: 'rgba(34, 197, 94, 0.3)'
+                  }}>
+                    <Text style={{ color: '#4ADE80', fontWeight: '900', fontSize: 22 }}>+{pointsEarned} XP</Text>
                   </View>
                 )}
               </View>
 
-              <TouchableOpacity style={styles.doneBtn} onPress={handleFinish}>
-                <Text style={styles.doneBtnText}>Hoàn thành</Text>
+              <TouchableOpacity 
+                style={[styles.doneBtn, { backgroundColor: '#FFF', shadowColor: '#FFF' }]} 
+                onPress={handleFinish}
+              >
+                <Text style={[styles.doneBtnText, { color: Colors.primary }]}>Hoàn thành</Text>
               </TouchableOpacity>
             </View>
           )}
