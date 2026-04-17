@@ -5,8 +5,11 @@ import {
 } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderButton } from '../../components/common/HeaderButton';
+import { FadeInView } from '../../components/common/FadeInView';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
+import { Radius, Shadows } from '../../constants/designTokens';
 
 const { width } = Dimensions.get('window');
 
@@ -26,20 +29,20 @@ const CATEGORIES: CategoryCard[] = [
     id: 'basic',
     title: 'Ngữ Pháp Cơ Bản',
     subtitle: 'Nền tảng vững chắc',
-    desc: 'Các thì, câu điều kiện, bị động, mệnh đề quan hệ và nhiều hơn nữa',
+    desc: 'Bao quát các quy tắc nền tảng: Thì, câu điều kiện, bị động và mệnh đề quan hệ.',
     icon: 'book',
     color: '#3B82F6',
-    darkColor: '#1D4ED8',
+    darkColor: '#EFF6FF', // Pastel light blue
     emoji: '📚',
   },
   {
     id: 'toeic',
     title: 'Ngữ Pháp TOEIC',
-    subtitle: 'Part 1 → Part 7',
-    desc: 'Chinh phục từng phần thi TOEIC với chiến lược & ngữ pháp trọng tâm',
+    subtitle: 'Ôn luyện chuyên sâu',
+    desc: 'Tập trung các điểm ngữ pháp trọng tâm xuất hiện trong đề thi TOEIC từ Part 1 đến Part 7.',
     icon: 'ribbon',
     color: '#F97316',
-    darkColor: '#C2410C',
+    darkColor: '#FFF7ED', // Pastel light orange
     emoji: '🎯',
   },
 ];
@@ -47,7 +50,7 @@ const CATEGORIES: CategoryCard[] = [
 const AnimatedCard = ({ item, onPress, styles }: any) => {
   const scale = useRef(new Animated.Value(1)).current;
 
-  const pressIn = () => Animated.spring(scale, { toValue: 0.95, useNativeDriver: true }).start();
+  const pressIn = () => Animated.spring(scale, { toValue: 0.96, useNativeDriver: true }).start();
   const pressOut = () => Animated.spring(scale, { toValue: 1, friction: 3, useNativeDriver: true }).start();
 
   return (
@@ -58,22 +61,13 @@ const AnimatedCard = ({ item, onPress, styles }: any) => {
       onPress={onPress}
     >
       <Animated.View style={[styles.card, { transform: [{ scale }] }]}>
-        {/* Shadow layer */}
-        <View style={[styles.cardShadow, { backgroundColor: item.darkColor }]} />
-        {/* Main card */}
-        <View style={[styles.cardFront, { backgroundColor: item.color }]}>
-          {/* Background icon */}
-          <Ionicons
-            name={item.icon}
-            size={130}
-            color="#FFF"
-            style={styles.cardBgIcon}
-          />
-
-          <View style={styles.cardTopRow}>
-            <Text style={styles.cardEmoji}>{item.emoji}</Text>
-            <View style={[styles.cardBadge, { backgroundColor: item.darkColor }]}>
-              <Text style={styles.cardBadgeText}>{item.subtitle}</Text>
+        <View style={styles.cardContent}>
+          <View style={styles.cardHeader}>
+            <View style={[styles.iconContainer, { backgroundColor: item.darkColor }]}>
+              <Ionicons name={item.icon} size={28} color={item.color} />
+            </View>
+            <View style={styles.badgeContainer}>
+              <Text style={[styles.cardSubtitle, { color: item.color }]}>{item.subtitle}</Text>
             </View>
           </View>
 
@@ -83,8 +77,10 @@ const AnimatedCard = ({ item, onPress, styles }: any) => {
           </View>
 
           <View style={styles.cardFooter}>
-            <Text style={styles.cardCTA}>Bắt đầu ngay</Text>
-            <Ionicons name="arrow-forward-circle" size={28} color="#FFF" />
+            <View style={styles.ctaPill}>
+              <Text style={styles.ctaText}>Bắt đầu học</Text>
+            </View>
+
           </View>
         </View>
       </Animated.View>
@@ -100,9 +96,10 @@ export const GrammarHubScreen = ({ navigation }: any) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton 
+          type="back" 
+          onPress={() => navigation.goBack()} 
+        />
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>Học Ngữ Pháp</Text>
           <Text style={styles.headerSub}>Chọn chương trình học phù hợp</Text>
@@ -110,15 +107,16 @@ export const GrammarHubScreen = ({ navigation }: any) => {
       </View>
 
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {CATEGORIES.map((item) => (
-          <AnimatedCard
-            key={item.id}
-            item={item}
-            styles={styles}
-            onPress={() =>
-              navigation.navigate('GrammarCategory', { category: item.id, title: item.title })
-            }
-          />
+        {CATEGORIES.map((item, index) => (
+          <FadeInView key={item.id} delay={index * 150} duration={600}>
+            <AnimatedCard
+              item={item}
+              styles={styles}
+              onPress={() =>
+                navigation.navigate('GrammarCategory', { category: item.id, title: item.title })
+              }
+            />
+          </FadeInView>
         ))}
 
         <View style={styles.tipBox}>
@@ -143,101 +141,114 @@ const getStyles = (Colors: any) =>
       paddingBottom: 16,
       gap: 12,
     },
-    backBtn: { padding: 4 },
     headerTitle: {
-      fontSize: 22,
+      fontSize: 24,
       fontWeight: '800',
       color: Colors.text,
     },
     headerSub: {
-      fontSize: 14,
+      fontSize: 15,
       color: Colors.textSecondary,
       marginTop: 2,
     },
     scroll: {
       paddingHorizontal: 20,
-      paddingBottom: 40,
+      paddingTop: 10,
+      paddingBottom: 100,
       gap: 20,
     },
     card: {
       width: '100%',
+      backgroundColor: Colors.card,
+      borderRadius: Radius.card,
+      borderWidth: 1,
+      borderColor: Colors.border || 'rgba(0,0,0,0.05)',
+      ...Shadows.card,
     },
-    cardShadow: {
-      position: 'absolute',
-      top: 7,
-      left: 0,
-      right: 0,
-      bottom: -7,
-      borderRadius: 28,
-    },
-    cardFront: {
-      borderRadius: 28,
+    cardContent: {
       padding: 24,
-      minHeight: 200,
-      overflow: 'hidden',
-      justifyContent: 'space-between',
     },
-    cardBgIcon: {
-      position: 'absolute',
-      right: -30,
-      bottom: -30,
-      opacity: 0.1,
-    },
-    cardTopRow: {
+    cardHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
+      marginBottom: 20,
     },
-    cardEmoji: { fontSize: 36 },
-    cardBadge: {
+    iconContainer: {
+      width: 56,
+      height: 56,
+      borderRadius: 18,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    badgeContainer: {
       paddingHorizontal: 12,
       paddingVertical: 6,
-      borderRadius: 20,
+      backgroundColor: Colors.background,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: 'rgba(0,0,0,0.03)',
     },
-    cardBadgeText: {
-      color: '#FFF',
-      fontSize: 13,
+    cardSubtitle: {
+      fontSize: 12,
       fontWeight: '700',
+      textTransform: 'uppercase',
+      letterSpacing: 0.5,
     },
-    cardBody: { marginTop: 20 },
+    cardBody: {
+      marginBottom: 24,
+    },
     cardTitle: {
-      fontSize: 26,
-      fontWeight: '900',
-      color: '#FFF',
-      letterSpacing: -0.5,
-      marginBottom: 8,
+      fontSize: 22,
+      fontWeight: '800',
+      color: Colors.text,
+      marginBottom: 10,
     },
     cardDesc: {
       fontSize: 15,
-      color: 'rgba(255,255,255,0.85)',
+      color: Colors.textSecondary,
       lineHeight: 22,
     },
     cardFooter: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginTop: 20,
     },
-    cardCTA: {
-      fontSize: 16,
+    ctaPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: Colors.primary,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      borderRadius: 100,
+      gap: 6,
+      ...Shadows.standard,
+    },
+    ctaText: {
+      fontSize: 14,
       fontWeight: '700',
-      color: '#FFF',
+      color: '#FFFFFF',
+    },
+    emojiText: {
+      fontSize: 28,
+      opacity: 0.9,
     },
     tipBox: {
       flexDirection: 'row',
       alignItems: 'flex-start',
-      backgroundColor: '#EFF6FF',
-      borderRadius: 16,
-      padding: 16,
-      gap: 10,
+      backgroundColor: '#F8FAFC',
+      borderRadius: 20,
+      padding: 20,
+      gap: 12,
       borderWidth: 1,
-      borderColor: '#BFDBFE',
+      borderColor: '#E2E8F0',
+      marginTop: 10,
     },
     tipText: {
       flex: 1,
       fontSize: 14,
-      color: '#1D4ED8',
-      lineHeight: 21,
+      color: '#475569',
+      lineHeight: 22,
       fontWeight: '500',
     },
   });

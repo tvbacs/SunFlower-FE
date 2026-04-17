@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration, ScrollView } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAlert } from '../../contexts/AlertContext';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -175,9 +176,11 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
         {mode === 'reinforcement' ? (
            <View style={{ width: 40 }} />
         ) : (
-           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-             <Ionicons name="arrow-back" size={26} color="#FFF" />
-           </TouchableOpacity>
+           <HeaderButton 
+             type="back" 
+             onPress={() => navigation.goBack()} 
+             style={{ marginRight: 12 }}
+           />
         )}
         <Text style={styles.headerTitle}>Matching Game</Text>
         <View style={{ width: 40 }} />
@@ -286,10 +289,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: '#F3F4F6', // Nền xám nhạt hiện đại
   },
   header: {
-    paddingTop: 15,
-    paddingHorizontal: 20,
-    paddingBottom: 15,
-    backgroundColor: Colors.primary,
+    paddingTop: 10,
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: Colors.background,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -299,8 +302,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFF',
+    fontWeight: '800',
+    color: Colors.text,
   },
 
   introContainer: {

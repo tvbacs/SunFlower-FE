@@ -4,6 +4,7 @@ import {
 } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -25,9 +26,10 @@ export const GrammarPartDetailScreen = ({ route, navigation }: any) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={[styles.header, { backgroundColor: color }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={28} color="#FFF" />
-        </TouchableOpacity>
+        <HeaderButton 
+          type="back" 
+          onPress={() => navigation.goBack()} 
+        />
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>{title}</Text>
           <Text style={styles.headerSub}>{subtitle}</Text>
@@ -102,9 +104,10 @@ export const GrammarPartDetailScreen = ({ route, navigation }: any) => {
           <View style={[styles.modalContent, { maxHeight: '80%' }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Chọn dạng luyện tập 🎯</Text>
-              <TouchableOpacity onPress={() => setShowToeicTypeModal(false)} style={styles.closeBtn}>
-                <Ionicons name="close" size={24} color="#666" />
-              </TouchableOpacity>
+                <HeaderButton 
+                  type="close" 
+                  onPress={() => setShowToeicTypeModal(false)} 
+                />
             </View>
             <Text style={styles.sectionLabel}>Luyện tập chuyên biệt theo từng dạng:</Text>
             

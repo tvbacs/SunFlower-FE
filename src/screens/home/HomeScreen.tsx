@@ -31,7 +31,7 @@ import { AnimatedFrame } from '../../components/common/AnimatedFrame';
 const AXIOS_TIMEOUT = 10000;
 
 const PLACEHOLDER_COLORS = [
-  '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', 
+  '#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8',
   '#F06292', '#AED581', '#FFD54F', '#4DB6AC', '#7986CB'
 ];
 
@@ -666,18 +666,18 @@ export const HomeScreen = ({ navigation, route }: any) => {
               >
                 <Ionicons name="flash" size={44} color="#000" />
                 <Text style={styles.goldButtonText}>
-                  {goldenTimeCount > 0 
-                    ? `${goldenTimeCount} từ` 
+                  {goldenTimeCount > 0
+                    ? `${goldenTimeCount} từ`
                     : (vocabStats?.learnedCount > 0 ? 'Đã ôn tập' : 'Chưa có từ')}
                 </Text>
                 <Text style={styles.goldButtonSub}>
                   {goldenTimeCount > 0
                     ? 'Bắt đầu ôn ngay!'
                     : (vocabStats?.learnedCount > 0
-                        ? (vocabStats?.next_golden_time 
-                            ? `Lần tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}` 
-                            : 'Hoàn thành rồi!')
-                        : 'Hãy học từ vựng trước')
+                      ? (vocabStats?.next_golden_time
+                        ? `Lần tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}`
+                        : 'Hoàn thành rồi!')
+                      : 'Hãy học từ vựng trước')
                   }
                 </Text>
               </TouchableOpacity>
@@ -739,16 +739,16 @@ export const HomeScreen = ({ navigation, route }: any) => {
                 </ScrollView>
               )}
             </View>
-            
+
             {/* FILTER TABS */}
             <View style={styles.filterTabs}>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={[styles.filterTab, filterType === 'todo' && styles.filterTabActive]}
                 onPress={() => handleSetFilterType('todo')}
               >
                 <Text style={[styles.filterTabText, filterType === 'todo' && styles.filterTabTextActive]}>Chưa làm</Text>
               </TouchableOpacity>
-              <TouchableOpacity 
+              <TouchableOpacity
                 style={[styles.filterTab, filterType === 'done' && styles.filterTabActive]}
                 onPress={() => handleSetFilterType('done')}
               >
@@ -1802,7 +1802,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
 
 
-  // ─── Community Topics (LEGACY REMOVED) ────────────────────────────────
 
 
 });

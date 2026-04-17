@@ -9,6 +9,8 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useSettingsStore } from '../store/settingsStore';
 import { useAlert } from '../contexts/AlertContext';
 import { ENDPOINTS } from '../constants/endpoints';
+import { Radius, Shadows } from '../constants/designTokens';
+
 
 const { width } = Dimensions.get('window');
 
@@ -425,9 +427,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
   formCard: {
     backgroundColor: '#fff',
     padding: 16,
-    borderRadius: 24,
+    borderRadius: Radius.card,
     borderWidth: 1,
     borderColor: '#E2E8F0',
+    ...Shadows.standard,
   },
   headerRow: {
     flexDirection: 'row',
@@ -449,7 +452,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   input: {
     backgroundColor: '#F8FAFC',
-    borderRadius: 24,
+    borderRadius: Radius.input,
     paddingHorizontal: 16,
     paddingVertical: 16,
     fontSize: 15,
@@ -539,9 +542,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     height: 56,
-    borderRadius: 24,
+    borderRadius: Radius.button,
     marginVertical: 16,
     gap: 8,
+    ...Shadows.standard,
   },
   aiBtnText: {
     color: '#fff',
@@ -593,15 +597,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
   saveBtn: {
     backgroundColor: Colors.primary,
     height: 60,
-    borderRadius: 24,
+    borderRadius: Radius.button,
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 24,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    ...Shadows.standard,
   },
   saveBtnText: {
     color: '#fff',
@@ -616,7 +616,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   deleteBtnAlt: {
     flex: 1,
     height: 60,
-    borderRadius: 24,
+    borderRadius: Radius.button,
     borderWidth: 1,
     borderColor: '#FEE2E2',
     backgroundColor: '#FEF2F2',
@@ -624,6 +624,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: 6,
+    ...Shadows.standard,
   },
   deleteBtnTextAlt: {
     color: '#F44336',

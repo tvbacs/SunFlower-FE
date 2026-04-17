@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import { Text, TextInput } from "../../components/common/CustomText";
 import { View, StyleSheet, TouchableOpacity, StatusBar, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator, Keyboard } from 'react-native';
 import axios from 'axios';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Ionicons } from '@expo/vector-icons';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import { useAuthStore } from '../../store/authStore';
 import { FillBlankForm } from './components/FillBlankForm';
 import { OrderWordsForm } from './components/OrderWordsForm';
@@ -278,7 +279,7 @@ export const CreatePostScreen = ({ navigation }: any) => {
 
     if (response?.data?.success) {
       showAlert('Thành công!', 'Bạn đã tạo bài tập thành công! Những người dùng khác đã có thể vào feed để làm bài của bạn.', 'success', () => {
-        navigation.navigate('Home', { refresh: Date.now() });
+        navigation.navigate('Main', { screen: 'Home', params: { refresh: Date.now() } });
       });
     } else {
       showAlert('Lỗi', `Tạo bài tập thất bại: ${response?.data?.message || 'Có lỗi xảy ra'}`, 'error');
@@ -303,9 +304,7 @@ export const CreatePostScreen = ({ navigation }: any) => {
       
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="close" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton type="close" onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>Tạo Post Bài Tập</Text>
         <TouchableOpacity style={[styles.postBtn, isCreating && { opacity: 0.7 }]} onPress={handleCreatePost} disabled={isCreating}>
           {isCreating ? (

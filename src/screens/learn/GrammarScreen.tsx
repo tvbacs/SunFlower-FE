@@ -10,6 +10,7 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
+import { Radius, Shadows } from '../../constants/designTokens';
 
 export const GrammarScreen = () => {
   const { Colors } = useTheme();
@@ -62,41 +63,66 @@ export const GrammarScreen = () => {
   );
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={28} color={Colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>📖 Học Ngữ Pháp</Text>
-        <View style={{ width: 28 }} />
-      </View>
+    <View style={styles.mainWrapper}>
+      {/* Decorative Background Elements */}
+      <View style={[styles.bgCircle, { backgroundColor: Colors.primary, opacity: 0.05, top: -50, left: -50 }]} />
+      <View style={styles.bgCircle2} />
       
-      <View style={styles.container}>
-        <Text style={styles.subtitle}>Chọn một chủ đề để bắt đầu bài học do AI thiết kế riêng cho bạn.</Text>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+            <Ionicons name="arrow-back" size={28} color={Colors.text} />
+          </TouchableOpacity>
+          <Text style={styles.title}>📖 Học Ngữ Pháp</Text>
+          <View style={{ width: 28 }} />
+        </View>
         
-        {loading ? (
-          <View style={styles.centered}>
-            <SunFlowerLoading size={60} />
-            <Text style={{ marginTop: 15, color: Colors.textSecondary, fontWeight: '600' }}>Đang tải chủ đề...</Text>
-          </View>
-        ) : (
-          <FlatList
-            data={grammarTypes}
-            keyExtractor={(item) => item._id}
-            renderItem={renderItem}
-            contentContainerStyle={styles.listContainer}
-            showsVerticalScrollIndicator={false}
-          />
-        )}
-      </View>
-    </SafeAreaView>
+        <View style={styles.container}>
+          <Text style={styles.subtitle}>Chọn một chủ đề để bắt đầu bài học do AI thiết kế riêng cho bạn.</Text>
+          
+          {loading ? (
+            <View style={styles.centered}>
+              <SunFlowerLoading size={60} />
+              <Text style={{ marginTop: 15, color: Colors.textSecondary, fontWeight: '600' }}>Đang tải chủ đề...</Text>
+            </View>
+          ) : (
+            <FlatList
+              data={grammarTypes}
+              keyExtractor={(item) => item._id}
+              renderItem={renderItem}
+              contentContainerStyle={styles.listContainer}
+              showsVerticalScrollIndicator={false}
+            />
+          )}
+        </View>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const getStyles = (Colors: any) => StyleSheet.create({
-  safeArea: {
+  mainWrapper: {
     flex: 1,
     backgroundColor: Colors.background,
+  },
+  bgCircle: {
+    position: 'absolute',
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+  },
+  bgCircle2: {
+    position: 'absolute',
+    width: 400,
+    height: 400,
+    borderRadius: 100,
+    backgroundColor: '#E0F2FE',
+    opacity: 0.4,
+    bottom: -150,
+    right: -100,
+  },
+  safeArea: {
+    flex: 1,
   },
   header: {
     flexDirection: 'row',
@@ -111,7 +137,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   container: {
     flex: 1,
-    paddingHorizontal: 20,
   },
   centered: {
     flex: 1,
@@ -128,22 +153,21 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.textSecondary,
     marginBottom: 20,
     lineHeight: 22,
+    paddingHorizontal: 20, // Bù lại padding container
   },
   listContainer: {
+    paddingHorizontal: 20,
     paddingBottom: 30,
   },
   card: {
     backgroundColor: Colors.white,
-    borderRadius: 16,
-    marginBottom: 16,
+    borderRadius: Radius.card,
+    marginBottom: 12, // Đồng bộ 12px
     padding: 20,
     borderWidth: 1,
     borderColor: '#F0F0F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    ...Shadows.standard,
+    overflow: 'visible', // Fix shadow cut
   },
   cardContent: {
     flexDirection: 'row',

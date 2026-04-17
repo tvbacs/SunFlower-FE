@@ -3,7 +3,8 @@ import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal,
 import { Text, TextInput } from "../../components/common/CustomText";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Ionicons } from '@expo/vector-icons';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import { useAuthStore } from '../../store/authStore';
 import * as Speech from 'expo-speech';
 import { useSettingsStore } from '../../store/settingsStore';
@@ -13,9 +14,12 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
+import { Radius, Shadows } from '../../constants/designTokens';
+import { FadeInView } from '../../components/common/FadeInView';
+
 
 const { width } = Dimensions.get('window');
-const CARD_WIDTH = (width - 55) / 2;
+const CARD_WIDTH = (width - 60) / 2;
 
 const AnimatedMenuCard = ({ title, subtitle, icon, color, darkColor, onPress, styles }: any) => {
   const scale = useRef(new Animated.Value(1)).current;
@@ -41,7 +45,7 @@ const AnimatedMenuCard = ({ title, subtitle, icon, color, darkColor, onPress, st
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}
       onPress={onPress}
-      style={{ width: CARD_WIDTH, marginBottom: 15 }}
+      style={{ width: CARD_WIDTH }}
     >
       <Animated.View style={[styles.cardContainer, { transform: [{ scale }] }]}>
         <View style={styles.cardFront}>
@@ -77,6 +81,23 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   const [importCode, setImportCode] = useState('');
   const [isImporting, setIsImporting] = useState(false);
   const { showAlert } = useAlert();
+
+  // Background Animations
+  const bgAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(bgAnim, { toValue: 1, duration: 4000, useNativeDriver: true }),
+        Animated.timing(bgAnim, { toValue: 0, duration: 4000, useNativeDriver: true })
+      ])
+    ).start();
+  }, []);
+
+  const spinInterpolation = bgAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '45deg']
+  });
 
   const handleImportTopic = async () => {
     if (!importCode.trim()) return showAlert('Chú ý', 'Vui lòng nhập mã Topic', 'error');
@@ -153,20 +174,23 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <View style={styles.mainHeader}>
-          <View style={{ flex: 1 }}>
-            <Skeleton width={120} height={34} borderRadius={8} style={{ marginBottom: 8 }} />
-            <Skeleton width={200} height={15} borderRadius={4} />
-          </View>
-        </View>
-        <Skeleton width={150} height={20} borderRadius={4} style={{ marginBottom: 20 }} />
-        <View style={styles.menuGridContainer}>
-          {[1, 2, 3, 4].map((_, i) => (
-            <View key={i} style={{ width: CARD_WIDTH, marginBottom: 15 }}>
-              <Skeleton width="100%" height={170} borderRadius={24} />
+      <View style={styles.mainWrapper}>
+        <View style={[styles.bgCircle, { backgroundColor: Colors.primary, opacity: 0.05, top: -50, left: -50 }]} />
+        <View style={styles.container}>
+          <View style={styles.mainHeader}>
+            <View style={{ flex: 1 }}>
+              <Skeleton width={120} height={34} borderRadius={8} style={{ marginBottom: 8 }} />
+              <Skeleton width={200} height={15} borderRadius={4} />
             </View>
-          ))}
+          </View>
+          <Skeleton width={150} height={20} borderRadius={4} style={{ marginBottom: 20 }} />
+          <View style={styles.menuGridContainer}>
+            {[1, 2, 3, 4].map((_, i) => (
+              <View key={i} style={{ width: CARD_WIDTH, marginBottom: 15 }}>
+                <Skeleton width="100%" height={170} borderRadius={24} />
+              </View>
+            ))}
+          </View>
         </View>
       </View>
     );
@@ -174,11 +198,17 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
   if (view === 'topics') {
     return (
-      <View style={styles.container}>
+      <View style={styles.mainWrapper}>
+        <View style={[styles.bgCircle, { backgroundColor: Colors.primary, opacity: 0.05, top: -50, left: -50 }]} />
+        <Animated.View style={[styles.bgCircle2, { transform: [{ rotate: spinInterpolation }] }]} />
+        
+        <View style={styles.container}>
         <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => setView('menu')} style={styles.backBtnWrapper}>
-            <Ionicons name="arrow-back" size={26} color={Colors.text} />
-          </TouchableOpacity>
+          <HeaderButton 
+            type="back" 
+            onPress={() => setView('menu')} 
+            style={{ marginRight: 12 }}
+          />
           <View style={{ flex: 1 }}>
             <Text style={styles.topicsHeaderTitle}>Bộ Sưu Tập Topic</Text>
             <Text style={styles.topicsHeaderSub}>Cày cuốc từ vựng nào!</Text>
@@ -199,9 +229,10 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               <View style={styles.modalHeader}>
                 <Text style={[modalStyles.modalTitle, { flex: 1, marginRight: 10 }]}>Nhập Topic bằng mã</Text>
 
-                <TouchableOpacity onPress={() => setShowImportModal(false)} style={styles.closeBtn}>
-                  <Ionicons name="close" size={22} color="#666" />
-                </TouchableOpacity>
+                <HeaderButton 
+                  type="close" 
+                  onPress={() => setShowImportModal(false)} 
+                />
               </View>
 
 
@@ -236,7 +267,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           showsVerticalScrollIndicator={false}
           refreshing={refreshing}
           onRefresh={onRefresh}
-          contentContainerStyle={{ paddingBottom: 100, paddingTop: 10, flexGrow: 1 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 100, paddingTop: 10, flexGrow: 1 }}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <Ionicons name="albums-outline" size={80} color="#E5E7EB" />
@@ -252,27 +283,28 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               </TouchableOpacity>
             </View>
           }
-          renderItem={({ item }) => (
-            <TouchableOpacity 
-              style={styles.premiumTopicCard}
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate('TopicDetail', { 
-                topicId: item._id, 
-                title: item.name, 
-                desc: item.description, 
-                isPublic: item.is_public ?? false,
-                imageUrl: item.image_url
-              })}
-            >
-              <View style={[styles.topicImageWrapper, { backgroundColor: item.image_url ? '#F3F4F6' : '#EEF2FF' }]}>
-                {item.image_url ? (
-                  <Image source={{ uri: item.image_url }} style={styles.topicImageLarge} />
-                ) : (
-                  <Text style={[styles.topicLetter, { color: '#4F46E5' }]}>{item.name.charAt(0).toUpperCase()}</Text>
-                )}
-              </View>
+          renderItem={({ item, index }) => (
+            <FadeInView delay={index * 100} duration={400}>
+              <TouchableOpacity 
+                style={styles.premiumTopicCard}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('TopicDetail', { 
+                  topicId: item._id, 
+                  title: item.name, 
+                  desc: item.description, 
+                  isPublic: item.is_public ?? false,
+                  imageUrl: item.image_url
+                })}
+              >
+                <View style={[styles.topicImageWrapper, { backgroundColor: item.image_url ? '#F3F4F6' : '#EEF2FF' }]}>
+                  {item.image_url ? (
+                    <Image source={{ uri: item.image_url }} style={styles.topicImageLarge} />
+                  ) : (
+                    <Text style={[styles.topicLetter, { color: '#4F46E5' }]}>{(item.name || '?').charAt(0).toUpperCase()}</Text>
+                  )}
+                </View>
 
-              <View style={styles.topicInfoContainer}>
+                <View style={styles.topicInfoContainer}>
                 <View>
                   <Text style={styles.topicTitleBold} numberOfLines={1} ellipsizeMode="tail">{item.name}</Text>
                   
@@ -316,15 +348,22 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                 </View>
               </View>
             </TouchableOpacity>
+          </FadeInView>
           )}
 
         />
       </View>
+    </View>
     );
   }
 
   return (
-    <View style={styles.container}>
+    <View style={styles.mainWrapper}>
+      {/* Decorative Background Elements */}
+      <View style={[styles.bgCircle, { backgroundColor: Colors.primary, opacity: 0.05, top: -50, left: -50 }]} />
+      <Animated.View style={[styles.bgCircle2, { transform: [{ rotate: spinInterpolation }] }]} />
+      
+      <View style={styles.container}>
       <View style={styles.mainHeader}>
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitleLarge}>Học Tập</Text>
@@ -405,7 +444,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ flexGrow: 1, paddingBottom: 100 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 100, paddingHorizontal: 20 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -419,39 +458,43 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
         <View style={styles.menuGridContainer}>
           {/* Khối 1: Từ Vựng */}
-          <AnimatedMenuCard 
-            title="Topic Từ Vựng" 
-            subtitle={`${topics.length} chủ đề`}
-            icon="book"
-            color="#3B82F6"
-            darkColor="#2563EB"
-            styles={styles}
-            onPress={() => setView('topics')}
-          />
+          <FadeInView delay={100} style={{ width: '48%' }}>
+            <AnimatedMenuCard 
+              title="Topic Từ Vựng" 
+              subtitle={`${topics.length} chủ đề`}
+              icon="book"
+              color="#3B82F6"
+              darkColor="#2563EB"
+              styles={styles}
+              onPress={() => setView('topics')}
+            />
+          </FadeInView>
 
           {/* Khối 2: Ngữ Pháp */}
-          <AnimatedMenuCard 
-            title="Ngữ Pháp" 
-            subtitle="Cơ bản & TOEIC"
-            icon="extension-puzzle"
-            color="#8B5CF6"
-            darkColor="#7C3AED"
-            styles={styles}
-            onPress={() => navigation.navigate('Grammar')}
-          />
+          <FadeInView delay={200} style={{ width: '48%' }}>
+            <AnimatedMenuCard 
+              title="Ngữ Pháp" 
+              subtitle="Cơ bản & TOEIC"
+              icon="extension-puzzle"
+              color="#8B5CF6"
+              darkColor="#7C3AED"
+              styles={styles}
+              onPress={() => navigation.navigate('Grammar')}
+            />
+          </FadeInView>
 
           {/* Khối 3: Phát Âm */}
-          <AnimatedMenuCard 
-            title="Phát Âm" 
-            subtitle="Luyện nói 10 từ/ngày"
-            icon="mic"
-            color="#10B981"
-            darkColor="#059669"
-            styles={styles}
-            onPress={() => navigation.navigate('Pronunciation')}
-          />
-
-
+          <FadeInView delay={300} style={{ width: '48%' }}>
+            <AnimatedMenuCard 
+              title="Phát Âm" 
+              subtitle="Luyện nói 10 từ/ngày"
+              icon="mic"
+              color="#10B981"
+              darkColor="#059669"
+              styles={styles}
+              onPress={() => navigation.navigate('Pronunciation')}
+            />
+          </FadeInView>
         </View>
 
         {/* ───── MẸO HỌC TẬP ───── */}
@@ -494,17 +537,35 @@ export const VocabLearnScreen = ({ navigation }: any) => {
         </View>
 
 
-        <View style={{ height: 30 }} />
       </ScrollView>
+      </View>
     </View>
   );
 };
 
 const getStyles = (Colors: any) => StyleSheet.create({
-  container: {
+  mainWrapper: {
     flex: 1,
     backgroundColor: '#F9FAFB',
-    paddingHorizontal: 24,
+  },
+  bgCircle: {
+    position: 'absolute',
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+  },
+  bgCircle2: {
+    position: 'absolute',
+    width: 400,
+    height: 400,
+    borderRadius: 100,
+    backgroundColor: '#E0F2FE',
+    opacity: 0.4,
+    bottom: -150,
+    right: -100,
+  },
+  container: {
+    flex: 1,
   },
 
   mainHeader: {
@@ -512,6 +573,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     paddingTop: 60,
     marginBottom: 30,
+    paddingHorizontal: 20,
   },
   headerTitleLarge: {
     fontSize: 34,
@@ -529,14 +591,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
     width: 48,
     height: 48,
     backgroundColor: Colors.primary,
-    borderRadius: 24,
+    borderRadius: Radius.button,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
+    ...Shadows.standard,
     borderWidth: 1.5,
     borderColor: '#FFF'
   },
@@ -545,30 +603,29 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     color: '#1F2937',
-    marginBottom: 20,
+    marginBottom: 16, // Giảm nhẹ
   },
   menuGridContainer: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    overflow: 'visible', 
+    marginBottom: 24, // Đồng bộ với gamesGrid
   },
   // Animated Card Styles
   cardContainer: {
-    marginBottom: 6,
+    marginBottom: 12, // Đồng bộ 12px với Tab Game
     height: 160, 
+    overflow: 'visible',
   },
   cardFront: {
     backgroundColor: '#FFF',
-    borderRadius: 24,
+    borderRadius: Radius.card,
     padding: 16,
     height: '100%',
     justifyContent: 'center',
     alignItems: 'flex-start',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    elevation: 3,
+    ...Shadows.standard,
     borderWidth: 1,
     borderColor: '#F3F4F6',
   },
@@ -599,12 +656,13 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     paddingTop: 60,
     marginBottom: 20,
+    paddingHorizontal: 20,
   },
   backBtnWrapper: {
     paddingRight: 15,
   },
   topicsHeaderTitle: {
-    fontSize: 26,
+    fontSize: 22,
     fontWeight: '900',
     color: '#111827',
   },
@@ -617,30 +675,23 @@ const getStyles = (Colors: any) => StyleSheet.create({
     width: 44,
     height: 44,
     backgroundColor: Colors.primary,
-    borderRadius: 16,
+    borderRadius: Radius.button,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 3,
+    ...Shadows.standard,
   },
 
   
   premiumTopicCard: {
-    backgroundColor: '#FFF',
-    borderRadius: 36, // Tăng từ 32 lên 36 cho mướt hơn
+    backgroundColor: '#FFFFFF',
+    borderRadius: Radius.card,
+    marginBottom: 12, // Thu nhỏ khoảng cách
     padding: 12,
     flexDirection: 'row',
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.04,
-    shadowRadius: 20,
-    elevation: 3,
+    ...Shadows.standard,
     borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderColor: '#F1F5F9',
+    overflow: 'visible',
   },
   topicImageWrapper: {
     width: 85,
@@ -744,15 +795,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
 
   modalContent: {
     backgroundColor: '#FFF',
-    borderRadius: 24, // Bo tròn đều các góc
+    borderRadius: Radius.card, // Bo tròn đều các góc
     marginHorizontal: 20, // Tạo khoảng cách 2 bên
     padding: 24,
     paddingBottom: 30,
 
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    elevation: 10,
+    ...Shadows.standard,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -847,17 +895,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
   testBtnPremium: {
     backgroundColor: Colors.primary, // Màu vàng rực rỡ
     paddingVertical: 16,
-    borderRadius: 20,
+    borderRadius: Radius.button,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 20,
-    shadowColor: Colors.primary,
-
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 4,
+    ...Shadows.standard,
   },
   testBtnText: {
     color: '#FFF', // Đổi chữ sang màu đen để dễ đọc trên nền vàng
@@ -938,13 +981,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 12,
-    borderRadius: 16,
+    borderRadius: Radius.button,
     marginTop: 25,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    ...Shadows.standard,
   },
   addBtnEmptyText: {
     color: '#FFF', // Đen đồng bộ
@@ -955,16 +994,12 @@ const getStyles = (Colors: any) => StyleSheet.create({
   // ───── NEW STYLES FOR STUDY TIPS ─────
   tipCard: {
     backgroundColor: '#FFF',
-    borderRadius: 20,
+    borderRadius: Radius.card,
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
     borderColor: '#F3F4F6',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    elevation: 1,
+    ...Shadows.standard,
   },
   tipRow: {
     flexDirection: 'row',

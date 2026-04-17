@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { HeaderButton } from '../../../components/common/HeaderButton';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -779,9 +780,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
       >
           {/* Header */}
           <View style={styles.header}>
-            <TouchableOpacity onPress={() => { stopSpeech(); hasExitedRef.current = true; navigation.goBack(); }} style={styles.backBtn}>
-              <Ionicons name="close" size={28} color="#1E293B" />
-            </TouchableOpacity>
+            <HeaderButton 
+              type="close" 
+              onPress={() => { stopSpeech(); hasExitedRef.current = true; navigation.goBack(); }} 
+            />
             
             <View style={styles.progressBarOuter}>
               <View style={styles.progressBarBg}>

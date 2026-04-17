@@ -3,11 +3,14 @@ import React, { useState, useEffect } from 'react';
 import { Text, TextInput } from "../../components/common/CustomText";
 import { View, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Ionicons } from '@expo/vector-icons';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import { getLearnedVocabs } from '../../api/vocab.api';
 import { speak } from '../../utils/speech';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useSettingsStore } from '../../store/settingsStore';
+import { Radius, Shadows } from '../../constants/designTokens';
+import { FadeInView } from '../../components/common/FadeInView';
 
 export const PronunciationScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
@@ -62,87 +65,115 @@ export const PronunciationScreen = ({ navigation }: any) => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color={Colors.text} />
-        </TouchableOpacity>
-        <View style={styles.headerInfo}>
-          <Text style={styles.headerTitle}>Luyện phát âm từ đã học</Text>
-          <Text style={styles.headerSub}>{words.length} từ vựng từ thư viện của bạn</Text>
-        </View>
-        <TouchableOpacity onPress={() => fetchLearnedWords()} style={styles.refreshBtn}>
-          <Ionicons name="refresh" size={22} color={Colors.primary} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Search Bar */}
-      <View style={styles.searchContainer}>
-        <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={20} color="#9BA3AF" style={{ marginRight: 10 }} />
-          <TextInput
-            style={styles.searchInput}
-            placeholder="Tìm kiếm từ vựng hoặc nghĩa..."
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholderTextColor="#9BA3AF"
+    <View style={styles.mainWrapper}>
+      {/* Decorative Background Elements */}
+      <View style={[styles.bgCircle, { backgroundColor: Colors.primary, opacity: 0.05, top: -50, left: -50 }]} />
+      <View style={styles.bgCircle2} />
+      
+      <SafeAreaView style={styles.container}>
+        <View style={styles.header}>
+          <HeaderButton 
+            type="back" 
+            onPress={() => navigation.goBack()} 
+            style={{ marginRight: 12 }}
           />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={20} color="#9BA3AF" />
-            </TouchableOpacity>
-          )}
+          <View style={styles.headerInfo}>
+            <Text style={styles.headerTitle}>Luyện phát âm từ đã học</Text>
+            <Text style={styles.headerSub}>{words.length} từ vựng từ thư viện của bạn</Text>
+          </View>
+          <TouchableOpacity onPress={() => fetchLearnedWords()} style={styles.refreshBtn}>
+            <Ionicons name="refresh" size={22} color={Colors.primary} />
+          </TouchableOpacity>
         </View>
-      </View>
 
-      <FlatList
-        data={filteredWords}
-        keyExtractor={(item, index) => index.toString()}
-        contentContainerStyle={{ padding: 20 }}
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Ionicons name="mic-off-outline" size={60} color="#E0E0E0" />
-            <Text style={styles.emptyTitle}>
-              {searchQuery ? 'Không tìm thấy kết quả' : 'Chưa có từ vựng nào'}
-            </Text>
-            <Text style={styles.emptySub}>
-              {searchQuery 
-                ? `Không có từ nào khớp với "${searchQuery}"`
-                : 'Hãy học thêm từ mới trong các Topic để có dữ liệu luyện tập phát âm nhé!'}
-            </Text>
+        {/* Search Bar */}
+        <View style={styles.searchContainer}>
+          <View style={styles.searchBox}>
+            <Ionicons name="search-outline" size={20} color="#9BA3AF" style={{ marginRight: 10 }} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Tìm kiếm từ vựng hoặc nghĩa..."
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholderTextColor="#9BA3AF"
+            />
+            {searchQuery.length > 0 && (
+              <TouchableOpacity onPress={() => setSearchQuery('')}>
+                <Ionicons name="close-circle" size={20} color="#9BA3AF" />
+              </TouchableOpacity>
+            )}
           </View>
-        }
-        renderItem={({ item }) => (
-          <View style={styles.wordCard}>
-            <View style={styles.wordInfo}>
-              <Text style={styles.wordText}>{item.word}</Text>
-              <Text style={styles.ipaText}>{item.ipa}</Text>
-              <Text style={styles.meanText}>{item.mean}</Text>
-              <Text style={styles.exampleText}>Ex: {item.example}</Text>
+        </View>
+
+        <FlatList
+          data={filteredWords}
+          keyExtractor={(item, index) => index.toString()}
+          contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <Ionicons name="mic-off-outline" size={60} color="#E0E0E0" />
+              <Text style={styles.emptyTitle}>
+                {searchQuery ? 'Không tìm thấy kết quả' : 'Chưa có từ vựng nào'}
+              </Text>
+              <Text style={styles.emptySub}>
+                {searchQuery 
+                  ? `Không có từ nào khớp với "${searchQuery}"`
+                  : 'Hãy học thêm từ mới trong các Topic để có dữ liệu luyện tập phát âm nhé!'}
+              </Text>
             </View>
-            <TouchableOpacity 
-              style={styles.playBtn}
-              onPress={() => playPronunciation(item.word)}
-            >
-              <Ionicons name="volume-medium" size={28} color="#fff" />
-            </TouchableOpacity>
-          </View>
-        )}
-      />
-    </SafeAreaView>
+          }
+          renderItem={({ item, index }) => (
+            <FadeInView delay={index * 80} duration={400} translateY={15}>
+              <View style={styles.wordCard}>
+                <View style={styles.wordInfo}>
+                  <Text style={styles.wordText}>{item.word}</Text>
+                  <Text style={styles.ipaText}>{item.ipa}</Text>
+                  <Text style={styles.meanText}>{item.mean}</Text>
+                  <Text style={styles.exampleText}>Ex: {item.example}</Text>
+                </View>
+                <TouchableOpacity 
+                  style={styles.playBtn}
+                  onPress={() => playPronunciation(item.word)}
+                >
+                  <Ionicons name="volume-medium" size={28} color="#fff" />
+                </TouchableOpacity>
+              </View>
+            </FadeInView>
+          )}
+        />
+      </SafeAreaView>
+    </View>
   );
 };
 
 const getStyles = (Colors: any) => StyleSheet.create({
+  mainWrapper: {
+    flex: 1,
+    backgroundColor: '#F9FAFB',
+  },
+  bgCircle: {
+    position: 'absolute',
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+  },
+  bgCircle2: {
+    position: 'absolute',
+    width: 400,
+    height: 400,
+    borderRadius: 100,
+    backgroundColor: '#E0F2FE',
+    opacity: 0.4,
+    bottom: -150,
+    right: -100,
+  },
   container: {
     flex: 1,
-    backgroundColor: '#fff',
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#fff',
   },
   loadingText: {
     marginTop: 10,
@@ -153,8 +184,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingVertical: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
   },
   backBtn: {
     padding: 5,
@@ -178,17 +207,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   wordCard: {
     backgroundColor: '#fff',
-    borderRadius: 20, // Tăng độ bo góc
+    borderRadius: Radius.card,
     padding: 20,
-    marginBottom: 16,
+    marginBottom: 12, // Đồng bộ 12px chuẩn thiết kế
     flexDirection: 'row',
     alignItems: 'center',
     // Xóa border
-    elevation: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 }, // Đổ bóng sâu hơn
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
+    ...Shadows.standard,
+    overflow: 'visible', // Fix shadow cut
   },
   wordInfo: {
     flex: 1,
@@ -246,21 +272,17 @@ const getStyles = (Colors: any) => StyleSheet.create({
   searchContainer: {
     paddingHorizontal: 20,
     paddingVertical: 12,
-    backgroundColor: '#fff',
   },
   searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#fff', // Chuyển sang nền trắng để nổi bật Shadow
-    borderRadius: 16, // Tăng độ bo góc
+    borderRadius: Radius.input,
     paddingHorizontal: 14,
     height: 50,
     // Thêm Shadow cho ô tìm kiếm
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
+    ...Shadows.standard,
+    overflow: 'visible', // Fix shadow cut
   },
   searchInput: {
     flex: 1,

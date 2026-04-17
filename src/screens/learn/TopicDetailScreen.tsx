@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform, Modal, SafeAreaView } from 'react-native';
 import { Text, TextInput } from "../../components/common/CustomText";
 import axios from 'axios';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Ionicons } from '@expo/vector-icons';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { useAuthStore } from '../../store/authStore';
@@ -14,16 +15,17 @@ import { ENDPOINTS } from '../../constants/endpoints';
 
 import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
+import { Radius, Shadows } from '../../constants/designTokens';
+import { FadeInView } from '../../components/common/FadeInView';
 
 const SearchInput = ({ value, onChange, Colors, styles }: any) => {
   return (
     <View style={[
-      styles.searchContainer, 
       { 
         marginHorizontal: 0, 
         marginTop: 8,
         backgroundColor: '#F1F5F9',
-        borderRadius: 20,
+        borderRadius: Radius.input,
         borderWidth: 1,
         borderColor: value ? Colors.primary : '#E2E8F0',
         paddingHorizontal: 15,
@@ -317,13 +319,15 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
               }
             }}
           >
-            <Text style={[
-              styles.mainActionBtnText,
-              { color: '#FFFFFF' },
-              isLearnNewDisabled && dueCount === 0 && styles.disabledText
-            ]}>
-              {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (5/${newCount})`}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text style={[
+                styles.mainActionBtnText,
+                { color: '#FFFFFF' },
+                isLearnNewDisabled && dueCount === 0 && styles.disabledText
+              ]}>
+                {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (5/${newCount})`}
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -360,17 +364,14 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           }}
           style={{ 
             marginTop: 10,
-            backgroundColor: Colors.white || '#FFFFFF',
-            borderRadius: 20,
+            backgroundColor: '#F1F5F9',
+            borderRadius:Radius.input,
             paddingHorizontal: 14,
-            paddingVertical: 13,
+            paddingVertical: 12,
             flexDirection: 'row',
             alignItems: 'center',
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 3 },
-            shadowOpacity: 0.1,
-            shadowRadius: 8,
-            elevation: 4,
+            borderWidth: 1,
+            borderColor: '#E2E8F0',
           }}
         >
           <View style={{
@@ -381,8 +382,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           }}>
             <Ionicons name="search" size={18} color={Colors.primary} />
           </View>
-          <Text style={{ flex: 1, fontSize: 15, color: '#94A3B8', fontWeight: '500' }}>Tìm kiếm từ vựng...</Text>
-          <Ionicons name="chevron-forward" size={18} color={Colors.primary + '80'} />
+          <Text style={{ flex: 1, fontSize: 15, color: '#64748B', fontWeight: '600' }}>Tìm kiếm từ vựng...</Text>
+          <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </TouchableOpacity>
       </View>
     );
@@ -393,9 +394,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
       <View style={styles.container}>
         {/* Navigation Bar vẫn hiển thị khi đang load */}
         <View style={styles.navBar}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={26} color={Colors.text} />
-          </TouchableOpacity>
+          <HeaderButton type="back" onPress={() => navigation.goBack()} />
         </View>
 
         <View style={styles.headerInfo}>
@@ -434,11 +433,14 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   );
 
   return (
-    <View style={styles.container}>
+    <View style={styles.mainWrapper}>
+      {/* Decorative Background Elements */}
+      <View style={[styles.bgCircle, { backgroundColor: Colors.primary, opacity: 0.05, top: -50, left: -50 }]} />
+      <View style={styles.bgCircle2} />
+      
+      <View style={styles.container}>
       <View style={styles.navBar}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={26} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton type="back" onPress={() => navigation.goBack()} />
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <TouchableOpacity style={[styles.deleteBtn, {backgroundColor: '#F5F5F5'}]} onPress={handleResetProgress}>
 
@@ -464,111 +466,92 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         data={filteredVocabs}
         keyExtractor={(item) => item._id}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: 40 }} // Xóa paddingHorizontal ở đây để dùng margin ở card (Cho an toàn)
         refreshing={refreshing}
         onRefresh={onRefresh}
         ListHeaderComponent={headerComponent}
-        renderItem={({ item }) => {
+        renderItem={({ item, index }) => {
           const count      = item.repetition || 0;
           const isMastered = count >= 4;
           const wrongCnt   = item.wrong_count || 0;
           return (
-            <View style={styles.vocabCard}>
-              {item.image_url ? (
-                <Image source={{ uri: item.image_url }} style={styles.vocabImg} />
-              ) : (
-                <View style={[styles.vocabImgPlaceholder, { backgroundColor: Colors.primary + '10' }]}>
-                  <Text style={[styles.vocabImgPlaceholderText, { color: Colors.primary }]}>{item.target_word.replace(/[{}]/g, '').charAt(0).toUpperCase()}</Text>
-                </View>
-              )}
+            <FadeInView delay={index * 50} duration={400} translateY={15}>
+              <View style={[styles.vocabCard, isMastered && styles.masteredCard]}>
+                {item.image_url ? (
+                  <Image source={{ uri: item.image_url }} style={styles.vocabImg} />
+                ) : (
+                  <View style={[styles.vocabImgPlaceholder, { backgroundColor: Colors.primary + '10' }]}>
+                    <Text style={[styles.vocabImgPlaceholderText, { color: Colors.primary }]}>{item.target_word.replace(/[{}]/g, '').charAt(0).toUpperCase()}</Text>
+                  </View>
+                )}
 
-              <View style={styles.vocabContent}>
-                {/* Left Part: Text (Shrinkable) */}
-                <View style={{ flex: 1, flexShrink: 1, marginRight: 10 }}>
-                  <Text 
-                    style={styles.targetWord} 
-                    numberOfLines={1} 
-                    ellipsizeMode="tail"
-                  >
-                    {item.target_word.replace(/[{}]/g, '')}
-                  </Text>
-                  <Text 
-                    style={styles.nativeMeaning} 
-                    numberOfLines={1} 
-                    ellipsizeMode="tail"
-                  >
-                    {item.native_meaning}
-                  </Text>
-                  {item.synonym ? (
-                    <Text 
-                      style={{ fontSize: 13, color: '#F59E0B', fontWeight: '600', marginTop: 2 }} 
-                      numberOfLines={1} 
-                      ellipsizeMode="tail"
-                    >
-                      ≈ {item.synonym.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean).join(', ')}
-                    </Text>
-                  ) : null}
-                  {item.description ? (
-                    <Text 
-                      style={styles.descriptionText} 
-                      numberOfLines={2} 
-                      ellipsizeMode="tail"
-                    >
-                      {item.description}
-                    </Text>
-                  ) : null}
-                </View>
-                
-                {/* Right Part: Actions & Badge (Fixed) */}
-                <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 0 }}>
-                  <TouchableOpacity 
-                    onPress={() => handleDeleteVocab(item._id, item.target_word)} 
-                    style={[styles.iconBtn, { backgroundColor: '#FFEBEE' }]}
-                  >
-                    <Ionicons name="trash-outline" size={18} color="#F44336" />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity 
-                    onPress={() => {
-                      navigation.navigate('EditVocab', {
-                        vocabId: item._id,
-                        topicId: topicId,
-                        initialData: {
-                          targetWord: item.synonym 
-                            ? `${item.target_word} = ${item.synonym.replace(/, /g, ' = ')}` 
-                            : item.target_word,
-                          nativeMeaning: item.native_meaning,
-                          type: item.type,
-                          pronunciation: item.pronunciation,
-                          exampleTarget: item.example_target,
-                          exampleNative: item.example_native,
-                          imageUrl: item.image_url,
-                          description: item.description
-                        }
-                      });
-                    }} 
-                    style={styles.iconBtn}
-                  >
-                    <Ionicons name="create-outline" size={20} color="#FFF" />
-                  </TouchableOpacity>
-
-
-                  <View style={{ marginLeft: 6, minWidth: 45, alignItems: 'center' }}>
-                    <View style={[styles.badge, styles.badgeLearning, count >= 4 && { backgroundColor: Colors.primary + '15' }]}>
-                      <Text style={[styles.badgeText, count >= 4 && { color: Colors.primary, fontWeight: '700' }]}>
-                        {count === 0 ? 'Mới' : `lv${count}`}
+                <View style={styles.vocabContent}>
+                  <View style={{ flex: 1, marginRight: 10 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                      <Text style={styles.targetWord}>{item.target_word.replace(/[{}]/g, '')}</Text>
+                      <TouchableOpacity onPress={() => speak(item.target_word.replace(/[{}]/g, ''))}>
+                         <Ionicons name="volume-medium-outline" size={18} color={Colors.primary} />
+                      </TouchableOpacity>
+                    </View>
+                    
+                    <Text style={styles.nativeMeaning} numberOfLines={1}>{item.native_meaning}</Text>
+                    
+                    {item.synonym && (
+                      <Text style={styles.synonymText} numberOfLines={1}>
+                        ≈ {item.synonym.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean).join(', ')}
                       </Text>
+                    )}
+                  </View>
+                  
+                  <View style={styles.actionColumn}>
+                    <View style={styles.badgeRow}>
+                      <View style={[styles.levelBadge, { backgroundColor: isMastered ? '#E8F5E9' : '#F1F5F9' }]}>
+                        <Text style={[styles.levelText, { color: isMastered ? '#2E7D32' : '#64748B' }]}>
+                          {count === 0 ? 'MỚI' : `LV${count}`}
+                        </Text>
+                      </View>
+                      {wrongCnt > 0 && (
+                        <View style={styles.wrongBadge}>
+                          <Text style={styles.wrongText}>✕{wrongCnt}</Text>
+                        </View>
+                      )}
                     </View>
 
-                    {wrongCnt > 0 && (
-                      <View style={styles.badgeWrong}>
-                        <Text style={styles.badgeWrongText}>✗ {wrongCnt}</Text>
-                      </View>
-                    )}
+                    <View style={styles.vocabActions}>
+                      <TouchableOpacity 
+                        onPress={() => {
+                          navigation.navigate('EditVocab', {
+                            vocabId: item._id,
+                            topicId: topicId,
+                            initialData: {
+                              targetWord: item.synonym 
+                                ? `${item.target_word} = ${item.synonym.replace(/, /g, ' = ')}` 
+                                : item.target_word,
+                              nativeMeaning: item.native_meaning,
+                              type: item.type,
+                              pronunciation: item.pronunciation,
+                              exampleTarget: item.example_target,
+                              exampleNative: item.example_native,
+                              imageUrl: item.image_url,
+                              description: item.description
+                            }
+                          });
+                        }}
+                        style={styles.vocabIconBtn}
+                      >
+                        <Ionicons name="pencil" size={16} color="#64748B" />
+                      </TouchableOpacity>
+                      <TouchableOpacity 
+                        onPress={() => handleDeleteVocab(item._id, item.target_word)}
+                        style={[styles.vocabIconBtn, { backgroundColor: '#FFF1F2' }]}
+                      >
+                        <Ionicons name="trash-outline" size={16} color="#F43F5E" />
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </View>
               </View>
-            </View>
+            </FadeInView>
           );
         }}
       />
@@ -827,139 +810,137 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         </SafeAreaView>
       </Modal>
     </View>
+    </View>
   );
 };
 
 const getStyles = (Colors: any) => StyleSheet.create({
+  mainWrapper: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  bgCircle: {
+    position: 'absolute',
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+  },
+  bgCircle2: {
+    position: 'absolute',
+    width: 400,
+    height: 400,
+    borderRadius: 100,
+    backgroundColor: Colors.primary + '05',
+    bottom: -150,
+    right: -100,
+  },
   container: {
     flex: 1,
-    backgroundColor: '#F3F4F6',
   },
   navBar: {
-    paddingTop: 50,
+    paddingTop: Platform.OS === 'ios' ? 50 : 20,
     paddingHorizontal: 20,
     paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  backBtn: {
-    padding: 4,
-  },
   deleteBtn: {
-    padding: 6,
-    backgroundColor: '#FFEBEE',
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
   },
   shareBtn: {
-    padding: 6,
-    backgroundColor: '#F5F5F5',
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
   },
-
   addBtn: {
-    padding: 4,
-    backgroundColor: '#FFF3E0',
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   headerInfo: {
     paddingHorizontal: 20,
     paddingBottom: 16,
-    backgroundColor: '#F3F4F6',
-  },
-  headerBanner: {
-    width: '100%',
-    height: 180,
-    borderRadius: 20,
-    marginBottom: 20,
-    backgroundColor: '#F5F5F5',
   },
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 8,
+    marginTop: 10,
   },
   title: {
-    fontSize: 26,
-    fontWeight: '800',
+    fontSize: 28,
+    fontWeight: '900',
     color: Colors.text,
-    flex: 1,
+    letterSpacing: -1,
   },
   desc: {
     fontSize: 15,
     color: Colors.textSecondary,
     marginBottom: 20,
     lineHeight: 22,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
-    marginBottom: 8,
-    marginTop: 12,
-  },
-  input: {
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: Colors.text,
-    borderWidth: 1,
-    borderColor: '#EAEAEA',
+    fontWeight: '500',
   },
   headerCard: {
-    backgroundColor: '#FFFFFF',
-    padding: 16,
-    borderRadius: 24,
+    backgroundColor: Colors.card,
+    padding: 20,
+    borderRadius: Radius.card,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    elevation: 6,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: Colors.border || 'rgba(0,0,0,0.03)',
+    ...Shadows.card,
   },
   headerCardLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
   },
   statIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: Colors.primary + '15',
+    width: 52,
+    height: 52,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },
   statValue: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '900',
     color: Colors.text,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: 13,
     color: Colors.textSecondary,
     fontWeight: '600',
   },
   mainActionBtn: {
+    height: 56,
     paddingHorizontal: 20,
-    paddingVertical: 18,
-    borderRadius: 20,
+    borderRadius: Radius.button,
     justifyContent: 'center',
     alignItems: 'center',
+    ...Shadows.standard,
   },
   mainActionBtnText: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '800',
+    letterSpacing: 0.5,
   },
   secondaryActionRow: {
     flexDirection: 'row',
@@ -971,204 +952,154 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 18,
-    borderRadius: 22,
-    gap: 6,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
+    height: 52,
+    borderRadius: Radius.button,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.03)',
+    ...Shadows.standard,
   },
   smallActionBtnText: {
     fontSize: 13,
     fontWeight: '700',
   },
   dueBtn: {
-    backgroundColor: Colors.primary + 'CC',
+    backgroundColor: Colors.primary,
   },
   reviewBtn: {
-    backgroundColor: '#E8F5E9',
-    shadowColor: '#4CAF50',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: '#F0FDF4',
   },
   wrongWordsBtn: {
-    backgroundColor: '#FFF0EB',
-    shadowColor: '#FF6B35',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
+    backgroundColor: '#FEF2F2',
   },
   disabledBtn: {
-    backgroundColor: '#F5F5F5',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    backgroundColor: '#F1F5F9',
+    opacity: 0.6,
   },
   disabledText: {
-    color: '#BDBDBD',
-  },
-
-  minigameBtn: {
-    backgroundColor: Colors.primary,
-    padding: 16,
-    borderRadius: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: -10,
-    marginBottom: 20,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  minigameBtnText: {
-    color: '#FFF',
-    fontSize: 16,
-    fontWeight: '700',
-    marginLeft: 10,
+    color: '#94A3B8',
   },
   listTitle: {
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '800',
     color: Colors.text,
-    marginBottom: 12,
+    marginBottom: 10,
   },
   vocabCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: Colors.card,
     marginHorizontal: 20,
-    marginBottom: 12,
-    padding: 16,
-    borderRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 6,
-  },
-
-  iconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: Colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: 6,
+    marginBottom: 16,
+    padding: 14,
+    borderRadius: Radius.card,
+    borderWidth: 1,
+    borderColor: Colors.border || 'rgba(0,0,0,0.05)',
+    ...Shadows.card,
   },
   masteredCard: {
-    backgroundColor: '#F9FFF9',
+    borderColor: Colors.primary + '20',
   },
   vocabImg: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+    width: 60,
+    height: 60,
+    borderRadius: 18,
   },
   vocabImgPlaceholder: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: Colors.background,
+    width: 60,
+    height: 60,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },
   vocabImgPlaceholderText: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: Colors.primary,
+    fontSize: 24,
+    fontWeight: '800',
   },
   vocabContent: {
     flex: 1,
-    marginLeft: 14,
+    marginLeft: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
   },
-
   targetWord: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '800',
     color: Colors.text,
   },
   nativeMeaning: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    marginTop: 4,
-  },
-  descriptionText: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-    fontStyle: 'italic',
-  },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 10,
-  },
-  badgeLearning: {
-    backgroundColor: '#F0F0F0',
-  },
-  badgeMastered: {
-    backgroundColor: '#4CAF50',
-  },
-  badgeText: {
-    fontSize: 12,
+    fontSize: 15,
+    color: Colors.text,
     fontWeight: '600',
-    color: Colors.textSecondary,
+    opacity: 0.8,
   },
-  badgeTextMastered: {
-    color: '#000',
+  synonymText: {
+    fontSize: 13,
+    color: Colors.primary,
+    fontWeight: '600',
+    marginTop: 2,
   },
-  badgeWrong: {
+  actionColumn: {
+    alignItems: 'flex-end',
+    gap: 8,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  levelBadge: {
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 8,
-    backgroundColor: '#FFEDE8',
   },
-  badgeWrongText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#FF6B35',
+  levelText: {
+    fontSize: 10,
+    fontWeight: '900',
   },
-  searchContainer: {
+  wrongBadge: {
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  wrongText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#EF4444',
+  },
+  vocabActions: {
     flexDirection: 'row',
+    gap: 6,
+  },
+  vocabIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: '#F1F5F9',
+    justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 20,
-    marginBottom: 16,
-    paddingHorizontal: 14,
-    height: 54,
+  },
+  label: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: Colors.text,
+    marginBottom: 8,
+    marginTop: 16,
+  },
+  input: {
+    backgroundColor: '#F8FAFC',
     borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  searchIcon: {
-    marginRight: 8,
-  },
-  searchInput: {
-    flex: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     fontSize: 15,
     color: Colors.text,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  // Share bottom sheet
   shareSheet: {
     backgroundColor: Colors.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: Radius.modal,
+    borderTopRightRadius: Radius.modal,
     paddingTop: 12,
     paddingHorizontal: 20,
     paddingBottom: 40,
@@ -1177,28 +1108,28 @@ const getStyles = (Colors: any) => StyleSheet.create({
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#E0E0E0',
+    backgroundColor: '#E2E8F0',
     alignSelf: 'center',
     marginBottom: 16,
   },
   shareSheetTitle: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 22,
+    fontWeight: '800',
     color: Colors.text,
     marginBottom: 20,
   },
   shareOption: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 14,
+    paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: Colors.background,
-    gap: 14,
+    borderBottomColor: '#F8FAFC',
+    gap: 16,
   },
   shareOptionIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
+    width: 52,
+    height: 52,
+    borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1206,14 +1137,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flex: 1,
   },
   shareOptionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 17,
+    fontWeight: '700',
     color: Colors.text,
-    marginBottom: 3,
+    marginBottom: 4,
   },
   shareOptionSub: {
-    fontSize: 13,
+    fontSize: 14,
     color: Colors.textSecondary,
-    lineHeight: 18,
+    lineHeight: 20,
   },
 });

@@ -4,6 +4,7 @@ import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
+import { Radius, Shadows } from '../../constants/designTokens';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
@@ -173,8 +174,8 @@ export const GamesScreen = ({ navigation }: any) => {
           {loading ? (
             <View style={styles.gamesGrid}>
               {[1, 2].map((_, i) => (
-                <View key={i} style={{ width: CARD_WIDTH }}>
-                  <Skeleton width="100%" height={200} borderRadius={24} />
+                <View key={i} style={{ width: CARD_WIDTH, marginBottom: 12 }}>
+                  <Skeleton width="100%" height={200} borderRadius={Radius.card} />
                 </View>
               ))}
             </View>
@@ -272,14 +273,10 @@ const styles = StyleSheet.create({
   statsBanner: {
     flexDirection: 'row',
     backgroundColor: '#FFF',
-    borderRadius: 20,
+    borderRadius: Radius.card,
     padding: 20,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    elevation: 3,
+    ...Shadows.standard,
     marginBottom: 30,
     borderWidth: 1,
     borderColor: '#F3F4F6'
@@ -313,24 +310,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    paddingHorizontal: 4,
     marginBottom: 24,
+    overflow: 'visible',
   },
   cardContainer: {
-    marginBottom: 6,
+    marginBottom: 12,
     height: 160,
+    overflow: 'visible',
   },
   cardFront: {
     backgroundColor: '#FFF',
-    borderRadius: 24,
+    borderRadius: Radius.card,
     padding: 16,
     height: '100%',
     justifyContent: 'center',
     alignItems: 'flex-start',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.04,
-    shadowRadius: 16,
-    elevation: 3,
+    ...Shadows.standard,
     borderWidth: 1,
     borderColor: '#F3F4F6',
   },
@@ -361,7 +357,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFF',
     padding: 40,
-    borderRadius: 24,
+    borderRadius: Radius.card,
     borderWidth: 1,
     borderColor: '#F3F4F6',
     borderStyle: 'dashed'
@@ -390,7 +386,7 @@ const styles = StyleSheet.create({
   gridComingSoon: {
     width: CARD_WIDTH,
     backgroundColor: '#F3F4F6',
-    borderRadius: 24,
+    borderRadius: Radius.card,
     padding: 16,
     height: 160,
     justifyContent: 'center',

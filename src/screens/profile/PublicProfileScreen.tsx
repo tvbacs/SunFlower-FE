@@ -1,4 +1,6 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderButton } from '../../components/common/HeaderButton';
+import { FadeInView } from '../../components/common/FadeInView';
 import React, { useState, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
 import { View, StyleSheet, Image, TouchableOpacity, FlatList, StatusBar } from 'react-native';
@@ -73,9 +75,7 @@ export const PublicProfileScreen = ({ route, navigation }: any) => {
     return (
       <SafeAreaView style={styles.container}>
          <View style={styles.header}>
-            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={24} color={Colors.text} />
-            </TouchableOpacity>
+            <HeaderButton type="back" onPress={() => navigation.goBack()} />
         </View>
         <View style={{ marginTop: 60, alignItems: 'center' }}>
           <SunFlowerLoading size={80} />
@@ -88,9 +88,7 @@ export const PublicProfileScreen = ({ route, navigation }: any) => {
     return (
       <SafeAreaView style={styles.container}>
          <View style={styles.header}>
-            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-back" size={24} color={Colors.text} />
-            </TouchableOpacity>
+            <HeaderButton type="back" onPress={() => navigation.goBack()} />
         </View>
         <Text style={{ textAlign: 'center', marginTop: 40 }}>Người dùng không tồn tại</Text>
       </SafeAreaView>
@@ -101,9 +99,10 @@ export const PublicProfileScreen = ({ route, navigation }: any) => {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={Colors.white} />
         <View style={styles.header}>
-            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-                <Ionicons name="arrow-back" size={24} color={Colors.text} />
-            </TouchableOpacity>
+             <HeaderButton 
+               type="back" 
+               onPress={() => navigation.goBack()} 
+             />
             <Text style={styles.headerTitle}>Hồ sơ người dùng</Text>
             <View style={{ width: 24 }} />
         </View>
@@ -113,7 +112,7 @@ export const PublicProfileScreen = ({ route, navigation }: any) => {
         keyExtractor={(item) => item._id}
         showsVerticalScrollIndicator={false}
         ListHeaderComponent={
-          <>
+          <FadeInView duration={600} translateY={20}>
             <View style={styles.profileHeader}>
               <View style={styles.avatarContainer}>
                 <Image
@@ -142,16 +141,18 @@ export const PublicProfileScreen = ({ route, navigation }: any) => {
             <View style={styles.sectionHeader}>
               <Text style={styles.sectionTitle}>Bài viết đã đăng ({posts.length})</Text>
             </View>
-          </>
+          </FadeInView>
         }
-        renderItem={({ item }) => (
-          <PostItem 
-            item={item} 
-            token={token} 
-            currentUserId={currentUserId} 
-            onAnswerSuccess={handleAnswerSuccess} 
-            onOpenOptions={handleOpenOptions}
-          />
+        renderItem={({ item, index }) => (
+          <FadeInView delay={index * 80 + 200} duration={400} translateY={15}>
+            <PostItem 
+              item={item} 
+              token={token} 
+              currentUserId={currentUserId} 
+              onAnswerSuccess={handleAnswerSuccess} 
+              onOpenOptions={handleOpenOptions}
+            />
+          </FadeInView>
         )}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
@@ -186,9 +187,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '700',
     color: Colors.text,
   },
-  backBtn: {
-    padding: 4,
-  },
+
   profileHeader: {
     alignItems: 'center',
     paddingVertical: 30,

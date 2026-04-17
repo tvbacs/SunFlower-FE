@@ -118,8 +118,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   btn: {
     width: '100%',
-    paddingVertical: 14,
-    borderRadius: 16,
+    height: 56,
+    borderRadius: 24,
+    justifyContent: 'center',
     alignItems: 'center',
   },
   btnText: {

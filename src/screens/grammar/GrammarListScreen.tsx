@@ -1,4 +1,5 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import React from 'react';
 import { Text } from "../../components/common/CustomText";
 import { View, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
@@ -13,9 +14,10 @@ export const GrammarListScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton 
+          type="back" 
+          onPress={() => navigation.goBack()} 
+        />
         <Text style={styles.headerTitle}>Học Ngữ Pháp</Text>
         <Ionicons name="book-outline" size={24} color={Colors.primary} />
       </View>

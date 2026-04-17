@@ -4,12 +4,15 @@ import { Text } from "../../components/common/CustomText";
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Ionicons } from '@expo/vector-icons';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
 import { useTheme } from '../../contexts/ThemeContext';
 import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
+import { Radius, Shadows } from '../../constants/designTokens';
+import { FadeInView } from '../../components/common/FadeInView';
 
 export const ShopScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
@@ -110,41 +113,48 @@ export const ShopScreen = ({ navigation }: any) => {
     }
   };
 
-  const renderItem = ({ item }: any) => {
+  const renderItem = ({ item, index }: any) => {
     const isOwned = inventory.includes(item.id);
     const isEquipped = equippedFrame === item.id || equippedBadge === item.id;
 
     return (
-      <View style={styles.card}>
-        <View style={styles.imageContainer}>
-          {SHOP_ITEMS_MAP[item.id] ? (
-            <Image source={SHOP_ITEMS_MAP[item.id].image} style={styles.itemImage} resizeMode="contain" />
-          ) : null}
-        </View>
-        <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
-        <Text style={styles.itemType}>{item.type === 'avatar_frame' ? 'Khung Avatar' : item.type === 'badge' ? 'Huy hiệu' : item.type}</Text>
-        
-        {isOwned ? (
-          isEquipped ? (
-            <TouchableOpacity style={styles.unequipBtn} onPress={() => handleUnequip(item.type)}>
-              <Text style={styles.unequipText}>Đang dùng (Gỡ)</Text>
+      <FadeInView delay={index * 100} duration={600} style={styles.cardWrapper}>
+        <View style={styles.card}>
+          <View style={styles.imageContainer}>
+            {SHOP_ITEMS_MAP[item.item_id || item.id] ? (
+              <Image source={SHOP_ITEMS_MAP[item.item_id || item.id].image} style={styles.itemImage} resizeMode="contain" />
+            ) : null}
+          </View>
+          <Text style={styles.itemName} numberOfLines={1}>{item.name}</Text>
+          <Text style={styles.itemType}>{item.type === 'avatar_frame' ? 'Khung Avatar' : item.type === 'badge' ? 'Huy hiệu' : item.type}</Text>
+          
+          <View style={styles.priceContainer}>
+            <Ionicons name="star" size={16} color="#FBC02D" />
+            <Text style={styles.priceText}>{item.price} XP</Text>
+          </View>
+
+          {isOwned ? (
+            <TouchableOpacity 
+              style={[styles.equipBtn, isEquipped && styles.equippedBtn]} 
+              onPress={() => isEquipped ? handleUnequip(item.type) : handleEquip(item)}
+              activeOpacity={0.8}
+            >
+              <Text style={[styles.equipText, isEquipped && { color: '#FFF' }]}>
+                {isEquipped ? 'Đang dùng' : 'Trang bị'}
+              </Text>
             </TouchableOpacity>
           ) : (
-            <TouchableOpacity style={styles.equipBtn} onPress={() => handleEquip(item)}>
-              <Text style={styles.equipText}>Trang bị</Text>
+            <TouchableOpacity 
+              style={[styles.buyBtn, totalPoints < item.price && styles.buyBtnDisabled]} 
+              onPress={() => totalPoints >= item.price && handleBuy(item)}
+              activeOpacity={0.8}
+              disabled={totalPoints < item.price}
+            >
+              <Text style={styles.buyText}>Mua ngay</Text>
             </TouchableOpacity>
-          )
-        ) : (
-          <TouchableOpacity 
-            style={[styles.buyBtn, totalPoints < item.price && styles.buyBtnDisabled]} 
-            onPress={() => handleBuy(item)}
-            disabled={totalPoints < item.price}
-          >
-            <Ionicons name="star" size={16} color="#FFF" style={{ marginRight: 4 }} />
-            <Text style={styles.buyText}>{item.price}</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+          )}
+        </View>
+      </FadeInView>
     );
   };
 
@@ -159,9 +169,10 @@ export const ShopScreen = ({ navigation }: any) => {
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton 
+          type="back" 
+          onPress={() => navigation.goBack()} 
+        />
         <View>
           <Text style={styles.headerTitle}>Cửa Hàng Thẻ</Text>
           <Text style={styles.headerSubtitle}>Mua viền, huy hiệu bằng XP</Text>
@@ -188,20 +199,15 @@ const getStyles = (Colors: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F9FAFB' },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: '#FFF',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: Colors.white,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0'
+    borderBottomColor: '#F3F4F6',
   },
   headerTitle: { fontSize: 24, fontWeight: '800', color: Colors.text },
-  backBtn: {
-    marginRight: 16,
-    marginLeft: -4,
-    padding: 4,
-  },
   headerSubtitle: { fontSize: 13, color: Colors.textSecondary, marginTop: 2 },
   pointsBadge: {
     flexDirection: 'row',
@@ -214,64 +220,79 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderColor: '#FFD700'
   },
   pointsText: { fontSize: 16, fontWeight: '700', color: '#FBC02D', marginLeft: 6 },
-  listContent: { padding: 16 },
-  row: { justifyContent: 'space-between', marginBottom: 16 },
-  card: {
+  listContent: { padding: 12 },
+  row: { justifyContent: 'space-between' },
+  cardWrapper: {
     width: '48%',
+    marginBottom: 16,
+  },
+  card: {
+    width: '100%',
     backgroundColor: '#FFF',
-    borderRadius: 16,
+    borderRadius: Radius.card,
     padding: 16,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    ...Shadows.standard,
     borderWidth: 1,
-    borderColor: '#F0F0F0'
+    borderColor: '#F1F5F9'
   },
   imageContainer: {
     width: 80,
     height: 80,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F8FAFC',
     borderRadius: 40,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12
-  },
-  itemImage: { width: 60, height: 60 },
-  itemName: { fontSize: 14, fontWeight: '700', color: Colors.text, marginBottom: 4, textAlign: 'center' },
-  itemType: { fontSize: 12, color: Colors.textSecondary, marginBottom: 12, textAlign: 'center', backgroundColor: '#F0F0F0', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' },
-  buyBtn: {
-    flexDirection: 'row',
-    backgroundColor: '#FBC02D',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    alignItems: 'center',
-    width: '100%',
-    justifyContent: 'center'
-  },
-  buyBtnDisabled: { backgroundColor: '#E0E0E0' },
-  buyText: { color: '#000', fontWeight: 'bold', fontSize: 14 },
-  equipBtn: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    width: '100%',
-    alignItems: 'center'
-  },
-  equipText: { color: '#FFF', fontWeight: 'bold', fontSize: 14 },
-  unequipBtn: {
-    backgroundColor: '#E8F5E9',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    width: '100%',
-    alignItems: 'center',
+    marginBottom: 12,
     borderWidth: 1,
-    borderColor: '#4CAF50'
+    borderColor: '#F1F5F9'
   },
-  unequipText: { color: '#2E7D32', fontWeight: 'bold', fontSize: 13 }
+  itemImage: { width: 50, height: 50 },
+  itemName: { fontSize: 15, fontWeight: '800', color: Colors.text, marginBottom: 4, textAlign: 'center' },
+  itemType: { 
+    fontSize: 11, 
+    color: '#64748B', 
+    marginBottom: 12, 
+    textAlign: 'center', 
+    backgroundColor: '#F1F5F9', 
+    paddingHorizontal: 8, 
+    paddingVertical: 3, 
+    borderRadius: 8, 
+    overflow: 'hidden',
+    fontWeight: '700'
+  },
+  priceContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  priceText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FBC02D',
+    marginLeft: 4,
+  },
+  buyBtn: {
+    width: '100%',
+    backgroundColor: '#FBC02D',
+    paddingVertical: 10,
+    borderRadius: Radius.button,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...Shadows.standard,
+  },
+  buyBtnDisabled: { backgroundColor: '#E2E8F0' },
+  buyText: { color: '#FFF', fontWeight: '800', fontSize: 14 },
+  equipBtn: {
+    width: '100%',
+    backgroundColor: '#F1F5F9',
+    paddingVertical: 10,
+    borderRadius: Radius.button,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  equipText: { color: Colors.primary, fontWeight: '800', fontSize: 14 },
+  equippedBtn: {
+    backgroundColor: Colors.primary,
+  },
 });

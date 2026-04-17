@@ -1,4 +1,5 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import React, { useState, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
 import { View, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
@@ -358,9 +359,10 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => phase === 'quiz' ? setPhase('theory') : navigation.goBack()}>
-          <Ionicons name="arrow-back" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton 
+          type="back" 
+          onPress={() => phase === 'quiz' ? setPhase('theory') : navigation.goBack()} 
+        />
         <Text style={styles.headerTitle} numberOfLines={1}>{topicArea}</Text>
         <View style={{ width: 40 }} /> 
       </View>

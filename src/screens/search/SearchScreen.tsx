@@ -3,7 +3,8 @@ import { View, TouchableOpacity, StyleSheet, Keyboard, Platform } from 'react-na
 import { Text, TextInput } from "../../components/common/CustomText";
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Ionicons } from '@expo/vector-icons';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
@@ -11,6 +12,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { useAlert } from '../../contexts/AlertContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { SaveVocabModal } from '../../components/SaveVocabModal';
+import { FadeInView } from '../../components/common/FadeInView';
 
 export const SearchScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
@@ -57,9 +59,11 @@ export const SearchScreen = ({ navigation }: any) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header Search Bar */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton 
+          type="back" 
+          onPress={() => navigation.goBack()} 
+          style={{ marginRight: 8, marginLeft: -4 }}
+        />
         
         <View style={styles.searchContainer}>
           <Ionicons name="search" size={20} color="#999" style={styles.searchIcon} />
@@ -89,7 +93,8 @@ export const SearchScreen = ({ navigation }: any) => {
             <Text style={styles.loadingText}>AI đang phân tích từ vựng...</Text>
           </View>
         ) : result ? (
-          <View style={styles.resultCard}>
+          <FadeInView key={result.target_word} duration={500} translateY={20}>
+            <View style={styles.resultCard}>
             <View style={styles.resultHeader}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.targetWord}>{result.targetWord}</Text>
@@ -136,14 +141,17 @@ export const SearchScreen = ({ navigation }: any) => {
               </View>
             )}
           </View>
+        </FadeInView>
         ) : (
-          <View style={styles.centerBox}>
-            <Ionicons name="library-outline" size={80} color="#E0E0E0" />
-            <Text style={styles.emptyTitle}>Tìm kiếm Đa Chiều</Text>
-            <Text style={styles.emptySub}>
-              Gõ tiếng Việt để tìm từ ngoại ngữ,{'\n'}hoặc gõ tiếng ngoại ngữ để xem nghĩa tiếng Việt!
-            </Text>
-          </View>
+          <FadeInView duration={800} translateY={10}>
+            <View style={styles.centerBox}>
+              <Ionicons name="library-outline" size={80} color="#E0E0E0" />
+              <Text style={styles.emptyTitle}>Tìm kiếm Đa Chiều</Text>
+              <Text style={styles.emptySub}>
+                Gõ tiếng Việt để tìm từ ngoại ngữ,{'\n'}hoặc gõ tiếng ngoại ngữ để xem nghĩa tiếng Việt!
+              </Text>
+            </View>
+          </FadeInView>
         )}
       </View>
 

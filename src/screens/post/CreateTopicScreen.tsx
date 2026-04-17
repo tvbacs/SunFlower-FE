@@ -2,7 +2,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useRef, useEffect } from 'react';
 import { Text, TextInput } from "../../components/common/CustomText";
 import { View, StyleSheet, TouchableOpacity, StatusBar, ScrollView, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Dimensions, Modal } from 'react-native';
-import Ionicons from 'react-native-vector-icons/Ionicons';
+import { Ionicons } from '@expo/vector-icons';
+import { HeaderButton } from '../../components/common/HeaderButton';
 import { useAuthStore } from '../../store/authStore';
 import axios from 'axios';
 import * as ImagePicker from 'expo-image-picker';
@@ -270,9 +271,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
       
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="close" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton type="close" onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>Tạo Topic Học Tập</Text>
         <View style={{ width: 28 }} />
       </View>

@@ -11,6 +11,9 @@ import {
   Platform,
 } from 'react-native';
 import { useTheme } from '../../contexts/ThemeContext';
+import { HeaderButton } from '../../components/common/HeaderButton';
+import { Radius, Shadows } from '../../constants/designTokens';
+
 import Icon from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
@@ -104,6 +107,9 @@ export const StatsScreen = ({ navigation }: any) => {
   };
 
   const weekDays = typeof stats?.weeklyData !== 'undefined' ? getWeekDays() : [];
+  
+  // Tìm giá trị cao nhất để tính tỉ lệ chiều cao biểu đồ
+  const maxWeeklyValue = Math.max(...(stats?.weeklyData || [0]), 1); // Tránh chia cho 0
 
   if (loading) {
     return (
@@ -117,13 +123,10 @@ export const StatsScreen = ({ navigation }: any) => {
     <View style={styles.container}>
       {/* HEADER */}
       <View style={styles.header}>
-        <TouchableOpacity 
+        <HeaderButton 
+          type="back" 
           onPress={() => navigation.goBack()} 
-          style={styles.backButton}
-          activeOpacity={0.7}
-        >
-          <Icon name="chevron-back" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        />
         <Text style={styles.headerTitle}>Hành trình học tập</Text>
         <View style={{ width: 44 }} />
       </View>
@@ -139,27 +142,46 @@ export const StatsScreen = ({ navigation }: any) => {
           <View style={styles.calendarStrip}>
             {weekDays.map((day) => {
               const learnedCount = stats?.weeklyData ? stats.weeklyData[day.index] : 0;
+              const fillHeight = (learnedCount / maxWeeklyValue) * 60; // Chiều cao tối đa 60px
+
               return (
                 <View key={day.index} style={styles.dayCol}>
                   <Text style={[styles.dayName, day.isToday && styles.activeDayName]}>{day.dayLabel}</Text>
-                  <View style={[
-                    styles.dateCircle,
-                    day.isToday && styles.todayCircle,
-                    learnedCount > 0 && !day.isToday && styles.hasDataCircle
-                  ]}>
-                    <Text style={[
-                      styles.dateLabel,
-                      day.isToday && styles.todayText,
-                      learnedCount > 0 && !day.isToday && styles.hasDataText
-                    ]}>
-                      {day.dateString}
-                    </Text>
+                  
+                  <Text style={[styles.dateSmallLabel, day.isToday && styles.activeDateSmallLabel]}>
+                    {day.dateString}
+                  </Text>
+
+                  {/* BAR CHART STYLE CALENDAR */}
+                  <View style={styles.dayBarTrack}>
+                    <View style={[
+                      styles.dayBarFill, 
+                      { 
+                        height: Math.max(fillHeight, learnedCount > 0 ? 8 : 0),
+                        backgroundColor: day.isToday 
+                          ? '#FFB800' // Vàng Sunflower cho ngày hiện tại
+                          : (learnedCount >= 20 
+                              ? '#10B981' // Xanh lá cho thành tích cao
+                              : (learnedCount > 0 ? '#3B82F6' : '#E2E8F0')),
+                        shadowColor: day.isToday ? '#FFB800' : 'transparent',
+                        shadowOffset: { width: 0, height: 4 },
+                        shadowOpacity: day.isToday ? 0.3 : 0,
+                        shadowRadius: 4,
+                        elevation: day.isToday ? 3 : 0,
+                      }
+                    ]} />
                   </View>
-                  <View style={styles.countWrapper}>
+
+                  <View style={styles.miniCountWrapper}>
                     {learnedCount > 0 ? (
-                      <Text style={styles.countText}>{learnedCount}</Text>
+                      <Text style={[
+                        styles.miniCountText, 
+                        { color: day.isToday ? '#F59E0B' : (learnedCount >= 20 ? '#10B981' : '#3B82F6') }
+                      ]}>
+                        {learnedCount}
+                      </Text>
                     ) : (
-                      <View style={styles.dot} />
+                      <View style={styles.miniDot} />
                     )}
                   </View>
                 </View>
@@ -253,19 +275,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
     paddingBottom: 20,
     backgroundColor: '#F8F9FA',
   },
-  backButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
-  },
   headerTitle: {
     fontSize: 18,
     fontWeight: '800',
@@ -278,14 +287,10 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   sectionContainer: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 28,
+    borderRadius: Radius.card,
     padding: 20,
     marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 3,
+    ...Shadows.standard,
   },
   sectionHeader: {
     fontSize: 16,
@@ -304,63 +309,53 @@ const getStyles = (Colors: any) => StyleSheet.create({
     width: (width - 80) / 7,
   },
   dayName: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#94A3B8',
-    marginBottom: 8,
-  },
-  activeDayName: {
-    color: Colors.primary,
-  },
-  dateCircle: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  todayCircle: {
-    backgroundColor: Colors.primary,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
-  },
-  hasDataCircle: {
-    backgroundColor: Colors.primary + '10',
-  },
-  dateLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#475569',
-  },
-  todayText: {
-    color: '#FFFFFF',
-  },
-  hasDataText: {
-    color: Colors.primary,
-  },
-  dot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#E2E8F0',
-  },
-  countWrapper: {
-    height: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  countText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#3B82F6',
-    backgroundColor: '#3B82F615',
-    paddingHorizontal: 6,
-    borderRadius: 8,
+    color: '#94A3B8',
+    marginBottom: 8,
+    textTransform: 'uppercase',
+  },
+  activeDayName: {
+    color: '#FFB800',
+  },
+  dayBarTrack: {
+    width: 14,
+    height: 60,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 10,
+    justifyContent: 'flex-end',
+    marginBottom: 8,
     overflow: 'hidden',
+  },
+  dayBarFill: {
+    width: '100%',
+    borderRadius: 10,
+  },
+  dateSmallLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#64748B',
+    marginBottom: 8,
+  },
+  activeDateSmallLabel: {
+    color: '#FFB800',
+    fontWeight: '900',
+  },
+  miniCountWrapper: {
+    height: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  miniCountText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: Colors.primary,
+  },
+  miniDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: '#E2E8F0',
   },
   summaryGrid: {
     flexDirection: 'row',
@@ -369,13 +364,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   statCard: {
     flex: 1,
-    borderRadius: 28,
+    borderRadius: Radius.card,
     padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.04,
-    shadowRadius: 10,
-    elevation: 3,
+    ...Shadows.standard,
   },
   iconCircle: {
     width: 36,
@@ -400,13 +391,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   chartSection: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 32,
+    borderRadius: Radius.card,
     padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.05,
-    shadowRadius: 20,
-    elevation: 4,
+    ...Shadows.standard,
   },
   chartHeader: {
     flexDirection: 'row',

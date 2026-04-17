@@ -10,6 +10,8 @@ import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 import { useTheme } from '../../contexts/ThemeContext';
 import { AnimatedFrame } from '../../components/common/AnimatedFrame';
 import { Skeleton } from '../../components/common/Skeleton';
+import { HeaderButton } from '../../components/common/HeaderButton';
+import { FadeInView } from '../../components/common/FadeInView';
 
 export const LeaderboardScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
@@ -138,13 +140,11 @@ export const LeaderboardScreen = ({ navigation }: any) => {
     
     return (
       <View style={styles.headerContainer}>
-        <TouchableOpacity 
-          style={styles.backButton} 
+        <HeaderButton 
+          type="back" 
           onPress={() => navigation.goBack()}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-back" size={26} color="#FFF" />
-        </TouchableOpacity>
+          style={styles.backButton}
+        />
 
         {/* Decor */}
         <View style={[styles.bgGlow, { backgroundColor: '#FFD700', top: -50, right: -50 }]} />
@@ -185,52 +185,54 @@ export const LeaderboardScreen = ({ navigation }: any) => {
     const rank = index + 1;
     
     return (
-      <View style={styles.listItem}>
-        <View style={styles.listRankBadge}>
-          <Text style={styles.listRankText}>{rank}</Text>
-        </View>
+      <FadeInView delay={index * 80} duration={400} translateY={15}>
+        <View style={styles.listItem}>
+          <View style={styles.listRankBadge}>
+            <Text style={styles.listRankText}>{rank}</Text>
+          </View>
 
-        <TouchableOpacity 
-          style={{ position: 'relative', marginLeft: 12, marginRight: 16 }}
-          onPress={() => handlePressUser(item._id)}
-          activeOpacity={0.8}
-        >
-          <Image 
-            source={{ uri: item.avatar_url || 'https://i.pravatar.cc/150?u=' + item._id }} 
-            style={[
-              styles.listAvatar, 
-              item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame]?.color ? { borderWidth: 2, borderColor: SHOP_ITEMS_MAP[item.equipped_avatar_frame].color } : null
-            ]} 
-          />
-          {item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame] && (
-            <AnimatedFrame 
-              source={SHOP_ITEMS_MAP[item.equipped_avatar_frame].image} 
-              style={{ width: 18, height: 18, position: 'absolute', bottom: -2, right: -2, zIndex: 10, borderRadius: 9 }} 
-              frameId={item.equipped_avatar_frame}
+          <TouchableOpacity 
+            style={{ position: 'relative', marginLeft: 12, marginRight: 16 }}
+            onPress={() => handlePressUser(item._id)}
+            activeOpacity={0.8}
+          >
+            <Image 
+              source={{ uri: item.avatar_url || 'https://i.pravatar.cc/150?u=' + item._id }} 
+              style={[
+                styles.listAvatar, 
+                item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame]?.color ? { borderWidth: 2, borderColor: SHOP_ITEMS_MAP[item.equipped_avatar_frame].color } : null
+              ]} 
             />
-          )}
-        </TouchableOpacity>
-        
-        <View style={styles.listInfo}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            {item.equipped_badge && SHOP_ITEMS_MAP[item.equipped_badge] && (
-              <Image 
-                source={SHOP_ITEMS_MAP[item.equipped_badge].image} 
-                style={{ width: 16, height: 16, marginRight: 4 }} 
-                resizeMode="contain" 
+            {item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame] && (
+              <AnimatedFrame 
+                source={SHOP_ITEMS_MAP[item.equipped_avatar_frame].image} 
+                style={{ width: 18, height: 18, position: 'absolute', bottom: -2, right: -2, zIndex: 10, borderRadius: 9 }} 
+                frameId={item.equipped_avatar_frame}
               />
             )}
-            <Text style={styles.listName}>{item.username}</Text>
+          </TouchableOpacity>
+          
+          <View style={styles.listInfo}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {item.equipped_badge && SHOP_ITEMS_MAP[item.equipped_badge] && (
+                <Image 
+                  source={SHOP_ITEMS_MAP[item.equipped_badge].image} 
+                  style={{ width: 16, height: 16, marginRight: 4 }} 
+                  resizeMode="contain" 
+                />
+              )}
+              <Text style={styles.listName}>{item.username}</Text>
+            </View>
+          </View>
+
+          <View style={styles.listPointsPill}>
+            <Text style={styles.listPointsText}>
+              {activeTab === 'score' ? item.total_points : `${item.streak_days} Ngày`}
+            </Text>
+            <Ionicons name={activeTab === 'score' ? "star" : "flame"} size={14} color="#FFD700" style={{ marginLeft: 4 }} />
           </View>
         </View>
-
-        <View style={styles.listPointsPill}>
-          <Text style={styles.listPointsText}>
-            {activeTab === 'score' ? item.total_points : `${item.streak_days} Ngày`}
-          </Text>
-          <Ionicons name={activeTab === 'score' ? "star" : "flame"} size={14} color="#FFD700" style={{ marginLeft: 4 }} />
-        </View>
-      </View>
+      </FadeInView>
     );
   };
 
@@ -313,9 +315,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
     top: 40,
     left: 16,
     zIndex: 100,
-    padding: 8,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.2)',
   },
   bgGlow: {
     position: 'absolute',

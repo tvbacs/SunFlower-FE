@@ -19,6 +19,8 @@ import { ENDPOINTS } from '../../../../constants/endpoints';
 import { useAuthStore } from '../../../../store/authStore';
 import { useAlert } from '../../../../contexts/AlertContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Radius, Shadows } from '../../../../constants/designTokens';
+
 
 const { width, height } = Dimensions.get('window');
 const MODAL_WIDTH = width * 0.95;
@@ -245,8 +247,8 @@ const styles = StyleSheet.create({
   },
   container: {
     backgroundColor: '#fff',
-    borderTopLeftRadius: 32,
-    borderTopRightRadius: 32,
+    borderTopLeftRadius: Radius.modal,
+    borderTopRightRadius: Radius.modal,
     width: '100%',
     maxHeight: height * 0.9,
     paddingTop: 20,
@@ -319,8 +321,9 @@ const styles = StyleSheet.create({
     height: 60,
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: Radius.button,
     backgroundColor: '#F1F5F9',
+    ...Shadows.standard,
   },
   skipBtnText: {
     fontSize: 15,
@@ -333,13 +336,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    borderRadius: 20,
+    borderRadius: Radius.button,
     backgroundColor: Colors.primary,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 8,
-    elevation: 4,
+    ...Shadows.standard,
   },
   primaryBtnText: {
     fontSize: 16,

@@ -5,8 +5,11 @@ import {
 } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { HeaderButton } from '../../components/common/HeaderButton';
+import { FadeInView } from '../../components/common/FadeInView';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
+import { Radius, Shadows } from '../../constants/designTokens';
 import { BASIC_GRAMMAR, TOEIC_GRAMMAR, GrammarCategory } from '../../data/grammarData';
 
 const { width } = Dimensions.get('window');
@@ -38,20 +41,21 @@ const ListCard = ({ item, index, isBasic, onPress, styles, Colors }: any) => (
   <TouchableOpacity 
     style={styles.card} 
     onPress={onPress} 
-    activeOpacity={0.75}
+    activeOpacity={0.8}
   >
     <View style={[styles.iconBox, { backgroundColor: item.color + '15' }]}>
       {isBasic ? (
-        <Text style={{ fontSize: 22, fontWeight: '900', color: item.color }}>{index}</Text>
+        <Text style={{ fontSize: 20, fontWeight: '900', color: item.color }}>{index}</Text>
       ) : (
-        <Ionicons name={item.icon} size={28} color={item.color} />
+        <Ionicons name={item.icon} size={24} color={item.color} />
       )}
     </View>
     <View style={styles.cardText}>
-      <Text style={[styles.cardTitle, { color: Colors.primary, textAlign: 'center' }]}>{item.title}</Text>
+      <Text style={styles.cardTitle}>{item.title}</Text>
+      <Text style={styles.cardSub}>{isBasic ? 'Bài học ngữ pháp' : item.subtitle || 'Chương trình TOEIC'}</Text>
     </View>
-    <View style={[styles.chevronBox, { backgroundColor: Colors.primary + '10' }]}>
-      <Ionicons name="chevron-forward" size={20} color={Colors.primary} />
+    <View style={styles.chevronBox}>
+      <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
     </View>
   </TouchableOpacity>
 );
@@ -95,9 +99,10 @@ export const GrammarCategoryScreen = ({ route, navigation }: any) => {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Header */}
       <View style={[styles.header, { borderBottomColor: headerColor + '25' }]}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={28} color={Colors.text} />
-        </TouchableOpacity>
+        <HeaderButton 
+          type="back" 
+          onPress={() => navigation.goBack()} 
+        />
 
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle} numberOfLines={1}>{title}</Text>
@@ -116,14 +121,16 @@ export const GrammarCategoryScreen = ({ route, navigation }: any) => {
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
         renderItem={({ item, index }) => (
-          <ListCard 
-            item={item} 
-            index={index + 1} 
-            isBasic={isBasic} 
-            styles={styles} 
-            Colors={Colors}
-            onPress={() => handlePress(item)} 
-          />
+          <FadeInView delay={index * 100} duration={400}>
+            <ListCard 
+              item={item} 
+              index={index + 1} 
+              isBasic={isBasic} 
+              styles={styles} 
+              Colors={Colors}
+              onPress={() => handlePress(item)} 
+            />
+          </FadeInView>
         )}
         ListFooterComponent={<View style={{ height: 30 }} />}
       />
@@ -144,23 +151,14 @@ const getStyles = (Colors: any) =>
       paddingTop: 10,
       paddingBottom: 16,
       gap: 12,
-      borderBottomWidth: 1,
-    },
-    backBtn: { padding: 4 },
-    headerIconBox: {
-      width: 42,
-      height: 42,
-      borderRadius: 14,
-      justifyContent: 'center',
-      alignItems: 'center',
     },
     headerTitle: {
-      fontSize: 20,
+      fontSize: 22,
       fontWeight: '800',
       color: Colors.text,
     },
     headerSub: {
-      fontSize: 13,
+      fontSize: 14,
       color: Colors.textSecondary,
       marginTop: 2,
     },
@@ -168,23 +166,20 @@ const getStyles = (Colors: any) =>
     list: {
       paddingHorizontal: 20,
       paddingTop: 16,
+      paddingBottom: 40,
     },
 
     card: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: Colors.white,
-      borderRadius: 18,
+      backgroundColor: Colors.card,
+      borderRadius: Radius.card,
       padding: 16,
-      marginBottom: 12,
-      gap: 14,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
-      elevation: 2,
+      marginBottom: 16,
+      gap: 16,
       borderWidth: 1,
-      borderColor: '#F3F4F6',
+      borderColor: Colors.border || 'rgba(0,0,0,0.05)',
+      ...Shadows.card,
     },
     iconBox: {
       width: 52,
@@ -193,12 +188,14 @@ const getStyles = (Colors: any) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
-    cardText: { flex: 1 },
+    cardText: { 
+      flex: 1,
+    },
     cardTitle: {
-      fontSize: 17,
+      fontSize: 16,
       fontWeight: '700',
       color: Colors.text,
-      marginBottom: 3,
+      marginBottom: 4,
     },
     cardSub: {
       fontSize: 13,
@@ -206,10 +203,11 @@ const getStyles = (Colors: any) =>
       fontWeight: '500',
     },
     chevronBox: {
-      width: 34,
-      height: 34,
-      borderRadius: 12,
+      width: 32,
+      height: 32,
+      borderRadius: 10,
       justifyContent: 'center',
       alignItems: 'center',
+      backgroundColor: '#F8FAFC',
     },
   });
