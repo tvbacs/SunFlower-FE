@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { HeaderButton } from '../../../components/common/HeaderButton';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, CommonActions } from '@react-navigation/native';
 import axios from 'axios';
 import * as Speech from 'expo-speech';
 import { ENDPOINTS } from '../../../constants/endpoints';
@@ -661,14 +661,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
       setShowEditReminder(true);
     } else {
       setFlaggedVocabs([]);
-      // Điều hướng về Home trước
       navigation.navigate('Main', { screen: 'Home' });
-      // Reset stack Học tập trong background
+      
       setTimeout(() => {
         if (navigation.canGoBack()) {
-          navigation.popToTop();
+          navigation.goBack();
         }
-      }, 100);
+      }, 300);
     }
   };
 
@@ -776,11 +775,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
             setShowEditReminder(false);
             setFlaggedVocabs([]);
             navigation.navigate('Main', { screen: 'Home' });
+            
             setTimeout(() => {
               if (navigation.canGoBack()) {
-                navigation.popToTop();
+                navigation.goBack();
               }
-            }, 100);
+            }, 300);
           }}
           flaggedVocabs={flaggedVocabs}
           onEditVocab={handleEditVocab}

@@ -86,6 +86,7 @@ export default function MainTab() {
         component={LearnStack}
         options={{
           tabBarIcon: ({ color }: any) => <Ionicons name="book-outline" size={26} color={color} />,
+          unmountOnBlur: true,
         }}
       />
       <Tab.Screen
