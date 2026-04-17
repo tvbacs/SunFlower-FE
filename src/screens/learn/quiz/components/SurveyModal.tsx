@@ -62,7 +62,20 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
             )}
           </View>
 
-          <View style={{ backgroundColor: '#fff', padding: 20, borderRadius: 24, width: '100%', alignItems: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10, elevation: 2 }}>
+          <View style={{ 
+            backgroundColor: '#fff', 
+            padding: 20, 
+            borderRadius: 24, 
+            width: '100%', 
+            alignItems: 'center', 
+            shadowColor: '#000', 
+            shadowOffset: { width: 0, height: 4 }, 
+            shadowOpacity: 0.08, 
+            shadowRadius: 18, 
+            elevation: 8,
+            borderWidth: 1,
+            borderColor: '#F1F5F9',
+          }}>
              <Text style={{ fontSize: 12, fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Nghĩa của từ là:</Text>
              <Text style={{ fontSize: 20, fontWeight: '800', color: '#1E293B', textAlign: 'center' }}>{currentV.meaning}</Text>
           </View>
@@ -77,9 +90,9 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
             ) : null}
 
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <View style={[styles.inputWrapper, { flex: 1, height: 64, borderWidth: 1.5, borderColor: '#F1F5F9' }]}>
+              <View style={[styles.inputWrapper, { flex: 1 }]}>
                 <TextInput
-                  style={[styles.typingInput, { fontSize: 16, textAlign: 'center' }]}
+                  style={styles.typingInput}
                   placeholder="Đoán từ tiếng Anh..."
                   placeholderTextColor="#94A3B8"
                   value={surveyTypedAnswer}
@@ -95,9 +108,9 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
                 onPress={handleShowSurveyHint}
                 style={{ 
                   marginLeft: 12, 
-                  width: 64, 
-                  height: 64, 
-                  borderRadius: 20, 
+                  width: 60, 
+                  height: 60, 
+                  borderRadius: 16, 
                   backgroundColor: !surveyHint ? '#FFFBEB' : '#FEF3C7', 
                   justifyContent: 'center', 
                   alignItems: 'center',
@@ -120,7 +133,7 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
         </Animated.View>
 
         <TouchableOpacity 
-          style={[styles.submitTypingBtn, !surveyTypedAnswer.trim() && styles.submitTypingBtnDisabled, { marginTop: 30, height: 64 }]}
+          style={[styles.submitTypingBtn, !surveyTypedAnswer.trim() && styles.submitTypingBtnDisabled, { marginTop: 30 }]}
           onPress={handleSurveySubmit}
           disabled={!surveyTypedAnswer.trim() || isSurveyAnimating}
         >

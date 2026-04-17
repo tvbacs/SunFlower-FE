@@ -426,9 +426,38 @@ export const HomeScreen = ({ navigation, route }: any) => {
     });
   }, [posts, filterType, currentUserId, locallyAnsweredIds]);
 
+  const spinInterpolation = blob1Anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '45deg']
+  });
+
+  const scaleInterpolation = blob2Anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.15]
+  });
+  
+  const moveInterpolation = blob2Anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 20]
+  });
+
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <View style={styles.mainWrapper}>
+      {/* Decorative Background Elements */}
+      <Animated.View style={[styles.bgCircle, { 
+        backgroundColor: Colors.primary, 
+        opacity: 0.1, 
+        top: -50, 
+        left: -50, 
+        transform: [
+          { scale: scaleInterpolation },
+          { translateY: moveInterpolation }
+        ] 
+      }]} />
+      <Animated.View style={[styles.bgCircle2, { transform: [{ rotate: spinInterpolation }] }]} />
+
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
 
       {/* HEADER CHUNG */}
       {/* NEW HEADER */}
@@ -740,22 +769,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
               )}
             </View>
 
-            {/* FILTER TABS */}
-            <View style={styles.filterTabs}>
-              <TouchableOpacity
-                style={[styles.filterTab, filterType === 'todo' && styles.filterTabActive]}
-                onPress={() => handleSetFilterType('todo')}
-              >
-                <Text style={[styles.filterTabText, filterType === 'todo' && styles.filterTabTextActive]}>Chưa làm</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.filterTab, filterType === 'done' && styles.filterTabActive]}
-                onPress={() => handleSetFilterType('done')}
-              >
-                <Text style={[styles.filterTabText, filterType === 'done' && styles.filterTabTextActive]}>Đã làm</Text>
-              </TouchableOpacity>
-            </View>
-
+            {/* HORIZONTAL LINE SEPARATOR */}
+            <View style={{ height: 2, backgroundColor: '#E5E7EB', marginHorizontal: 20, marginTop: 8, marginBottom: 24 }} />
           </View>
         }
         ListEmptyComponent={
@@ -894,14 +909,35 @@ export const HomeScreen = ({ navigation, route }: any) => {
         onClose={() => setSaveVocabModalVisible(false)}
         initialData={selectedAiWord}
       />
-    </SafeAreaView>
+      </SafeAreaView>
+    </View>
   );
 };
 
 const getStyles = (Colors: any) => StyleSheet.create({
-  container: {
+  mainWrapper: {
     flex: 1,
     backgroundColor: '#F8F9FA',
+  },
+  bgCircle: {
+    position: 'absolute',
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+  },
+  bgCircle2: {
+    position: 'absolute',
+    width: 400,
+    height: 400,
+    borderRadius: 100,
+    backgroundColor: '#E0F2FE',
+    opacity: 0.4,
+    bottom: -150,
+    right: -100,
+  },
+  container: {
+    flex: 1,
+    backgroundColor: 'transparent',
   },
   header: {
     flexDirection: 'row',
@@ -932,7 +968,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#F8F9FA',
+    backgroundColor: 'transparent',
   },
   newHeaderHello: {
     fontFamily: 'NotoSans_700Bold',
@@ -1033,7 +1069,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginTop: 0,
     marginBottom: 12,
     paddingTop: 8,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: 'transparent',
   },
   communityScroll: {
     paddingLeft: 20,

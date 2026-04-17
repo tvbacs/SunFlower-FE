@@ -265,9 +265,9 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
               <TouchableOpacity 
                 onPress={() => onToggleFlag(currentQ)}
                 style={{
-                  height: 52,
-                  paddingHorizontal: 18,
-                  borderRadius: 26,
+                  height: 56,
+                  paddingHorizontal: 20,
+                  borderRadius: 28,
                   borderWidth: 1.5,
                   borderColor: isFlagged ? '#F59E0B' : '#E2E8F0',
                   backgroundColor: isFlagged ? '#FFFBEB' : 'transparent',
@@ -295,8 +295,8 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
                 style={{
                   flex: 1,
                   backgroundColor: accentColor,
-                  height: 52,
-                  borderRadius: 26,
+                  height: 56,
+                  borderRadius: 28,
                   justifyContent: 'center',
                   alignItems: 'center',
                   shadowColor: accentColor,

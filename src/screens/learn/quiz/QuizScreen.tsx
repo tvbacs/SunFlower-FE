@@ -663,25 +663,40 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   if (isFinished) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, { backgroundColor: '#F8FAFC' }]}>
         <View style={styles.resultContainer}>
           {isSubmittingSession ? (
             <View style={{ alignItems: 'center' }}>
               <ActivityIndicator size="large" color={Colors.primary} />
-              <Text style={[styles.resultTitle, { marginTop: 20 }]}>Đang học xong...</Text>
+              <Text style={[styles.resultTitle, { marginTop: 20 }]}>Đang hoàn tất...</Text>
             </View>
           ) : (
             <View style={{ alignItems: 'center', width: '100%' }}>
-              <Ionicons name="trophy" size={100} color="#FFD700" />
-              <Text style={styles.resultTitle}>Chúc mừng!</Text>
-              <Text style={styles.resultScore}>Bạn đúng {score}/{questions.length} câu</Text>
-              {pointsEarned > 0 && (
-                <View style={{ backgroundColor: '#F0FDF4', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, marginTop: 10 }}>
-                  <Text style={{ color: '#16A34A', fontWeight: 'bold', fontSize: 18 }}>+{pointsEarned} XP</Text>
-                </View>
-              )}
+              <View style={{ 
+                backgroundColor: '#FFF', 
+                padding: 32, 
+                borderRadius: 32, 
+                alignItems: 'center', 
+                width: '100%',
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 10 },
+                shadowOpacity: 0.08,
+                shadowRadius: 20,
+                elevation: 4,
+                borderWidth: 1,
+                borderColor: '#F1F5F9'
+              }}>
+                <Ionicons name="trophy" size={80} color="#FFD700" />
+                <Text style={styles.resultTitle}>Chúc mừng!</Text>
+                <Text style={styles.resultScore}>Bạn đúng {score}/{questions.length} câu</Text>
+                {pointsEarned > 0 && (
+                  <View style={{ backgroundColor: '#F0FDF4', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 20, marginTop: 20 }}>
+                    <Text style={{ color: '#16A34A', fontWeight: 'bold', fontSize: 18 }}>+{pointsEarned} XP</Text>
+                  </View>
+                )}
+              </View>
 
-              <TouchableOpacity style={[styles.doneBtn, { marginTop: 40 }]} onPress={handleFinish}>
+              <TouchableOpacity style={styles.doneBtn} onPress={handleFinish}>
                 <Text style={styles.doneBtnText}>Hoàn thành</Text>
               </TouchableOpacity>
             </View>
@@ -780,10 +795,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
       >
           {/* Header */}
           <View style={styles.header}>
-            <HeaderButton 
-              type="close" 
-              onPress={() => { stopSpeech(); hasExitedRef.current = true; navigation.goBack(); }} 
-            />
+            <View style={{ marginRight: 15 }}>
+              <HeaderButton 
+                type="close" 
+                onPress={() => { stopSpeech(); hasExitedRef.current = true; navigation.goBack(); }} 
+              />
+            </View>
             
             <View style={styles.progressBarOuter}>
               <View style={styles.progressBarBg}>
@@ -804,7 +821,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
           ) : null}
 
           {/* Question text row */}
-          {currentQ.question_type !== 'fill_blank' && currentQ.question_type !== 'synonym_match' && currentQ.question_type !== 'word_to_meaning' && (
+          {currentQ.question_type !== 'fill_blank' && 
+           currentQ.question_type !== 'synonym_match' && 
+           currentQ.question_type !== 'word_to_meaning' && 
+           currentQ.question && 
+           !currentQ.question.includes('Gõ từ tiếng Anh') && 
+           !currentQ.question.includes('Hoàn thành cụm từ') && (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 5 }}>
               <Text style={[styles.questionText, { flexShrink: 1, textAlign: 'center' }]}>
                 {currentQ.question}
@@ -812,11 +834,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
             </View>
           )}
 
-          {currentQ.question_type === 'fill_blank' && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 10 }}>
-              <Text style={[styles.questionText, { textAlign: 'center', fontWeight: '800', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 1 }]}>Hoàn thành câu dưới đây:</Text>
-            </View>
-          )}
 
           {/* For word_to_meaning: premium showcase card */}
           {currentQ.question_type === 'word_to_meaning' ? (
@@ -836,7 +853,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 <Text style={styles.wordShowcaseHint}>Chọn nghĩa đúng</Text>
               </View>
               <TouchableOpacity style={styles.wordShowcaseAudioBtn} onPress={() => speak(currentQ.target_word)}>
-                <Ionicons name="volume-high" size={26} color="#fff" />
+                <Ionicons name="volume-high" size={26} color={Colors.primary} />
               </TouchableOpacity>
             </View>
           ) : null}
@@ -931,7 +948,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: (currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0 }}>
                     <TouchableOpacity
                       onPress={() => speak(currentQ.target_word)}
-                      style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.1, shadowRadius: 2, elevation: 2 }}
+                      style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 16, elevation: 8 }}
                     >
                       <Ionicons name="volume-medium" size={18} color={Colors.primary} />
                     </TouchableOpacity>
@@ -966,9 +983,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
           <View style={styles.listenSection}>
             <View style={styles.listenAudioCard}>
               <View style={styles.audioWaveContainer}>
-                <Ionicons name="stats-chart" size={40} color="rgba(255,255,255,0.3)" />
-                <Ionicons name="stats-chart" size={60} color="rgba(255,255,255,0.4)" />
-                <Ionicons name="stats-chart" size={40} color="rgba(255,255,255,0.3)" />
+                <Ionicons name="stats-chart" size={40} color={Colors.primary + '30'} />
+                <Ionicons name="stats-chart" size={60} color={Colors.primary + '40'} />
+                <Ionicons name="stats-chart" size={40} color={Colors.primary + '30'} />
               </View>
 
               <TouchableOpacity
@@ -977,7 +994,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 activeOpacity={0.7}
               >
                 <View style={styles.listenBigBtnInner}>
-                  <Ionicons name="volume-high" size={40} color={Colors.primary} />
+                  <Ionicons name="volume-high" size={40} color="#FFFFFF" />
                 </View>
               </TouchableOpacity>
 
@@ -1112,9 +1129,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 ) : null}
 
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 16 }}>
-                  <View style={[styles.inputWrapper, { flex: 1, marginTop: 0, height: 64, borderWidth: 2, borderColor: '#F1F5F9' }]}>
+                  <View style={[styles.inputWrapper, { flex: 1, marginTop: 0 }]}>
                     <TextInput
-                      style={[styles.typingInput, { fontSize: 18, color: '#1E293B', textAlign: 'center' }]}
+                      style={styles.typingInput}
                       placeholder="Câu trả lời"
                       placeholderTextColor="#CBD5E1"
                       value={typedAnswer}
