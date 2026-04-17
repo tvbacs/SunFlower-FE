@@ -661,13 +661,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
       setShowEditReminder(true);
     } else {
       setFlaggedVocabs([]);
+      // Pop QuizScreen ra khỏi LearnStack trước để khi quay lại Learn tab sẽ thấy VocabLearnScreen
+      navigation.popToTop();
+      // Sau đó navigate về Home
       navigation.navigate('Main', { screen: 'Home' });
-      
-      setTimeout(() => {
-        if (navigation.canGoBack()) {
-          navigation.goBack();
-        }
-      }, 300);
     }
   };
 
@@ -774,13 +771,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
           onConfirm={() => {
             setShowEditReminder(false);
             setFlaggedVocabs([]);
+            // Pop QuizScreen ra khỏi LearnStack trước
+            navigation.popToTop();
             navigation.navigate('Main', { screen: 'Home' });
-            
-            setTimeout(() => {
-              if (navigation.canGoBack()) {
-                navigation.goBack();
-              }
-            }, 300);
           }}
           flaggedVocabs={flaggedVocabs}
           onEditVocab={handleEditVocab}
