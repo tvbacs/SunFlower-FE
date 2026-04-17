@@ -346,7 +346,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   const handleBankPress = (word: string) => {
     setTypedAnswer(word);
-    Vibration.vibrate(10);
   };
 
 
@@ -601,8 +600,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (res.data?.success && res.data?.data?.points_earned !== undefined) {
         setPointsEarned(res.data.data.points_earned);
       }
+    } catch (error) {
+      console.error('Lỗi khi submit session:', error);
+    } finally {
+      setIsTransitioning(false);
+      setIsSubmittingSession(false);
       
-      if (!hasPlayedMinigame) {
+      if (!hasPlayedMinigame && questions.length > 0) {
         setHasPlayedMinigame(true);
         shouldShowResultOnFocusRef.current = true;
         
@@ -631,12 +635,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
         setIsFinished(true);
         playApplauseSound();
       }
-    } catch (error) {
-      console.error(error);
-      setIsFinished(true);
-    } finally {
-      setIsTransitioning(false);
-      setIsSubmittingSession(false);
     }
   };
 
@@ -663,7 +661,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       setShowEditReminder(true);
     } else {
       // popToTop để dọn dẹp sạch các màn hình trong Tab Learn
-      if (navigation.canGoBack()) {
+      if (navigation.getState()?.routes?.length > 1) {
         navigation.popToTop();
       }
       // Sau đó mới nhảy sang tab Home
@@ -738,7 +736,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   borderRadius: 50, 
                   marginBottom: 16 
                 }}>
-                  <Ionicons name="medal" size={80} color="#FFD700" />
+                  <Ionicons name="trophy" size={80} color="#FFD700" />
                 </View>
                 
                 <Text style={styles.resultTitle}>Chúc mừng!</Text>
@@ -773,7 +771,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           onClose={() => setShowEditReminder(false)}
           onConfirm={() => {
             setShowEditReminder(false);
-            if (navigation.canGoBack()) {
+            if (navigation.getState()?.routes?.length > 1) {
               navigation.popToTop();
             }
             navigation.navigate('Main', { screen: 'Home' });
@@ -947,9 +945,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
           ) : null}
 
           {/* Consolidated Hint Card */}
-          {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'synonym_match' && currentQ.question_type !== 'listen_and_write' && (currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
+          {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'synonym_match' && currentQ.question_type !== 'fill_blank' && currentQ.question_type !== 'listen_and_write' && (currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
             <View style={[styles.hintBlock, { marginTop: 15, flexDirection: 'row', alignItems: 'center' }]}>
-              <View style={{ flex: 1, paddingRight: (currentQ.image_url && currentQ.question_type === 'fill_blank') ? 12 : 0 }}>
+              <View style={{ flex: 1, paddingRight: 0 }}>
                 {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && (
                   <View style={[styles.nativeMeaningContainer, { marginBottom: 8 }]}>
                     <Text style={styles.nativeMeaning}>

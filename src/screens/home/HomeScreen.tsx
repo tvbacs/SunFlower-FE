@@ -462,12 +462,66 @@ export const HomeScreen = ({ navigation, route }: any) => {
       {/* HEADER CHUNG */}
       {/* NEW HEADER */}
       <View style={styles.newHeader}>
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={styles.newHeaderHello}>Hello,</Text>
           <Text style={styles.newHeaderName}>
             {currentUser?.username?.split(' ')[0] || 'Member'}
           </Text>
         </View>
+
+        <TouchableOpacity 
+          style={styles.headerAvatarContainer}
+          onPress={() => navigation.navigate('Profile')}
+          activeOpacity={0.8}
+        >
+          {currentUser?.avatar_url ? (
+            <Image 
+              source={{ uri: currentUser.avatar_url }} 
+              style={[
+                styles.headerAvatar,
+                currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame]?.color 
+                  ? { borderColor: SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].color } 
+                  : { borderColor: Colors.primary }
+              ]} 
+            />
+          ) : (
+            <View style={[
+              styles.headerAvatar,
+              {
+                justifyContent: 'center',
+                alignItems: 'center',
+                backgroundColor: Colors.primary + '15',
+                borderColor: currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame]?.color 
+                  ? SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].color 
+                  : Colors.primary
+              }
+            ]}>
+              <Text style={{ fontSize: 24, fontWeight: 'bold', color: Colors.primary }}>
+                {(currentUser?.username?.charAt(0) || 'U').toUpperCase()}
+              </Text>
+            </View>
+          )}
+          {currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame] && (
+            <AnimatedFrame 
+              source={SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].image} 
+              style={{ width: 24, height: 24, position: 'absolute', bottom: -2, right: -2, zIndex: 10, borderRadius: 12 }} 
+              frameId={currentUser.equipped_avatar_frame}
+            />
+          )}
+          {/* 
+            User requested to hide badge on Home Screen 
+            currentUser?.equipped_badge && SHOP_ITEMS_MAP[currentUser.equipped_badge] && (
+              <View style={styles.headerBadgeContainer}>
+                <Image 
+                  source={SHOP_ITEMS_MAP[currentUser.equipped_badge].image} 
+                  style={styles.headerBadge} 
+                  resizeMode="contain" 
+                />
+              </View>
+            )
+          */}
+        </TouchableOpacity>
+
         <TouchableOpacity
           style={styles.createPostBtn}
           onPress={openActionSheet}
@@ -948,7 +1002,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: Colors.white,
   },
   avatarBtn: { width: 46, height: 46, justifyContent: 'center', alignItems: 'center' },
-  headerAvatar: { width: 42, height: 42, borderRadius: 21, resizeMode: 'cover', borderWidth: 2, borderColor: Colors.primary },
+  // headerAvatar removed here (was line 984) to fix duplicate key error
   createPostBtn: {
     padding: 8,
     backgroundColor: '#FFFFFF',
@@ -981,6 +1035,36 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: '#000',
     marginTop: -10,
     letterSpacing: -0.5,
+  },
+  headerAvatarContainer: {
+    position: 'relative',
+    marginRight: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerAvatar: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 2,
+    resizeMode: 'cover',
+  },
+  headerBadgeContainer: {
+    position: 'absolute',
+    top: -4,
+    left: -4,
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  headerBadge: {
+    width: 16,
+    height: 16,
   },
   searchBarContainer: {
     paddingHorizontal: 20,

@@ -80,16 +80,35 @@ export const LeaderboardScreen = ({ navigation }: any) => {
             onPress={() => handlePressUser(user._id)}
             activeOpacity={0.8}
           >
-            <Image 
-              source={{ uri: user.avatar_url || 'https://i.pravatar.cc/150?u=' + user._id }} 
-              style={[
+            {user.avatar_url ? (
+              <Image 
+                source={{ uri: user.avatar_url }} 
+                style={[
+                  styles.podiumAvatar, 
+                  isFirst && styles.podiumAvatarFirst,
+                  user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame]?.color 
+                    ? { borderColor: SHOP_ITEMS_MAP[user.equipped_avatar_frame].color } 
+                    : { borderColor: color }
+                ]} 
+              />
+            ) : (
+              <View style={[
                 styles.podiumAvatar, 
                 isFirst && styles.podiumAvatarFirst,
-                user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame]?.color 
-                  ? { borderColor: SHOP_ITEMS_MAP[user.equipped_avatar_frame].color } 
-                  : { borderColor: color }
-              ]} 
-            />
+                { 
+                  justifyContent: 'center', 
+                  alignItems: 'center', 
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  borderColor: user.equipped_avatar_frame && SHOP_ITEMS_MAP[user.equipped_avatar_frame]?.color 
+                    ? SHOP_ITEMS_MAP[user.equipped_avatar_frame].color 
+                    : color
+                }
+              ]}>
+                <Text style={{ fontSize: isFirst ? 28 : 20, fontWeight: 'bold', color: '#FFFFFF' }}>
+                  {user.username?.charAt(0)?.toUpperCase()}
+                </Text>
+              </View>
+            )}
             <View style={[styles.rankBadge, { backgroundColor: color, zIndex: 20 }]}>
               <Ionicons name={medalIcon} size={isFirst ? 14 : 12} color={isFirst ? '#B45309' : '#475569'} />
             </View>
@@ -196,13 +215,30 @@ export const LeaderboardScreen = ({ navigation }: any) => {
             onPress={() => handlePressUser(item._id)}
             activeOpacity={0.8}
           >
-            <Image 
-              source={{ uri: item.avatar_url || 'https://i.pravatar.cc/150?u=' + item._id }} 
-              style={[
+            {item.avatar_url ? (
+              <Image 
+                source={{ uri: item.avatar_url }} 
+                style={[
+                  styles.listAvatar, 
+                  item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame]?.color ? { borderWidth: 2, borderColor: SHOP_ITEMS_MAP[item.equipped_avatar_frame].color } : null
+                ]} 
+              />
+            ) : (
+              <View style={[
                 styles.listAvatar, 
-                item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame]?.color ? { borderWidth: 2, borderColor: SHOP_ITEMS_MAP[item.equipped_avatar_frame].color } : null
-              ]} 
-            />
+                { 
+                  justifyContent: 'center', 
+                  alignItems: 'center', 
+                  backgroundColor: '#E2E8F0',
+                  borderWidth: item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame]?.color ? 2 : 0,
+                  borderColor: item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame]?.color ? SHOP_ITEMS_MAP[item.equipped_avatar_frame].color : 'transparent'
+                }
+              ]}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#64748B' }}>
+                  {item.username?.charAt(0)?.toUpperCase()}
+                </Text>
+              </View>
+            )}
             {item.equipped_avatar_frame && SHOP_ITEMS_MAP[item.equipped_avatar_frame] && (
               <AnimatedFrame 
                 source={SHOP_ITEMS_MAP[item.equipped_avatar_frame].image} 

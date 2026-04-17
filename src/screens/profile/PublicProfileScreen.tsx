@@ -12,6 +12,8 @@ import { useAlert } from '../../contexts/AlertContext';
 import { PostItem } from '../../components/PostItem';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
+import { AnimatedFrame } from '../../components/common/AnimatedFrame';
+import { SHOP_ITEMS_MAP } from '../../constants/shopItems';
 
 export const PublicProfileScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
@@ -115,13 +117,52 @@ export const PublicProfileScreen = ({ route, navigation }: any) => {
           <FadeInView duration={600} translateY={20}>
             <View style={styles.profileHeader}>
               <View style={styles.avatarContainer}>
-                <Image
-                  source={{ uri: profile.avatar_url || 'https://i.pravatar.cc/150?img=68' }}
-                  style={styles.avatar}
-                />
+                {profile.avatar_url ? (
+                  <Image
+                    source={{ uri: profile.avatar_url }}
+                    style={[
+                      styles.avatar,
+                      profile.equipped_avatar_frame && SHOP_ITEMS_MAP[profile.equipped_avatar_frame]?.color
+                        ? { borderColor: SHOP_ITEMS_MAP[profile.equipped_avatar_frame].color }
+                        : { borderColor: Colors.primary }
+                    ]}
+                  />
+                ) : (
+                  <View style={[
+                    styles.avatar,
+                    {
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      backgroundColor: Colors.primary + '15',
+                      borderColor: profile.equipped_avatar_frame && SHOP_ITEMS_MAP[profile.equipped_avatar_frame]?.color 
+                        ? SHOP_ITEMS_MAP[profile.equipped_avatar_frame].color 
+                        : Colors.primary
+                    }
+                  ]}>
+                    <Text style={{ fontSize: 40, fontWeight: 'bold', color: Colors.primary }}>
+                      {(profile.username?.charAt(0) || 'U').toUpperCase()}
+                    </Text>
+                  </View>
+                )}
+                {profile.equipped_avatar_frame && SHOP_ITEMS_MAP[profile.equipped_avatar_frame] && (
+                  <AnimatedFrame 
+                    source={SHOP_ITEMS_MAP[profile.equipped_avatar_frame].image} 
+                    style={{ width: 44, height: 44, position: 'absolute', bottom: -5, right: -5, zIndex: 10, borderRadius: 22 }} 
+                    frameId={profile.equipped_avatar_frame}
+                  />
+                )}
               </View>
 
-              <Text style={styles.username}>{profile.username || 'Người dùng ẩn danh'}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 20 }}>
+                {profile.equipped_badge && SHOP_ITEMS_MAP[profile.equipped_badge] && (
+                  <Image 
+                    source={SHOP_ITEMS_MAP[profile.equipped_badge].image} 
+                    style={{ width: 24, height: 24, marginRight: 8 }} 
+                    resizeMode="contain" 
+                  />
+                )}
+                <Text style={[styles.username, { marginBottom: 0 }]}>{profile.username || 'Người dùng ẩn danh'}</Text>
+              </View>
               
               <View style={styles.statsRow}>
                 <View style={styles.statItem}>
@@ -235,6 +276,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: Colors.white,
     borderBottomWidth: 1,
     borderBottomColor: Colors.border,
+    marginBottom: 16,
   },
   sectionTitle: {
     fontSize: 16,
