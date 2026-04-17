@@ -660,12 +660,15 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (flaggedVocabs.length > 0) {
       setShowEditReminder(true);
     } else {
-      // popToTop để dọn dẹp sạch các màn hình trong Tab Learn
-      if (navigation.getState()?.routes?.length > 1) {
-        navigation.popToTop();
-      }
-      // Sau đó mới nhảy sang tab Home
+      setFlaggedVocabs([]);
+      // Điều hướng về Home trước
       navigation.navigate('Main', { screen: 'Home' });
+      // Reset stack Học tập trong background
+      setTimeout(() => {
+        if (navigation.canGoBack()) {
+          navigation.popToTop();
+        }
+      }, 100);
     }
   };
 
@@ -771,10 +774,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
           onClose={() => setShowEditReminder(false)}
           onConfirm={() => {
             setShowEditReminder(false);
-            if (navigation.getState()?.routes?.length > 1) {
-              navigation.popToTop();
-            }
+            setFlaggedVocabs([]);
             navigation.navigate('Main', { screen: 'Home' });
+            setTimeout(() => {
+              if (navigation.canGoBack()) {
+                navigation.popToTop();
+              }
+            }, 100);
           }}
           flaggedVocabs={flaggedVocabs}
           onEditVocab={handleEditVocab}
