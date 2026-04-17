@@ -837,10 +837,10 @@ export const HomeScreen = ({ navigation, route }: any) => {
       />
 
       <Modal
-
         visible={isActionSheetVisible}
         transparent
-        animationType="fade"
+        animationType="slide"
+        statusBarTranslucent
       >
         <TouchableOpacity
           style={styles.modalOverlay}
@@ -887,7 +887,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
       <Modal
         visible={!!selectedPostOptions}
         transparent
-        animationType="fade"
+        animationType="slide"
+        statusBarTranslucent
       >
         <TouchableOpacity
           style={styles.modalOverlay}
@@ -1006,7 +1007,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   createPostBtn: {
     padding: 8,
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
+    borderRadius: 100,
     borderWidth: 1,
     borderColor: '#F1F3F5',
     shadowColor: '#000',

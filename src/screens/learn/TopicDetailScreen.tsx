@@ -286,6 +286,9 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
     const isLearnNewDisabled = newCount === 0 || dueCount > 0;
 
+    const masteredCount = vocabs.filter(v => (v.repetition || 0) >= 4).length;
+    const progressPerc  = Math.round((masteredCount / (vocabs.length || 1)) * 100);
+
     return (
       <View style={styles.headerInfo}>
         <View style={styles.titleRow}>
@@ -293,23 +296,33 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
         </View>
         {displayDesc ? <Text style={styles.desc}>{displayDesc}</Text> : null}
 
-        <View style={styles.headerCard}>
-          <View style={styles.headerCardLeft}>
-            <View style={[styles.statIconBox, { backgroundColor: 'rgba(0, 191, 255, 0.15)' }]}>
-              <Ionicons name="book" size={20} color="#00BFFF" />
-            </View>
-            <View>
-              <Text style={styles.statValue}>{vocabs.length}</Text>
-              <Text style={styles.statLabel}>Từ vựng</Text>
+        {/* SUMMARY BANNER */}
+        <View style={styles.summaryBanner}>
+          <View style={styles.summaryLeft}>
+            <Text style={styles.summaryLabel}>Tổng số từ</Text>
+            <View style={styles.summaryCountLine}>
+              <Text style={styles.summaryValue}>{vocabs.length}</Text>
+              <Text style={styles.summaryUnit}>từ vựng</Text>
             </View>
           </View>
+          
+          <View style={styles.masteryCircle}>
+            <Text style={styles.masteryValue}>{progressPerc}%</Text>
+            <Text style={styles.masteryLabel}>Mastered</Text>
+          </View>
+        </View>
 
+        {/* ACTION PILLS - HOME STYLE (SHORT VERSION) */}
+        <View style={styles.pillsRow}>
           <TouchableOpacity 
             style={[
-              styles.mainActionBtn,
-              dueCount > 0 ? styles.dueBtn : { backgroundColor: Colors.primary },
-              isLearnNewDisabled && dueCount === 0 && styles.disabledBtn
-            ]} 
+              styles.pillBtn, 
+              { flex: 1.2 },
+              dueCount > 0 
+                ? { borderColor: '#FEE2E2', backgroundColor: '#FFF5F5' } 
+                : { backgroundColor: '#FFD700', borderColor: '#EAB308', shadowColor: '#FFD700', shadowOpacity: 0.3 },
+              (isLearnNewDisabled && dueCount === 0) && { opacity: 0.6 }
+            ]}
             disabled={isLearnNewDisabled && dueCount === 0}
             onPress={() => {
               if (dueCount > 0) {
@@ -319,40 +332,25 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
               }
             }}
           >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={[
-                styles.mainActionBtnText,
-                { color: '#FFFFFF' },
-                isLearnNewDisabled && dueCount === 0 && styles.disabledText
-              ]}>
-                {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (5/${newCount})`}
-              </Text>
+            <View style={[styles.pillIconContainer, { backgroundColor: dueCount > 0 ? '#FEE2E2' : 'rgba(0,0,0,0.05)' }]}>
+              <Ionicons name={dueCount > 0 ? "time" : "star"} size={22} color={dueCount > 0 ? "#EF4444" : "#000"} />
             </View>
+            <Text style={[styles.pillBtnText, dueCount > 0 && { color: "#EF4444" }]} numberOfLines={1}>
+              {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (5/${newCount})`}
+            </Text>
           </TouchableOpacity>
-        </View>
 
-        <View style={styles.secondaryActionRow}>
           <TouchableOpacity 
-            style={[styles.smallActionBtn, styles.reviewBtn, learnedCount === 0 && styles.disabledBtn]} 
+            style={[styles.pillBtn, { flex: 1 }, learnedCount === 0 && { opacity: 0.6 }]}
             disabled={learnedCount === 0}
-            onPress={() => handleNavigateToQuiz('review', 'Bài cũ')}
+            onPress={() => handleNavigateToQuiz('review', 'Review')}
           >
-            <Ionicons name="repeat" size={16} color={learnedCount > 0 ? '#4CAF50' : '#999'} />
-            <Text style={[styles.smallActionBtnText, { color: learnedCount > 0 ? '#2E7D32' : '#999' }, learnedCount === 0 && styles.disabledText]}>
-              Bài cũ ({learnedCount})
-            </Text>
+            <View style={[styles.pillIconContainer, { backgroundColor: '#F0FDF4' }]}>
+              <Ionicons name="repeat" size={22} color="#166534" />
+            </View>
+            <Text style={styles.pillBtnText} numberOfLines={1}>Review ({learnedCount})</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.smallActionBtn, styles.wrongWordsBtn, (wrongCount === 0 || learnedCount === 0) && styles.disabledBtn]}
-            disabled={wrongCount === 0 || learnedCount === 0}
-            onPress={() => handleNavigateToQuiz('wrong_words', 'Ôn tập từ hay sai')}
-          >
-            <Ionicons name="alert-circle" size={16} color={wrongCount > 0 ? '#FF6B35' : '#999'} />
-            <Text style={[styles.smallActionBtnText, { color: wrongCount > 0 ? '#FF6B35' : '#999' }, (wrongCount === 0 || learnedCount === 0) && styles.disabledText]} numberOfLines={1}>
-              Từ hay sai ({wrongCount})
-            </Text>
-          </TouchableOpacity>
         </View>
 
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
@@ -997,6 +995,98 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderColor: Colors.border || 'rgba(0,0,0,0.05)',
     ...Shadows.card,
   },
+  // --- IDEA 2: DASHBOARD STYLES ---
+  summaryBanner: {
+    backgroundColor: Colors.primary,
+    borderRadius: Radius.card,
+    padding: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    ...Shadows.deep,
+    marginBottom: 20,
+    marginTop: 10,
+  },
+  summaryLeft: {
+    flex: 1,
+  },
+  summaryLabel: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.8)',
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginBottom: 4,
+  },
+  summaryCountLine: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 6,
+  },
+  summaryValue: {
+    fontSize: 36,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  summaryUnit: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.9)',
+  },
+  masteryCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 6,
+    borderColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.1)',
+  },
+  masteryValue: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  masteryLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: 'rgba(255,255,255,0.8)',
+    marginTop: -2,
+  },
+  
+  pillsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 24,
+    marginTop: 10,
+  },
+  pillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    borderRadius: 24,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#F1F3F5',
+    ...Shadows.standard,
+    minHeight: 68,
+  },
+  pillIconContainer: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 8,
+  },
+  pillBtnText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#111827',
+  },
+
   masteredCard: {
     borderColor: Colors.primary + '20',
   },
