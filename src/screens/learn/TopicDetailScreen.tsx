@@ -312,12 +312,13 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           </View>
         </View>
 
-        {/* ACTION PILLS - HOME STYLE (SHORT VERSION) */}
+        {/* ACTION PILLS - OPTIMIZED GRID (1+2) */}
         <View style={styles.pillsRow}>
+          {/* PRIMARY ACTION: Learn New or Golden Time Review */}
           <TouchableOpacity 
             style={[
               styles.pillBtn, 
-              { flex: 1.2 },
+              styles.primaryPill,
               dueCount > 0 
                 ? { borderColor: '#FEE2E2', backgroundColor: '#FFF5F5' } 
                 : { backgroundColor: '#FFD700', borderColor: '#EAB308', shadowColor: '#FFD700', shadowOpacity: 0.3 },
@@ -333,24 +334,50 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
             }}
           >
             <View style={[styles.pillIconContainer, { backgroundColor: dueCount > 0 ? '#FEE2E2' : 'rgba(0,0,0,0.05)' }]}>
-              <Ionicons name={dueCount > 0 ? "time" : "star"} size={22} color={dueCount > 0 ? "#EF4444" : "#000"} />
+              <Ionicons name={dueCount > 0 ? "time" : "star"} size={24} color={dueCount > 0 ? "#EF4444" : "#000"} />
             </View>
-            <Text style={[styles.pillBtnText, dueCount > 0 && { color: "#EF4444" }]} numberOfLines={1}>
-              {dueCount > 0 ? `Cần ôn tập (${dueCount})` : `Học mới (5/${newCount})`}
-            </Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.pillBtnText, { fontSize: 15 }, dueCount > 0 && { color: "#EF4444" }]} numberOfLines={1}>
+                {dueCount > 0 ? `Ôn tập ngay bây giờ` : `Học thêm từ mới`}
+              </Text>
+              <Text style={{ fontSize: 12, color: dueCount > 0 ? "#EF4444" : "#64748B", fontWeight: '600', opacity: 0.8 }}>
+                {dueCount > 0 ? `Bạn đang có ${dueCount} từ cần ôn` : `Còn ${newCount} từ chưa học trong bộ này`}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={20} color={dueCount > 0 ? "#EF4444" : "#000"} opacity={0.3} />
           </TouchableOpacity>
 
-          <TouchableOpacity 
-            style={[styles.pillBtn, { flex: 1 }, learnedCount === 0 && { opacity: 0.6 }]}
-            disabled={learnedCount === 0}
-            onPress={() => handleNavigateToQuiz('review', 'Review')}
-          >
-            <View style={[styles.pillIconContainer, { backgroundColor: '#F0FDF4' }]}>
-              <Ionicons name="repeat" size={22} color="#166534" />
-            </View>
-            <Text style={styles.pillBtnText} numberOfLines={1}>Review ({learnedCount})</Text>
-          </TouchableOpacity>
+          <View style={styles.secondaryRow}>
+            {/* SECONDARY 1: Casual Review */}
+            <TouchableOpacity 
+              style={[styles.pillBtn, styles.secondaryPill, learnedCount === 0 && { opacity: 0.6 }]}
+              disabled={learnedCount === 0}
+              onPress={() => handleNavigateToQuiz('review', 'Review')}
+            >
+              <View style={[styles.pillIconContainer, { backgroundColor: '#F0FDF4', marginBottom: 4, marginRight: 0 }]}>
+                <Ionicons name="repeat" size={22} color="#166534" />
+              </View>
+              <Text style={[styles.pillBtnText, { textAlign: 'center' }]} numberOfLines={1}>Review ({learnedCount})</Text>
+            </TouchableOpacity>
 
+            {/* SECONDARY 2: Flashcards */}
+            <TouchableOpacity 
+              style={[styles.pillBtn, styles.secondaryPill, vocabs.length === 0 && { opacity: 0.6 }]}
+              disabled={vocabs.length === 0}
+              onPress={() => {
+                navigation.navigate('VocabFlashcard', { 
+                  topicId, 
+                  vocabs: vocabs.slice(0, 20).sort(() => Math.random() - 0.5), 
+                  title: 'Học Flashcard' 
+                });
+              }}
+            >
+              <View style={[styles.pillIconContainer, { backgroundColor: '#FFF7ED', marginBottom: 4, marginRight: 0 }]}>
+                <Ionicons name="layers-outline" size={22} color="#C2410C" />
+              </View>
+              <Text style={[styles.pillBtnText, { textAlign: 'center' }]} numberOfLines={1}>Flashcards</Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         <Text style={styles.listTitle}>Danh sách từ vựng</Text>
@@ -1056,33 +1083,44 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   
   pillsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 10,
+    gap: 12,
     marginBottom: 24,
     marginTop: 10,
   },
-  pillBtn: {
+  secondaryRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: 12,
+  },
+  pillBtn: {
     backgroundColor: Colors.white,
     borderRadius: 24,
-    padding: 10,
+    padding: 14,
     borderWidth: 1,
     borderColor: '#F1F3F5',
     ...Shadows.standard,
-    minHeight: 68,
+  },
+  primaryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 80,
+  },
+  secondaryPill: {
+    flex: 1,
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 100,
   },
   pillIconContainer: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 8,
+    marginRight: 12,
   },
   pillBtnText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
     color: '#111827',
   },

@@ -16,6 +16,7 @@ import { LanguageSelectionScreen } from '../screens/auth/LanguageSelectionScreen
 import { SplashScreen } from '../screens/splash/SplashScreen';
 import { ShopScreen } from '../screens/shop/ShopScreen';
 import { LeaderboardScreen } from '../screens/leaderboard/LeaderboardScreen';
+import { FlaggedVocabListScreen } from '../screens/learn/FlaggedVocabListScreen';
 
 const Root = createStackNavigator();
 
@@ -80,6 +81,8 @@ export default function App() {
                 <Root.Screen name="Shop" component={ShopScreen} options={{ headerShown: false }} />
                 <Root.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: false }} />
               </Root.Group>
+
+              <Root.Screen name="FlaggedVocabList" component={FlaggedVocabListScreen} options={{ headerShown: false }} />
 
               <Root.Screen 
                 name="Profile" 

@@ -15,6 +15,7 @@ import { FlashcardGameScreen } from '../screens/games/FlashcardGameScreen';
 import { AdminSynonymsScreen } from '../screens/admin/AdminSynonymsScreen';
 import { ToeicPart2Screen } from '../screens/learn/ToeicPart2Screen';
 import { EditVocabScreen } from '../screens/admin/EditVocabScreen';
+import { VocabFlashcardScreen } from '../screens/learn/VocabFlashcardScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -75,6 +76,10 @@ export const LearnStack = () => {
       <Stack.Screen
         name="ToeicPart2"
         component={ToeicPart2Screen}
+      />
+      <Stack.Screen
+        name="VocabFlashcard"
+        component={VocabFlashcardScreen}
       />
     </Stack.Navigator>
   );

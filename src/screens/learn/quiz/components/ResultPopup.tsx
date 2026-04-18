@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity, Image, Modal, Platform } from 'react-native';
+import { useVocabEditStore } from '../../../../store/vocabEditStore';
 import { Ionicons } from '@expo/vector-icons';
 import { speak } from '../../../../utils/speech';
 
@@ -9,10 +10,9 @@ interface ResultPopupProps {
   isSkipped: boolean;
   currentQ: any;
   lastUserAnswerText?: string;
+  expectedAnswerText?: string;
   handleNextQuestion: () => void;
   onDismiss: () => void;
-  onToggleFlag: (vocab: any) => void;
-  isFlagged: boolean;
   styles: any;
   navigation: any;
 }
@@ -23,14 +23,28 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   isSkipped,
   currentQ,
   lastUserAnswerText,
+  expectedAnswerText,
   handleNextQuestion,
   onDismiss,
-  onToggleFlag,
-  isFlagged,
   styles,
   navigation,
 }) => {
   const [showDescription, setShowDescription] = useState(false);
+  const flaggedVocabs = useVocabEditStore((state: any) => state.flaggedVocabs);
+  const addFlaggedVocab = useVocabEditStore((state: any) => state.addFlaggedVocab);
+  const removeFlaggedVocab = useVocabEditStore((state: any) => state.removeFlaggedVocab);
+
+  const currentId = currentQ?.vocab_id || currentQ?._id || currentQ?.id;
+  const isFlagged = Array.isArray(flaggedVocabs) && flaggedVocabs.some(v => v._id === currentId);
+
+  const handleToggleFlag = () => {
+    if (!currentId) return;
+    if (isFlagged) {
+      removeFlaggedVocab(currentId);
+    } else {
+      addFlaggedVocab(currentQ);
+    }
+  };
 
   useEffect(() => {
     setShowDescription(false);
@@ -123,7 +137,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
                 <View style={{ width: 1, backgroundColor: '#FECACA', marginHorizontal: 12 }} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 }}>Đáp án</Text>
-                  <Text style={{ fontSize: 16, fontWeight: '700', color: '#16A34A' }}>{targetWordClean}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '700', color: '#16A34A' }}>{expectedAnswerText || targetWordClean}</Text>
                 </View>
               </View>
             ) : null}
@@ -263,7 +277,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
             {/* Footer actions */}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 4 }}>
               <TouchableOpacity 
-                onPress={() => onToggleFlag(currentQ)}
+                onPress={handleToggleFlag}
                 style={{
                   height: 56,
                   paddingHorizontal: 20,

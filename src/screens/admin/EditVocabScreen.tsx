@@ -6,6 +6,7 @@ import { VocabForm } from '../../components/VocabForm';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAlert } from '../../contexts/AlertContext';
 import { useAuthStore } from '../../store/authStore';
+import { useVocabEditStore } from '../../store/vocabEditStore';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 
@@ -13,17 +14,18 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
   const { showAlert } = useAlert();
   const { token } = useAuthStore();
+  const removeFlaggedVocab = useVocabEditStore((state: any) => state.removeFlaggedVocab);
   const { vocabId, initialData, topicId } = route.params;
 
   const [formData, setFormData] = useState({
-    targetWord: initialData.targetWord || '',
-    nativeMeaning: initialData.nativeMeaning || '',
-    type: initialData.type || 'noun',
-    pronunciation: initialData.pronunciation || '',
-    exampleTarget: initialData.exampleTarget || '',
-    exampleNative: initialData.exampleNative || '',
-    imageUri: initialData.imageUrl || null,
-    description: initialData.description || '',
+    targetWord: initialData?.targetWord || '',
+    nativeMeaning: initialData?.nativeMeaning || '',
+    type: initialData?.type || 'noun',
+    pronunciation: initialData?.pronunciation || '',
+    exampleTarget: initialData?.exampleTarget || '',
+    exampleNative: initialData?.exampleNative || '',
+    imageUri: initialData?.imageUrl || null,
+    description: initialData?.description || '',
   });
 
   const [isSaving, setIsSaving] = useState(false);
@@ -78,7 +80,7 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
       data.append('example_native', formData.exampleNative);
       data.append('description', formData.description || '');
 
-      if (formData.imageUri && formData.imageUri !== initialData.imageUrl) {
+      if (formData.imageUri && formData.imageUri !== initialData?.imageUrl) {
         if (formData.imageUri.startsWith('http')) {
           // If it's a remote URL from AI/Web, send it as a string field
           data.append('image_url', formData.imageUri);
@@ -102,6 +104,7 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
       });
 
       if (res.data.success) {
+        removeFlaggedVocab(vocabId);
         showAlert('Thành công', 'Đã cập nhật từ vựng!', 'success', () => {
           navigation.goBack();
         });

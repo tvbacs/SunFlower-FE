@@ -16,6 +16,7 @@ import { Skeleton } from '../../components/common/Skeleton';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import { Radius, Shadows } from '../../constants/designTokens';
 import { FadeInView } from '../../components/common/FadeInView';
+import * as DocumentPicker from 'expo-document-picker';
 
 
 const { width } = Dimensions.get('window');
@@ -85,6 +86,12 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   // Background Animations
   const bgAnim = useRef(new Animated.Value(0)).current;
 
+  // New Feature States
+  const [showOptionsModal, setShowOptionsModal] = useState(false);
+  const [isProcessingFile, setIsProcessingFile] = useState(false);
+  const [showDocSubOptions, setShowDocSubOptions] = useState(false);
+  const [showExistingTopicPicker, setShowExistingTopicPicker] = useState(false);
+
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
@@ -147,6 +154,71 @@ export const VocabLearnScreen = ({ navigation }: any) => {
       fetchTopics();
     }
   }, [token, learningLanguage]);
+
+  const handlePickAndProcessFile = async (targetTopicId?: string) => {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: [
+          'application/pdf',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        ],
+        copyToCacheDirectory: true
+      });
+
+      if (result.canceled) return;
+
+      const file = result.assets[0];
+      
+      // Verification: size limit ~10MB
+      if (file.size && file.size > 10 * 1024 * 1024) {
+        return showAlert('Lỗi', 'Dung lượng file quá lớn (tối đa 10MB)', 'error');
+      }
+
+      setShowOptionsModal(false);
+      setIsProcessingFile(true);
+
+      const formData = new FormData();
+      formData.append('file', {
+        uri: Platform.OS === 'ios' ? file.uri.replace('file://', '') : file.uri,
+        name: file.name,
+        type: file.mimeType || 'application/octet-stream'
+      } as any);
+      
+      formData.append('lang', learningLanguage);
+      if (targetTopicId) {
+        formData.append('target_topic_id', targetTopicId);
+      }
+
+      const res = await axios.post(`${ENDPOINTS.API_URL}/topics/extract-document`, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data'
+        },
+        timeout: 60000 // High timeout for AI processing
+      });
+
+      if (res.data.success) {
+        const newTopic = res.data.data;
+        showAlert('Thành công', res.data.message, 'success');
+        
+        // Refresh and navigate
+        fetchTopics();
+        navigation.navigate('TopicDetail', {
+          topicId: newTopic._id,
+          title: newTopic.name,
+          desc: newTopic.description,
+          isPublic: newTopic.is_public ?? false,
+          imageUrl: newTopic.image_url
+        });
+      }
+    } catch (err: any) {
+      console.error(err);
+      const msg = err.response?.data?.message || 'Không thể xử lý tài liệu. Vui lòng thử lại sau.';
+      showAlert('Lỗi', msg, 'error');
+    } finally {
+      setIsProcessingFile(false);
+    }
+  };
 
   const fetchTopics = async () => {
     try {
@@ -215,12 +287,170 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           </View>
           <TouchableOpacity 
             style={styles.importTopicBtnPremium} 
-            onPress={() => setShowImportModal(true)}
+            onPress={() => setShowOptionsModal(true)}
           >
             <Ionicons name="download-outline" size={22} color="#FFF" />
-
           </TouchableOpacity>
         </View>
+
+        {/* Global Action Menu Modal */}
+        <Modal visible={showOptionsModal} transparent animationType="fade">
+          <TouchableOpacity 
+            style={styles.modalOverlay} 
+            activeOpacity={1} 
+            onPress={() => {
+              setShowOptionsModal(false);
+              setShowDocSubOptions(false);
+            }}
+          >
+            <View style={[styles.modalContent, { padding: 0, overflow: 'hidden' }]}>
+              {!showDocSubOptions ? (
+                <>
+                  <View style={{ padding: 20, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
+                    <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827' }}>Thêm Topic Mới</Text>
+                  </View>
+                  
+                  <TouchableOpacity 
+                    style={styles.menuOptionItem}
+                    onPress={() => {
+                      setShowOptionsModal(false);
+                      setShowImportModal(true);
+                    }}
+                  >
+                    <View style={[styles.menuOptionIcon, { backgroundColor: '#EEF2FF' }]}>
+                      <Ionicons name="download-outline" size={22} color="#4F46E5" />
+                    </View>
+                    <View>
+                      <Text style={styles.menuOptionTitle}>Nhập mã chia sẻ</Text>
+                      <Text style={styles.menuOptionDesc}>Sử dụng mã từ bạn bè hoặc cộng đồng</Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={styles.menuOptionItem}
+                    onPress={() => setShowDocSubOptions(true)}
+                  >
+                    <View style={[styles.menuOptionIcon, { backgroundColor: '#FFF7ED' }]}>
+                      <Ionicons name="document-text-outline" size={22} color="#F59E0B" />
+                    </View>
+                    <View>
+                      <Text style={styles.menuOptionTitle}>Học từ tài liệu (AI)</Text>
+                      <Text style={styles.menuOptionDesc}>Trích xuất từ vựng từ PDF hoặc Word</Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={[styles.menuOptionItem, { borderBottomWidth: 0 }]}
+                    onPress={() => {
+                      setShowOptionsModal(false);
+                      navigation.navigate('CreateTopic');
+                    }}
+                  >
+                    <View style={[styles.menuOptionIcon, { backgroundColor: '#F0FDF4' }]}>
+                      <Ionicons name="create-outline" size={22} color="#10B981" />
+                    </View>
+                    <View>
+                      <Text style={styles.menuOptionTitle}>Tự soạn Topic</Text>
+                      <Text style={styles.menuOptionDesc}>Tự tay nhập từng từ vựng</Text>
+                    </View>
+                  </TouchableOpacity>
+                </>
+              ) : (
+                <>
+                  <View style={{ padding: 20, borderBottomWidth: 1, borderBottomColor: '#F3F4F6', flexDirection: 'row', alignItems: 'center' }}>
+                    <TouchableOpacity onPress={() => setShowDocSubOptions(false)} style={{ marginRight: 12 }}>
+                      <Ionicons name="arrow-back" size={24} color="#111827" />
+                    </TouchableOpacity>
+                    <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827' }}>Tùy chọn tài liệu</Text>
+                  </View>
+
+                  <TouchableOpacity 
+                    style={styles.menuOptionItem}
+                    onPress={() => handlePickAndProcessFile()}
+                  >
+                    <View style={[styles.menuOptionIcon, { backgroundColor: '#F0F9FF' }]}>
+                      <Ionicons name="add-circle-outline" size={22} color="#0EA5E9" />
+                    </View>
+                    <View>
+                      <Text style={styles.menuOptionTitle}>Tạo Topic mới</Text>
+                      <Text style={styles.menuOptionDesc}>AI tự phân tích và đặt tên Topic</Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={[styles.menuOptionItem, { borderBottomWidth: 0 }]}
+                    onPress={() => {
+                      setShowDocSubOptions(false);
+                      setShowOptionsModal(false);
+                      setShowExistingTopicPicker(true);
+                    }}
+                  >
+                    <View style={[styles.menuOptionIcon, { backgroundColor: '#F5F3FF' }]}>
+                      <Ionicons name="layers-outline" size={22} color="#8B5CF6" />
+                    </View>
+                    <View>
+                      <Text style={styles.menuOptionTitle}>Thêm vào Topic đã có</Text>
+                      <Text style={styles.menuOptionDesc}>Bổ sung từ vựng vào bộ sưu tập cũ</Text>
+                    </View>
+                  </TouchableOpacity>
+                </>
+              )}
+            </View>
+          </TouchableOpacity>
+        </Modal>
+
+        {/* Existing Topic Picker Modal */}
+        <Modal visible={showExistingTopicPicker} transparent animationType="slide">
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalContent, { maxHeight: '80%' }]}>
+              <View style={styles.modalHeader}>
+                <Text style={[styles.modalTitle, { flex: 1 }]}>Chọn Topic muốn thêm vào</Text>
+                <TouchableOpacity onPress={() => setShowExistingTopicPicker(false)}>
+                  <Ionicons name="close" size={24} color="#666" />
+                </TouchableOpacity>
+              </View>
+              
+              <FlatList
+                data={topics}
+                keyExtractor={(item) => item._id}
+                renderItem={({ item }) => (
+                  <TouchableOpacity 
+                    style={styles.topicSelectItem}
+                    onPress={() => {
+                      setShowExistingTopicPicker(false);
+                      handlePickAndProcessFile(item._id);
+                    }}
+                  >
+                    <View style={[styles.topicBox, { backgroundColor: item.image_url ? '#F3F4F6' : '#EEF2FF' }]}>
+                       {item.image_url ? (
+                         <Image source={{ uri: item.image_url }} style={{ width: 40, height: 40, borderRadius: 8 }} />
+                       ) : (
+                         <Text style={{ fontWeight: 'bold', color: '#4F46E5' }}>{item.name.charAt(0)}</Text>
+                       )}
+                    </View>
+                    <View style={{ flex: 1, marginLeft: 12 }}>
+                      <Text style={{ fontWeight: '700', color: '#111827' }}>{item.name}</Text>
+                      <Text style={{ fontSize: 12, color: '#6B7280' }}>{item.vocab_count} từ</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color="#D1D5DB" />
+                  </TouchableOpacity>
+                )}
+                contentContainerStyle={{ paddingVertical: 10 }}
+              />
+            </View>
+          </View>
+        </Modal>
+
+        {/* File Processing Loading Modal */}
+        <Modal visible={isProcessingFile} transparent>
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalContent, { alignItems: 'center', padding: 30 }]}>
+              <SunFlowerLoading size={80} />
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 20 }}>AI đang quét tài liệu...</Text>
+              <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 8, textAlign: 'center' }}>Hệ thống đang trích xuất 30 từ vựng quan trọng nhất cho bạn.</Text>
+            </View>
+          </View>
+        </Modal>
 
         {/* Import Topic Modal */}
         <Modal visible={showImportModal} transparent animationType="fade">
@@ -1052,6 +1282,47 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '700',
     color: '#14B8A6',
     marginTop: 8,
+  },
+  menuOptionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+  menuOptionIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  menuOptionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#111827',
+  },
+  menuOptionDesc: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 2,
+  },
+  topicSelectItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#F3F4F6',
+    marginBottom: 10,
+  },
+  topicBox: {
+    width: 44,
+    height: 44,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 

@@ -43,6 +43,7 @@ import { MatchingGameScreen } from './src/screens/games/MatchingGameScreen';
 import { FlashcardGameScreen } from './src/screens/games/FlashcardGameScreen';
 import { StatsScreen } from './src/screens/home/StatsScreen';
 import { LeaderboardScreen } from './src/screens/leaderboard/LeaderboardScreen';
+import { FlaggedVocabListScreen } from './src/screens/learn/FlaggedVocabListScreen';
 
 let isAuthAlertShowing = false;
 axios.interceptors.response.use(
@@ -130,6 +131,7 @@ export default function App() {
                       <Root.Screen name="CreateTopic" component={CreateTopicScreen} />
                       <Root.Screen name="Search" component={SearchScreen} />
                       <Root.Screen name="Shop" component={ShopScreen} />
+                      <Root.Screen name="FlaggedVocabList" component={FlaggedVocabListScreen} options={{ headerShown: false }} />
                     </Root.Group>
                     <Root.Group screenOptions={{ presentation: 'card' }}>
                       <Root.Screen name="MatchingGame" component={MatchingGameScreen} />

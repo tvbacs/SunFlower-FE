@@ -32,7 +32,7 @@ import { getStyles } from './QuizStyles';
 import { ResultPopup } from './components/ResultPopup';
 import { PreviewModal } from './components/PreviewModal';
 import { SurveyModal } from './components/SurveyModal';
-import { EditReminderModal } from './components/EditReminderModal';
+import { useVocabEditStore } from '../../../store/vocabEditStore';
 
 export const QuizScreen = ({ route, navigation }: any) => {
   const { topicId, mode } = route.params || {};
@@ -54,6 +54,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [showResultPopup, setShowResultPopup] = useState(false);
   const [isLastAnswerCorrect, setIsLastAnswerCorrect] = useState(false);
   const [lastUserAnswerText, setLastUserAnswerText] = useState('');
+  const [lastExpectedAnswerText, setLastExpectedAnswerText] = useState('');
   const [isSkipped, setIsSkipped] = useState(false);
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [skippingVocabId, setSkippingVocabId] = useState<string | null>(null);
@@ -64,8 +65,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const shouldShowResultOnFocusRef = useRef(false);
   const isFinishedRef = useRef(false);
   const hasExitedRef = useRef(false); // tracks when user pressed X to exit
-  const [flaggedVocabs, setFlaggedVocabs] = useState<any[]>([]);
-  const [showEditReminder, setShowEditReminder] = useState(false);
+  const addFlaggedVocab = useVocabEditStore(state => state.addFlaggedVocab);
+  const removeFlaggedVocab = useVocabEditStore(state => state.removeFlaggedVocab);
+  const flaggedVocabs = useVocabEditStore(state => state.flaggedVocabs);
 
   // Survey & Preview States
   const [showPreview, setShowPreview] = useState(false);
@@ -360,6 +362,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const optionDataSelected = q.options_rich ? q.options_rich[index] : q.options[index];
     const selectedTextRaw = (typeof optionDataSelected === 'string' ? optionDataSelected : (optionDataSelected?.text || '')).replace(/[{}]/g, '');
     setLastUserAnswerText(selectedTextRaw);
+    
+    const expectedOptionData = q.options_rich ? q.options_rich[q.correct_index] : q.options[q.correct_index];
+    let expectedRaw = (typeof expectedOptionData === 'string' ? expectedOptionData : (expectedOptionData?.text || '')).replace(/[{}]/g, '');
 
     let isCorrect = index === q.correct_index;
 
@@ -372,7 +377,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (selectedText && expectedAnswer && selectedText === expectedAnswer) {
         isCorrect = true;
       }
+      if (expectedAnswer) expectedRaw = (q.answer || '').split('=')[0].trim();
     }
+    
+    setLastExpectedAnswerText(expectedRaw);
 
     if (isCorrect) {
       setScore(s => s + 1);
@@ -433,6 +441,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const sortedCorrect = [...realCorrectIndices].sort();
     const isCorrect = sortedSelected.length === sortedCorrect.length && sortedSelected.every((val, index) => val === sortedCorrect[index]);
 
+    const expectedTexts = sortedCorrect.map(idx => {
+      const optData = q.options_rich ? q.options_rich[idx] : q.options[idx];
+      return (typeof optData === 'string' ? optData : optData.text).replace(/[{}]/g, '');
+    });
+    setLastExpectedAnswerText(expectedTexts.join(' + '));
+
     // Save for UI highlighting
     q.correct_indices = realCorrectIndices;
 
@@ -469,6 +483,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         : q.answer.split('=')[0].trim().toLowerCase();
       
       isCorrect = cleanAnswer === requiredAnswer;
+      setLastExpectedAnswerText((q.question_type === 'fill_blank' && currentEffectiveAnswerRef.current) ? currentEffectiveAnswerRef.current.trim() : q.answer.split('=')[0].trim());
     }
     if (isCorrect) {
       setScore(s => s + 1);
@@ -657,37 +672,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   const handleFinish = () => {
     stopSpeech();
-    if (flaggedVocabs.length > 0) {
-      setShowEditReminder(true);
-    } else {
-      setFlaggedVocabs([]);
-      // Pop QuizScreen ra khỏi LearnStack trước để khi quay lại Learn tab sẽ thấy VocabLearnScreen
-      navigation.popToTop();
-      // Sau đó navigate về Home
-      navigation.navigate('Main', { screen: 'Home' });
-    }
-  };
-
-  const toggleFlagVocab = (vocab: any) => {
-    setFlaggedVocabs(prev => {
-      const isAlreadyFlagged = prev.some(v => v.id === vocab.vocab_id);
-      if (isAlreadyFlagged) {
-        return prev.filter(v => v.id !== vocab.vocab_id);
-      } else {
-        return [...prev, {
-          id: vocab.vocab_id,
-          topic_id: vocab.topic_id,
-          target_word: vocab.target_word,
-          native_meaning: vocab.native_meaning,
-          type: vocab.type,
-          pronunciation: vocab.pronunciation,
-          example_target: vocab.example_target,
-          example_native: vocab.example_native,
-          image_url: vocab.image_url,
-          description: vocab.description
-        }];
-      }
-    });
+    // Quay về màn hình gốc của Learn tab trước để giải phóng QuizScreen
+    navigation.navigate('VocabLearn');
+    // Sau đó chuyển sang tab Home
+    navigation.navigate('Main', { screen: 'Home' });
   };
 
   if (isFinished) {
@@ -765,19 +753,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
             </View>
           )}
         </View>
-        <EditReminderModal
-          visible={showEditReminder}
-          onClose={() => setShowEditReminder(false)}
-          onConfirm={() => {
-            setShowEditReminder(false);
-            setFlaggedVocabs([]);
-            // Pop QuizScreen ra khỏi LearnStack trước
-            navigation.popToTop();
-            navigation.navigate('Main', { screen: 'Home' });
-          }}
-          flaggedVocabs={flaggedVocabs}
-          onEditVocab={handleEditVocab}
-        />
       </View>
     );
   }
@@ -844,11 +819,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const isListenMode = currentQ.question_type === 'listen_and_write';
 
   const hasOptions = currentQ.options && currentQ.options.length > 0;
-  const isSynonymMatch = currentQ.question_type === 'synonym_match';
+  const isSynonymMode = currentQ.question_type === 'synonym_match' || currentQ.question_type === 'synonym_recognition_grid';
   const isRecallMode = currentQ.question_type === 'recall';
   
   // We show them only in typing-based screens (excluding listening and MCQ).
-  const shouldShowSynonyms = !isListenMode && !isSynonymMatch && !hasOptions && !showReviewSurvey;
+  const shouldShowSynonyms = !isListenMode && !isSynonymMode && !hasOptions && !showReviewSurvey;
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -921,30 +896,17 @@ export const QuizScreen = ({ route, navigation }: any) => {
             </View>
           ) : null}
 
-          {/* For synonym_match */}
-          {currentQ.question_type === 'synonym_match' ? (
-            <View style={[styles.mcqHeader, { paddingVertical: 15, paddingHorizontal: 20, backgroundColor: Colors.primary + '08', borderRadius: 20 }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 1.5 }}>Từ đồng nghĩa</Text>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <TouchableOpacity
-                  style={[styles.mcqAudioBtn, { backgroundColor: Colors.primary + '15' }]}
-                  onPress={() => speak(currentQ.target_word)}
-                >
-                  <Ionicons name="volume-high" size={24} color={Colors.primary} />
-                </TouchableOpacity>
-                <View style={{ marginLeft: 12 }}>
-                  <Text style={[styles.mcqWord, { color: Colors.primary }]}>{currentQ.target_word.split('=')[0].trim()}</Text>
-                  {currentQ.type ? <Text style={styles.mcqWordType}>{currentQ.type}</Text> : null}
-                </View>
-              </View>
-              <Text style={[styles.mcqLabel, { color: Colors.primary, marginTop: 8, opacity: 0.8 }]}>Chọn từ đồng nghĩa với từ trên</Text>
+          {/* For synonym grid recognition */}
+          {currentQ.question_type === 'synonym_recognition_grid' ? (
+            <View style={[styles.mcqHeader, { paddingVertical: 25, paddingHorizontal: 20, backgroundColor: Colors.primary + '05', borderRadius: 24, borderBottomWidth: 1, borderBottomColor: Colors.primary + '10' }]}>
+               <Text style={{ fontSize: 13, fontWeight: '800', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12, opacity: 0.6 }}>Tìm các từ mang nghĩa:</Text>
+               <Text style={{ fontSize: 28, fontWeight: '900', color: Colors.primary, textAlign: 'center' }}>{currentQ.native_meaning}</Text>
+               <Text style={{ fontSize: 14, color: '#64748B', marginTop: 12, fontWeight: '600' }}>Chọn tất cả các từ đúng bên dưới</Text>
             </View>
           ) : null}
 
           {/* Consolidated Hint Card */}
-          {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'synonym_match' && currentQ.question_type !== 'fill_blank' && currentQ.question_type !== 'listen_and_write' && (currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
+          {currentQ.question_type !== 'word_to_meaning' && !isSynonymMode && currentQ.question_type !== 'fill_blank' && currentQ.question_type !== 'listen_and_write' && (currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
             <View style={[styles.hintBlock, { marginTop: 15, flexDirection: 'row', alignItems: 'center' }]}>
               <View style={{ flex: 1, paddingRight: 0 }}>
                 {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && (
@@ -1007,7 +969,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 )}
 
                 {/* Pronunciation & Audio (Hidden in fill_blank to increase difficulty) */}
-                {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && (
+                {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && currentQ.question_type !== 'synonym_recognition_grid' && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: (currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0 }}>
                     <TouchableOpacity
                       onPress={() => speak(currentQ.target_word)}
@@ -1294,84 +1256,123 @@ export const QuizScreen = ({ route, navigation }: any) => {
               })}
             </View>
           ) : (
-            <View style={styles.optionsContainer}>
-              {(currentQ.options_rich || currentQ.options.map((t: string) => ({ text: t, image_url: null }))).map((opt: any, idx: number) => {
-                const optText = typeof opt === 'string' ? opt : opt.text;
-                const optImg = typeof opt === 'string' ? null : opt.image_url;
+            <>
+              {currentQ.question_type === 'synonym_recognition_grid' ? (
+                <View style={styles.synonymGrid}>
+                  {currentQ.options.map((opt: string, idx: number) => {
+                    const isSelected = selectedOptions.includes(idx);
+                    let cardStyle: any = styles.synonymGridCard;
+                    let textStyle: any = styles.synonymGridCardText;
 
-                const isSynonymMode = currentQ.question_type === 'synonym_match';
-                let btnStyle: any = styles.optionBtn;
-                let textStyle: any = styles.optionText;
-
-                if (isSynonymMode) {
-                  const isSelected = selectedOptions.includes(idx);
-                  if (isSelected) {
-                    btnStyle = [styles.optionBtn, { borderColor: Colors.primary, borderWidth: 2, backgroundColor: Colors.primary + '10' }];
-                  }
-
-                  if (isAnswering) {
-                    const isCorrect = currentQ.correct_indices?.includes(idx);
-                    if (isCorrect) {
-                      btnStyle = [styles.optionBtn, styles.optionCorrect];
-                      textStyle = [styles.optionText, { color: '#FFFFFF' }];
-                    } else if (isSelected) {
-                      btnStyle = [styles.optionBtn, styles.optionWrong];
-                      textStyle = [styles.optionText, styles.optionTextWhite];
+                    if (isSelected) {
+                      cardStyle = [styles.synonymGridCard, styles.synonymGridCardSelected];
                     }
-                  }
-                } else {
-                  if (selectedOption !== null) {
-                    let isCurrentCorrect = (idx === currentQ.correct_index);
 
-                    // Text match fallback
-                    if (!isCurrentCorrect) {
-                      const selectedTextTrimmed = optText.split('=')[0].trim().toLowerCase();
-                      const expectedAnswerTrimmed = (currentQ.answer || '').split('=')[0].trim().toLowerCase();
-                      if (selectedTextTrimmed && expectedAnswerTrimmed && selectedTextTrimmed === expectedAnswerTrimmed) {
-                        isCurrentCorrect = true;
+                    if (isAnswering) {
+                      const isCorrect = currentQ.correct_indices?.includes(idx);
+                      if (isCorrect) {
+                        cardStyle = [styles.synonymGridCard, styles.synonymGridCardCorrect];
+                        textStyle = [styles.synonymGridCardText, styles.synonymGridCardTextWhite];
+                      } else if (isSelected) {
+                        cardStyle = [styles.synonymGridCard, styles.synonymGridCardWrong];
+                        textStyle = [styles.synonymGridCardText, styles.synonymGridCardTextWhite];
                       }
                     }
 
-                    if (isCurrentCorrect) {
-                      btnStyle = [styles.optionBtn, styles.optionCorrect];
-                      textStyle = [styles.optionText, { color: '#FFFFFF' }];
-                    } else if (idx === selectedOption) {
-                      btnStyle = [styles.optionBtn, styles.optionWrong];
-                      textStyle = [styles.optionText, styles.optionTextWhite];
+                    return (
+                      <TouchableOpacity
+                        key={idx}
+                        style={cardStyle}
+                        activeOpacity={0.7}
+                        onPress={() => handleSelectMultiOption(idx)}
+                        disabled={isAnswering}
+                      >
+                        <Text style={textStyle}>{opt}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : (
+                <View style={styles.optionsContainer}>
+                  {(currentQ.options_rich || currentQ.options.map((t: string) => ({ text: t, image_url: null }))).map((opt: any, idx: number) => {
+                    const optText = typeof opt === 'string' ? opt : opt.text;
+                    const optImg = typeof opt === 'string' ? null : opt.image_url;
+
+                    const isSynonymModeLocal = currentQ.question_type === 'synonym_match' || currentQ.question_type === 'synonym_recognition_grid';
+                    let btnStyle: any = styles.optionBtn;
+                    let textStyle: any = styles.optionText;
+
+                    if (isSynonymModeLocal) {
+                      const isSelected = selectedOptions.includes(idx);
+                      if (isSelected) {
+                        btnStyle = [styles.optionBtn, { borderColor: Colors.primary, borderWidth: 2, backgroundColor: Colors.primary + '10' }];
+                      }
+
+                      if (isAnswering) {
+                        const isCorrect = currentQ.correct_indices?.includes(idx);
+                        if (isCorrect) {
+                          btnStyle = [styles.optionBtn, styles.optionCorrect];
+                          textStyle = [styles.optionText, { color: '#FFFFFF' }];
+                        } else if (isSelected) {
+                          btnStyle = [styles.optionBtn, styles.optionWrong];
+                          textStyle = [styles.optionText, styles.optionTextWhite];
+                        }
+                      }
+                    } else {
+                      if (selectedOption !== null) {
+                        let isCurrentCorrect = (idx === currentQ.correct_index);
+
+                        // Text match fallback
+                        if (!isCurrentCorrect) {
+                          const selectedTextTrimmed = optText.split('=')[0].trim().toLowerCase();
+                          const expectedAnswerTrimmed = (currentQ.answer || '').split('=')[0].trim().toLowerCase();
+                          if (selectedTextTrimmed && expectedAnswerTrimmed && selectedTextTrimmed === expectedAnswerTrimmed) {
+                            isCurrentCorrect = true;
+                          }
+                        }
+
+                        if (isCurrentCorrect) {
+                          btnStyle = [styles.optionBtn, styles.optionCorrect];
+                          textStyle = [styles.optionText, { color: '#FFFFFF' }];
+                        } else if (idx === selectedOption) {
+                          btnStyle = [styles.optionBtn, styles.optionWrong];
+                          textStyle = [styles.optionText, styles.optionTextWhite];
+                        }
+                      }
                     }
-                  }
-                }
 
-                return (
-                  <TouchableOpacity
-                    key={idx}
-                    style={[btnStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
-                    activeOpacity={0.7}
-                    onPress={() => isSynonymMode ? handleSelectMultiOption(idx) : handleSelectOption(idx)}
-                    disabled={isAnswering || selectedOption !== null}
-                  >
-                    <Text style={[textStyle, { flex: 1, textAlign: 'left' }]}>{optText.split('=')[0].trim()}</Text>
-                    {optImg ? (
-                      <Image
-                        source={{ uri: optImg }}
-                        style={[styles.optionImg, { marginLeft: 12 }]}
-                        resizeMode="cover"
-                      />
-                    ) : null}
-                  </TouchableOpacity>
-                );
-              })}
+                    return (
+                      <TouchableOpacity
+                        key={idx}
+                        style={[btnStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                        activeOpacity={0.7}
+                        onPress={() => isSynonymModeLocal ? handleSelectMultiOption(idx) : handleSelectOption(idx)}
+                        disabled={isAnswering || selectedOption !== null}
+                      >
+                        <Text style={[textStyle, { flex: 1, textAlign: 'left' }]}>{optText.split('=')[0].trim()}</Text>
+                        {optImg ? (
+                          <Image
+                            source={{ uri: optImg }}
+                            style={[styles.optionImg, { marginLeft: 12 }]}
+                            resizeMode="cover"
+                          />
+                        ) : null}
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
 
-              {currentQ.question_type === 'synonym_match' && (
+              {isSynonymMode && (
                 <TouchableOpacity
-                  style={[styles.submitTypingBtn, (selectedOptions.length === 0 || isAnswering) && styles.submitTypingBtnDisabled, { marginTop: 20 }]}
+                  style={[styles.submitTypingBtn, (selectedOptions.length === 0 || isAnswering) && styles.submitTypingBtnDisabled, { marginTop: 20, marginHorizontal: 24, width: 'auto' }]}
                   onPress={handleMultiChoiceSubmit}
                   disabled={selectedOptions.length === 0 || isAnswering}
                 >
                   <Text style={styles.submitTypingText}>Kiểm tra đáp án</Text>
                 </TouchableOpacity>
               )}
-            </View>
+            </>
           )
         )}
       </ScrollView>
@@ -1382,10 +1383,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
         isSkipped={isSkipped}
         currentQ={currentQ}
         lastUserAnswerText={lastUserAnswerText}
+        expectedAnswerText={lastExpectedAnswerText}
         handleNextQuestion={handleNextQuestion}
         onDismiss={() => setShowResultPopup(false)}
-        onToggleFlag={(vocab) => toggleFlagVocab(vocab)}
-        isFlagged={flaggedVocabs.some(v => v.id === currentQ.vocab_id)}
         styles={styles}
         navigation={navigation}
       />

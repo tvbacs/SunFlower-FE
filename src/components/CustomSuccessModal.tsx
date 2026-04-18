@@ -10,7 +10,7 @@ interface CustomSuccessModalProps {
   message: string;
   onConfirm: () => void;
   confirmText?: string;
-  type?: 'success' | 'error';
+  type?: 'success' | 'error' | 'info';
 }
 
 export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
@@ -52,17 +52,23 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
     <Modal visible={visible} transparent animationType="none" onRequestClose={onConfirm}>
       <Animated.View style={[styles.overlay, { opacity: opacityValue }]}>
         <Animated.View style={[styles.alertBox, { transform: [{ scale: scaleValue }] }]}>
-          <View style={[styles.iconContainer, { backgroundColor: type === 'success' ? '#E8F5E9' : '#FFEBEE' }]}>
+          <View style={[
+            styles.iconContainer, 
+            { backgroundColor: type === 'success' ? '#E8F5E9' : type === 'error' ? '#FFEBEE' : '#E3F2FD' }
+          ]}>
             <Ionicons
-              name={type === 'success' ? 'checkmark-circle' : 'close-circle'}
+              name={type === 'success' ? 'checkmark-circle' : type === 'error' ? 'close-circle' : 'information-circle'}
               size={64}
-              color={type === 'success' ? '#4CAF50' : '#F44336'}
+              color={type === 'success' ? '#4CAF50' : type === 'error' ? '#F44336' : '#2196F3'}
             />
           </View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
           <TouchableOpacity
-            style={[styles.btn, { backgroundColor: type === 'success' ? Colors.primary : '#F44336' }]}
+            style={[
+              styles.btn, 
+              { backgroundColor: type === 'success' ? Colors.primary : type === 'error' ? '#F44336' : '#2196F3' }
+            ]}
             onPress={onConfirm}
             activeOpacity={0.8}
           >

@@ -25,6 +25,11 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
 
   // Deck State
   const [cards, setCards] = useState<any[]>([]);
+  const cardsRef = useRef<any[]>([]);
+
+  useEffect(() => {
+    cardsRef.current = cards;
+  }, [cards]);
 
   useEffect(() => {
     if (vocabs && vocabs.length > 0) {
@@ -94,7 +99,7 @@ export const FlashcardGameScreen = ({ route, navigation }: any) => {
       flipAnim.setValue(0);
       
       setCurrentIndex(prev => {
-        if (prev + 1 >= cards.length) {
+        if (prev + 1 >= cardsRef.current.length) {
           setIsGameOver(true);
         }
         return prev + 1;
