@@ -69,6 +69,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const removeFlaggedVocab = useVocabEditStore(state => state.removeFlaggedVocab);
   const flaggedVocabs = useVocabEditStore(state => state.flaggedVocabs);
 
+  // Hard Word tracking: maps vocab_id -> number of times wrong in this session
+  const [wrongCountMap, setWrongCountMap] = useState<Record<string, number>>({});
+
   // Survey & Preview States
   const [showPreview, setShowPreview] = useState(false);
   const [showReviewSurvey, setShowReviewSurvey] = useState(false);
@@ -132,6 +135,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       setIsFinished(false);
       setCurrentIndex(0);
       setScore(0);
+      setWrongCountMap({});
       sessionAnswersRef.current = [];
       let url = `${ENDPOINTS.API_URL}/vocabulary/session?`;
       if (topicId === 'golden' || mode === 'golden_time') url += `mode=golden_time`;
@@ -145,6 +149,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (data.success) {
         let sessionQuestions = data.data;
         const isReviewSession = mode === 'review' || mode === 'golden_time' || topicId === 'golden';
+
+        // Remove listening questions as requested
+        sessionQuestions = sessionQuestions.filter((q: any) => q.question_type !== 'listen_and_write');
 
         if (isReviewSession) {
           sessionQuestions = sessionQuestions.filter((q: any) => q.question_type !== 'image_to_target_word');
@@ -210,10 +217,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
         };
         // Replace in uniqueVocabs list
         setUniqueVocabs(prev => prev.map(v => v.id === vocabId ? newVocab : v));
-        // Remove old vocab questions and add new ones
+        // Remove old vocab questions and add new ones (filtering out listening questions)
+        const newQuestions = data.data.filter((q: any) => q.question_type !== 'listen_and_write');
         setQuestions(prev => [
           ...prev.filter((q: any) => q.vocab_id !== vocabId),
-          ...data.data
+          ...newQuestions
         ]);
       }
     } catch (e) {
@@ -254,7 +262,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       const q = questions[currentIndex];
       
       // Auto-speak when moving to a new question
-      if (!showPreview && !showReviewSurvey && q && (q.question_type === 'meaning_to_word' || q.question_type === 'word_to_meaning' || q.question_type === 'image_to_target_word' || q.question_type === 'listen_and_write' || q.question_type === 'recall')) {
+      if (!showPreview && !showReviewSurvey && q && (q.question_type === 'meaning_to_word' || q.question_type === 'word_to_meaning' || q.question_type === 'image_to_target_word' || q.question_type === 'recall')) {
         if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
         const wordToSpeak = q.root_word ? q.root_word : (q.answer || q.target_word);
         speakTimerRef.current = setTimeout(() => speak(wordToSpeak), 100);
@@ -350,6 +358,35 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setTypedAnswer(word);
   };
 
+  const injectSmartRepetition = (failedQ: any) => {
+    setQuestions(prev => {
+      const newQuestions = [...prev];
+      
+      // 1. Chèn lại một câu hỏi "Gợi nhớ" (Recall) sau khoảng 3-4 câu nữa (Trí nhớ ngắn hạn)
+      const shortTermType = (failedQ.question_type === 'word_to_meaning' || failedQ.question_type === 'meaning_to_word') 
+        ? 'recall' 
+        : failedQ.question_type;
+
+      const shortTermQ = { 
+        ...failedQ, 
+        question_type: shortTermType,
+        isReinforcement: true 
+      };
+
+      const reinforcementIndex = currentIndex + 4;
+      if (reinforcementIndex < newQuestions.length) {
+        newQuestions.splice(reinforcementIndex, 0, shortTermQ);
+      } else {
+        newQuestions.push(shortTermQ);
+      }
+
+      // 2. Chèn lại câu hỏi gốc vào cuối danh sách (Kiểm tra lại lần cuối)
+      newQuestions.push({ ...failedQ, isReinforcement: true });
+      
+      return newQuestions;
+    });
+  };
+
 
 
   const handleSelectOption = async (index: number) => {
@@ -387,7 +424,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
       playCorrectSound();
     } else {
       playFailSound();
-      setQuestions(prev => [...prev, q]);
+      injectSmartRepetition(q);
+      if (q.vocab_id) {
+        setWrongCountMap(prev => ({ ...prev, [q.vocab_id]: (prev[q.vocab_id] || 0) + 1 }));
+      }
     }
     sessionAnswersRef.current.push({ vocab_id: q.vocab_id, is_correct: isCorrect });
     setIsLastAnswerCorrect(isCorrect);
@@ -455,7 +495,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
       playCorrectSound();
     } else {
       playFailSound();
-      setQuestions(prev => [...prev, q]);
+      injectSmartRepetition(q);
+      if (q.vocab_id) {
+        setWrongCountMap(prev => ({ ...prev, [q.vocab_id]: (prev[q.vocab_id] || 0) + 1 }));
+      }
     }
     sessionAnswersRef.current.push({ vocab_id: q.vocab_id, is_correct: isCorrect });
     setIsLastAnswerCorrect(isCorrect);
@@ -490,7 +533,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
       playCorrectSound();
     } else {
       playFailSound();
-      setQuestions(prev => [...prev, q]);
+      injectSmartRepetition(q);
+      if (q.vocab_id) {
+        setWrongCountMap(prev => ({ ...prev, [q.vocab_id]: (prev[q.vocab_id] || 0) + 1 }));
+      }
     }
     sessionAnswersRef.current.push({ vocab_id: q.vocab_id, is_correct: isCorrect });
     setIsLastAnswerCorrect(isCorrect);
@@ -815,15 +861,14 @@ export const QuizScreen = ({ route, navigation }: any) => {
     );
   }
 
-  const isTypingMode = currentQ.question_type === 'meaning_to_word' || currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'listen_and_write' || currentQ.question_type === 'fill_blank' || currentQ.question_type === 'recall';
-  const isListenMode = currentQ.question_type === 'listen_and_write';
+  const isTypingMode = currentQ.question_type === 'meaning_to_word' || currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'fill_blank' || currentQ.question_type === 'recall';
 
   const hasOptions = currentQ.options && currentQ.options.length > 0;
   const isSynonymMode = currentQ.question_type === 'synonym_match' || currentQ.question_type === 'synonym_recognition_grid';
   const isRecallMode = currentQ.question_type === 'recall';
   
-  // We show them only in typing-based screens (excluding listening and MCQ).
-  const shouldShowSynonyms = !isListenMode && !isSynonymMode && !hasOptions && !showReviewSurvey;
+  // We show them only in typing-based screens (excluding MCQ).
+  const shouldShowSynonyms = !isSynonymMode && !hasOptions && !showReviewSurvey;
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -854,7 +899,33 @@ export const QuizScreen = ({ route, navigation }: any) => {
             {/* Question Header & Image */}
             <View style={styles.questionContainer}>
 
-          {currentQ.image_url && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'listen_and_write' && currentQ.question_type !== 'fill_blank' ? (
+          {/* ⚡ Hard Word Badge — shown if user got this wrong ≥ 2 times */}
+          {currentQ.vocab_id && (wrongCountMap[currentQ.vocab_id] || 0) >= 2 && (
+            <View style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              alignSelf: 'flex-start',
+              backgroundColor: '#FFF1F2',
+              borderRadius: 20,
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              marginBottom: 10,
+              borderWidth: 1.5,
+              borderColor: '#FCA5A5',
+              gap: 5,
+            }}>
+              <Text style={{ fontSize: 14 }}>⚡</Text>
+              <Text style={{
+                fontSize: 12,
+                fontWeight: '800',
+                color: '#DC2626',
+                textTransform: 'uppercase',
+                letterSpacing: 0.8,
+              }}>Từ khó — sai {wrongCountMap[currentQ.vocab_id]} lần</Text>
+            </View>
+          )}
+
+          {currentQ.image_url && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' ? (
             <Image source={{ uri: currentQ.image_url }} style={styles.qImage} resizeMode="cover" />
           ) : null}
 
@@ -906,7 +977,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           ) : null}
 
           {/* Consolidated Hint Card */}
-          {currentQ.question_type !== 'word_to_meaning' && !isSynonymMode && currentQ.question_type !== 'fill_blank' && currentQ.question_type !== 'listen_and_write' && (currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
+          {currentQ.question_type !== 'word_to_meaning' && !isSynonymMode && currentQ.question_type !== 'fill_blank' && (currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
             <View style={[styles.hintBlock, { marginTop: 15, flexDirection: 'row', alignItems: 'center' }]}>
               <View style={{ flex: 1, paddingRight: 0 }}>
                 {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && (
@@ -1004,89 +1075,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         </View>
 
         {/* Input Area */}
-        {isListenMode ? (
-          <View style={styles.listenSection}>
-            <View style={styles.listenAudioCard}>
-              <View style={styles.audioWaveContainer}>
-                <Ionicons name="stats-chart" size={40} color={Colors.primary + '30'} />
-                <Ionicons name="stats-chart" size={60} color={Colors.primary + '40'} />
-                <Ionicons name="stats-chart" size={40} color={Colors.primary + '30'} />
-              </View>
-
-              <TouchableOpacity
-                style={styles.listenBigBtn}
-                onPress={() => speak(currentQ.answer || currentQ.target_word)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.listenBigBtnInner}>
-                  <Ionicons name="volume-high" size={40} color="#FFFFFF" />
-                </View>
-              </TouchableOpacity>
-
-              <Text style={styles.listenInstruction}>Chạm để nghe lại</Text>
-            </View>
-
-            {quizHint ? (
-              <View style={styles.inlineHintBox}>
-                <Text style={styles.inlineHintText}>{quizHint}</Text>
-              </View>
-            ) : null}
-
-            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
-              <View style={[styles.inputWrapper, { flex: 1, marginTop: 0 }]}>
-                <TextInput
-                  style={styles.typingInput}
-                  placeholder="Viết lại từ vừa nghe..."
-                  placeholderTextColor="#999"
-                  value={typedAnswer}
-                  onChangeText={setTypedAnswer}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  onSubmitEditing={handleTypingSubmit}
-                />
-              </View>
-              <TouchableOpacity
-                style={{
-                  marginLeft: 12,
-                  width: 64,
-                  height: 64,
-                  borderRadius: 20,
-                  backgroundColor: !quizHint ? '#FFFBEB' : '#FEF3C7',
-                  justifyContent: 'center',
-                  alignItems: 'center',
-                  borderWidth: 1.5,
-                  borderColor: !quizHint ? '#FEF3C7' : '#FDE68A'
-                }}
-                onPress={() => {
-                  const fullWord = currentQ.answer.split('=')[0].trim();
-                  const indicesToShow = new Set([0, 1]);
-                  if (fullWord.length > 4) indicesToShow.add(3);
-                  if (fullWord.length > 6) indicesToShow.add(5);
-                  if (fullWord.length > 8) indicesToShow.add(7);
-
-                  const interleaved = fullWord.split('').map((char: string, i: number) => {
-                    if (char === ' ') return '  ';
-                    return indicesToShow.has(i) ? char : '_';
-                  }).join(' ');
-                  setQuizHint(interleaved);
-                }}
-              >
-                <Ionicons
-                  name={!quizHint ? "bulb-outline" : "eye-outline"}
-                  size={28}
-                  color={!quizHint ? "#D97706" : "#B45309"}
-                />
-              </TouchableOpacity>
-            </View>
-            <TouchableOpacity
-              style={[styles.submitTypingBtn, !typedAnswer.trim() && styles.submitTypingBtnDisabled]}
-              onPress={handleTypingSubmit}
-              disabled={isAnswering || !typedAnswer.trim()}
-            >
-              {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={[styles.submitTypingText, !typedAnswer.trim() && styles.submitTypingTextDisabled]}>Kiểm tra</Text>}
-            </TouchableOpacity>
-          </View>
-        ) : isTypingMode ? (
+        {isTypingMode ? (
           <View style={styles.typingSection}>
             {currentQ.question_type === 'fill_blank' ? (
               <View style={styles.sentenceBuilderContainer}>
