@@ -639,63 +639,66 @@ export const QuizScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const finishSession = async (finalScore?: number) => {
-    setIsTransitioning(true);
-    setIsSubmittingSession(true);
-    try {
-      const words = sessionAnswersRef.current.map(a => ({
-        vocab_id: a.vocab_id,
-        is_correct_overall: a.is_correct
-      }));
-      // Use finalScore passed in (computed from ref) to avoid stale closure on score state
-      const totalCorrect = finalScore !== undefined ? finalScore : score;
-      const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
+  const finishSession = (finalScore?: number) => {
+    const totalCorrect = finalScore !== undefined ? finalScore : sessionAnswersRef.current.filter(a => a.is_correct).length;
+
+    // Deduplicate answers: keep the LAST result per vocab_id
+    // (người dùng có thể trả lời cùng một từ nhiều lần do Smart Repetition)
+    const lastAnswerMap = new Map<string, boolean>();
+    sessionAnswersRef.current.forEach(a => {
+      lastAnswerMap.set(a.vocab_id, a.is_correct);
+    });
+    const deduplicatedWords = Array.from(lastAnswerMap.entries()).map(([vocab_id, is_correct]) => ({
+      vocab_id,
+      is_correct_overall: is_correct,
+    }));
+
+    // Tính XP ngay trên local để hiển thị ngay, không cần chờ server
+    const POINTS_PER_CORRECT = 10;
+    const localPoints = totalCorrect * POINTS_PER_CORRECT;
+    setPointsEarned(localPoints);
+
+    // Fire-and-forget: gửi lên server trong nền, không block UI
+    if (mode !== 'review') {
+      axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
         total_correct: totalCorrect,
-        words,
+        words: deduplicatedWords,
         mode
       }, {
         headers: { Authorization: `Bearer ${token}` },
         timeout: 15000
-      });
-      
-      if (res.data?.success && res.data?.data?.points_earned !== undefined) {
-        setPointsEarned(res.data.data.points_earned);
-      }
-    } catch (error) {
-      console.error('Lỗi khi submit session:', error);
-    } finally {
-      setIsTransitioning(false);
-      setIsSubmittingSession(false);
-      
-      if (!hasPlayedMinigame && questions.length > 0) {
-        setHasPlayedMinigame(true);
-        shouldShowResultOnFocusRef.current = true;
-        
-        // Prepare unique vocabs for matching game
-        const uniqueVocabsMap = new Map();
-        questions.forEach(q => {
-          if (!uniqueVocabsMap.has(q.vocab_id)) {
-            uniqueVocabsMap.set(q.vocab_id, {
-              _id: q.vocab_id,
-              target_word: q.target_word,
-              native_meaning: q.native_meaning,
-              type: q.type
-            });
-          }
-        });
-        const sessionVocabs = Array.from(uniqueVocabsMap.values());
+      }).catch(e => console.error('Lỗi submit session (background):', e));
+    }
 
-        navigation.navigate('MatchingGame', {
-          topicId: topicId,
-          title: 'Củng cố kiến thức',
-          vocabs: sessionVocabs,
-          duration: 15,
-          mode: 'reinforcement'
-        });
-      } else {
-        setIsFinished(true);
-        playApplauseSound();
-      }
+    // Chuyển màn hình NGAY, không chờ server
+    if (!hasPlayedMinigame && questions.length > 0) {
+      setHasPlayedMinigame(true);
+      shouldShowResultOnFocusRef.current = true;
+
+      // Prepare unique vocabs for matching game
+      const uniqueVocabsMap = new Map();
+      questions.forEach(q => {
+        if (!uniqueVocabsMap.has(q.vocab_id)) {
+          uniqueVocabsMap.set(q.vocab_id, {
+            _id: q.vocab_id,
+            target_word: q.target_word,
+            native_meaning: q.native_meaning,
+            type: q.type
+          });
+        }
+      });
+      const sessionVocabs = Array.from(uniqueVocabsMap.values());
+
+      navigation.navigate('MatchingGame', {
+        topicId: topicId,
+        title: 'Củng cố kiến thức',
+        vocabs: sessionVocabs,
+        duration: 15,
+        mode: 'reinforcement'
+      });
+    } else {
+      setIsFinished(true);
+      playApplauseSound();
     }
   };
 
@@ -803,12 +806,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
     );
   }
 
-  if (isTransitioning) return (
-    <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-      <ActivityIndicator size="large" color={Colors.primary} />
-      <Text style={{ textAlign: 'center', marginTop: 14, color: '#999', fontSize: 15 }}>Đang lưu kết quả...</Text>
-    </View>
-  );
+
+
 
   if (loading) return (
     <View style={[styles.container, { justifyContent: 'center' }]}>
