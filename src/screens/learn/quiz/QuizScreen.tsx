@@ -658,48 +658,53 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const localPoints = totalCorrect * POINTS_PER_CORRECT;
     setPointsEarned(localPoints);
 
-    // Fire-and-forget: gửi lên server trong nền, không block UI
-    if (mode !== 'review') {
-      axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
-        total_correct: totalCorrect,
-        words: deduplicatedWords,
-        mode
-      }, {
-        headers: { Authorization: `Bearer ${token}` },
-        timeout: 15000
-      }).catch(e => console.error('Lỗi submit session (background):', e));
-    }
+    // Gửi kết quả lên server và CHỜ NGẮN (để DB kịp commit trước khi Home refresh)
+    // Nếu quá 3s hoặc lỗi → vẫn tiếp tục, không block người dùng
+    const submitPromise = mode !== 'review'
+      ? axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
+          total_correct: totalCorrect,
+          words: deduplicatedWords,
+          mode
+        }, {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 8000
+        }).catch(e => console.error('Lỗi submit session:', e))
+      : Promise.resolve();
 
-    // Chuyển màn hình NGAY, không chờ server
-    if (!hasPlayedMinigame && questions.length > 0) {
-      setHasPlayedMinigame(true);
-      shouldShowResultOnFocusRef.current = true;
+    const timeoutPromise = new Promise(resolve => setTimeout(resolve, 3000));
 
-      // Prepare unique vocabs for matching game
-      const uniqueVocabsMap = new Map();
-      questions.forEach(q => {
-        if (!uniqueVocabsMap.has(q.vocab_id)) {
-          uniqueVocabsMap.set(q.vocab_id, {
-            _id: q.vocab_id,
-            target_word: q.target_word,
-            native_meaning: q.native_meaning,
-            type: q.type
-          });
-        }
-      });
-      const sessionVocabs = Array.from(uniqueVocabsMap.values());
+    // Race: nếu submit xong trước 3s thì navigate ngay, không thì 3s sau cũng navigate
+    Promise.race([submitPromise, timeoutPromise]).then(() => {
+      if (!hasPlayedMinigame && questions.length > 0) {
+        setHasPlayedMinigame(true);
+        shouldShowResultOnFocusRef.current = true;
 
-      navigation.navigate('MatchingGame', {
-        topicId: topicId,
-        title: 'Củng cố kiến thức',
-        vocabs: sessionVocabs,
-        duration: 15,
-        mode: 'reinforcement'
-      });
-    } else {
-      setIsFinished(true);
-      playApplauseSound();
-    }
+        // Prepare unique vocabs for matching game
+        const uniqueVocabsMap = new Map();
+        questions.forEach(q => {
+          if (!uniqueVocabsMap.has(q.vocab_id)) {
+            uniqueVocabsMap.set(q.vocab_id, {
+              _id: q.vocab_id,
+              target_word: q.target_word,
+              native_meaning: q.native_meaning,
+              type: q.type
+            });
+          }
+        });
+        const sessionVocabs = Array.from(uniqueVocabsMap.values());
+
+        navigation.navigate('MatchingGame', {
+          topicId: topicId,
+          title: 'Củng cố kiến thức',
+          vocabs: sessionVocabs,
+          duration: 15,
+          mode: 'reinforcement'
+        });
+      } else {
+        setIsFinished(true);
+        playApplauseSound();
+      }
+    });
   };
 
   const handleEditVocab = (vocab: any) => {
