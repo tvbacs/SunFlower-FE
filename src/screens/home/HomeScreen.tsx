@@ -718,8 +718,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
                         >
                           {isMine && (
                             <View style={styles.communityCardBadge}>
-                              <Ionicons name="person" size={12} color={Colors.primary} />
-                              <Text style={styles.communityCardBadgeText}>Của bạn</Text>
+                              <Ionicons name="person" size={12} color="#D97706" />
+                              <Text style={[styles.communityCardBadgeText, { color: '#D97706' }]}>Của bạn</Text>
                             </View>
                           )}
                           {!isMine && topic.is_cloned && (
@@ -811,34 +811,48 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   </TouchableOpacity>
                 </View>
 
-                <TouchableOpacity
-                  style={styles.goldButton}
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    if (goldenTimeCount > 0) {
-                      navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
-                    } else {
-                      navigation.navigate('Learn');
-                    }
-                  }}
-                >
-                  <Ionicons name="flash" size={44} color="#000" />
-                  <Text style={styles.goldButtonText}>
-                    {goldenTimeCount > 0
-                      ? `${goldenTimeCount} từ`
-                      : (vocabStats?.learnedCount > 0 ? 'Đã ôn tập' : 'Chưa có từ')}
-                  </Text>
-                  <Text style={styles.goldButtonSub}>
-                    {goldenTimeCount > 0
-                      ? 'Bắt đầu ôn ngay!'
-                      : (vocabStats?.learnedCount > 0
-                        ? (vocabStats?.next_golden_time
-                          ? `Lần tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}`
-                          : 'Hoàn thành rồi!')
-                        : 'Hãy học từ vựng trước')
-                    }
-                  </Text>
-                </TouchableOpacity>
+                <Animated.View style={[styles.goldButton, { padding: 0, transform: [{ scale: goldenTimeScale }] }]}>
+                  <TouchableOpacity
+                    style={{ flex: 1, width: '100%', justifyContent: 'center', alignItems: 'center', padding: 24 }}
+                    activeOpacity={0.8}
+                    onPressIn={handleGoldenTimePressIn}
+                    onPressOut={handleGoldenTimePressOut}
+                    onPress={() => {
+                      if (goldenTimeCount > 0) {
+                        navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
+                      } else {
+                        navigation.navigate('Learn');
+                      }
+                    }}
+                  >
+                    {goldenTimeCount > 0 && (
+                      <View style={{
+                        position: 'absolute', top: -10, right: -5,
+                        backgroundColor: '#EF4444', paddingHorizontal: 20, paddingVertical: 6,
+                        borderRadius: 16, borderWidth: 2, borderColor: '#FFF', zIndex: 10,
+                        shadowColor: '#EF4444', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 6
+                      }}>
+                        <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.5 }}>🔥 Khẩn Cấp!</Text>
+                      </View>
+                    )}
+                    <Ionicons name="flash" size={44} color={goldenTimeCount > 0 ? "#EF4444" : "#000"} />
+                    <Text style={[styles.goldButtonText, goldenTimeCount > 0 && { color: '#EF4444' }]}>
+                      {goldenTimeCount > 0
+                        ? `${goldenTimeCount} từ`
+                        : (vocabStats?.learnedCount > 0 ? 'Đã ôn tập' : 'Chưa có từ')}
+                    </Text>
+                    <Text style={styles.goldButtonSub}>
+                      {goldenTimeCount > 0
+                        ? 'Não bộ sắp quên từ này!'
+                        : (vocabStats?.learnedCount > 0
+                          ? (vocabStats?.next_golden_time
+                            ? `Lần tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}`
+                            : 'Hoàn thành rồi!')
+                          : 'Hãy học từ vựng trước')
+                      }
+                    </Text>
+                  </TouchableOpacity>
+                </Animated.View>
               </View>
 
               {/* AI FLASHCARDS BANNER */}
@@ -1296,11 +1310,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 24,
   },
   actionLeftCol: {
-    flex: 1.2,
+    flex: 1.0,
     gap: 12,
   },
   goldButton: {
-    flex: 1.1,
+    flex: 1.3,
     backgroundColor: '#FFD700',
     borderRadius: 40,
     padding: 24,
