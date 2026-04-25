@@ -747,7 +747,7 @@ export const getStyles = (Colors: any) => StyleSheet.create({
     paddingHorizontal: 16,
   },
   sentenceViMain: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: '800',
     color: '#1E293B',
     marginBottom: 16,

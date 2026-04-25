@@ -1279,7 +1279,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           {currentQ.question_type !== 'word_to_meaning' && !isSynonymMode && (currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
             <View style={[styles.hintBlock, { marginTop: 15, flexDirection: 'row', alignItems: 'center' }]}>
               <View style={{ flex: 1, paddingRight: 0 }}>
-                {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && (
+                {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && (
                   <View style={[styles.nativeMeaningContainer, { marginBottom: 8 }]}>
                     <Text style={styles.nativeMeaning}>
                       <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>VNese : </Text>
