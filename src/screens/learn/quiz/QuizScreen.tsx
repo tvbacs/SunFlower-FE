@@ -62,6 +62,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [isFinished, setIsFinished] = useState(false);
   const [pointsEarned, setPointsEarned] = useState(0);
   const [isSubmittingSession, setIsSubmittingSession] = useState(false);
+  const [submitError, setSubmitError] = useState(false);
   const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
   const shouldShowResultOnFocusRef = useRef(false);
   const isFinishedRef = useRef(false);
@@ -802,70 +803,78 @@ export const QuizScreen = ({ route, navigation }: any) => {
   };
 
   const finishSession = async (finalScore?: number) => {
-    setIsTransitioning(true);
-    setIsSubmittingSession(true);
-    try {
-      // 1. Deduplicate: Chỉ lấy kết quả cuối cùng của mỗi từ (quan trọng khi có Smart Repetition)
-      const lastAnswerMap = new Map();
-      sessionAnswersRef.current.forEach(a => {
-        lastAnswerMap.set(a.vocab_id, a.is_correct);
-      });
-      
-      const deduplicatedWords = Array.from(lastAnswerMap.entries()).map(([vocab_id, is_correct]) => ({
-        vocab_id,
-        is_correct_overall: is_correct
-      }));
+    // 1. Prepare data for submission
+    const lastAnswerMap = new Map();
+    sessionAnswersRef.current.forEach(a => {
+      lastAnswerMap.set(a.vocab_id, a.is_correct);
+    });
+    
+    const deduplicatedWords = Array.from(lastAnswerMap.entries()).map(([vocab_id, is_correct]) => ({
+      vocab_id,
+      is_correct_overall: is_correct
+    }));
 
-      // 2. Tính điểm thực tế dựa trên số câu đúng (ground truth)
-      const totalCorrect = finalScore !== undefined ? finalScore : sessionAnswersRef.current.filter(a => a.is_correct).length;
-      
-      const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
-        total_correct: totalCorrect,
-        words: deduplicatedWords,
-        mode
-      }, {
-        headers: { Authorization: `Bearer ${token}` },
-        timeout: 20000 // Tăng timeout cho chắc chắn
-      });
-      
-      if (res.data?.success && res.data?.data?.points_earned !== undefined) {
-        setPointsEarned(res.data.data.points_earned);
-      }
-    } catch (error) {
-      console.error('Lỗi khi submit session:', error);
-    } finally {
-      setIsTransitioning(false);
-      setIsSubmittingSession(false);
-      
-      if (!hasPlayedMinigame && questions.length > 0) {
-        setHasPlayedMinigame(true);
-        shouldShowResultOnFocusRef.current = true;
+    const totalCorrect = finalScore !== undefined ? finalScore : sessionAnswersRef.current.filter(a => a.is_correct).length;
+
+    // 2. TRIGGER SUBMISSION (BUT DON'T AWAIT IT FOR NAVIGATION)
+    const performSubmit = async () => {
+      setIsSubmittingSession(true);
+      setSubmitError(false);
+      try {
+        const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
+          total_correct: totalCorrect,
+          words: deduplicatedWords,
+          mode
+        }, {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 25000
+        });
         
-        // Prepare unique vocabs for matching game
-        const uniqueVocabsMap = new Map();
-        questions.forEach(q => {
-          if (!uniqueVocabsMap.has(q.vocab_id)) {
-            uniqueVocabsMap.set(q.vocab_id, {
-              _id: q.vocab_id,
-              target_word: q.target_word,
-              native_meaning: q.native_meaning,
-              type: q.type
-            });
-          }
-        });
-        const sessionVocabs = Array.from(uniqueVocabsMap.values());
-
-        navigation.navigate('MatchingGame', {
-          topicId: topicId,
-          title: 'Củng cố kiến thức',
-          vocabs: sessionVocabs,
-          duration: 15,
-          mode: 'reinforcement'
-        });
-      } else {
-        setIsFinished(true);
-        playApplauseSound();
+        if (res.data?.success && res.data?.data?.points_earned !== undefined) {
+          setPointsEarned(res.data.data.points_earned);
+        }
+        setSubmitError(false);
+      } catch (error) {
+        console.error('Lỗi khi submit session (background):', error);
+        setSubmitError(true);
+      } finally {
+        setIsSubmittingSession(false);
       }
+    };
+
+    // Start submission in background
+    performSubmit();
+
+    // 3. NAVIGATE IMMEDIATELY TO MINIGAME OR FINISH
+    setIsTransitioning(false);
+    
+    if (!hasPlayedMinigame && questions.length > 0) {
+      setHasPlayedMinigame(true);
+      shouldShowResultOnFocusRef.current = true;
+      
+      const uniqueVocabsMap = new Map();
+      questions.forEach(q => {
+        if (!uniqueVocabsMap.has(q.vocab_id)) {
+          uniqueVocabsMap.set(q.vocab_id, {
+            _id: q.vocab_id,
+            target_word: q.target_word,
+            native_meaning: q.native_meaning,
+            type: q.type
+          });
+        }
+      });
+      const sessionVocabs = Array.from(uniqueVocabsMap.values());
+
+      navigation.navigate('MatchingGame', {
+        topicId: topicId,
+        title: 'Củng cố kiến thức',
+        vocabs: sessionVocabs,
+        duration: 15,
+        mode: 'reinforcement'
+      });
+    } else {
+      setIsFinished(true);
+      playApplauseSound();
     }
   };
 
@@ -1719,6 +1728,55 @@ export const QuizScreen = ({ route, navigation }: any) => {
         styles={styles}
         navigation={navigation}
       />
+        {isSubmittingSession && (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.8)', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }]}>
+            <ActivityIndicator size="large" color={Colors.primary} />
+            <Text style={{ marginTop: 12, fontWeight: '700', color: Colors.primary }}>Đang lưu kết quả...</Text>
+          </View>
+        )}
+
+        {submitError && (
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.95)', justifyContent: 'center', alignItems: 'center', zIndex: 1000, padding: 30 }]}>
+             <View style={{ backgroundColor: '#FEE2E2', padding: 20, borderRadius: 40, marginBottom: 20 }}>
+               <Ionicons name="cloud-offline-outline" size={64} color="#EF4444" />
+             </View>
+             <Text style={{ fontSize: 20, fontWeight: '900', color: '#1E293B', textAlign: 'center', marginBottom: 8 }}>Lỗi kết nối server</Text>
+             <Text style={{ fontSize: 14, color: '#64748B', textAlign: 'center', marginBottom: 30, lineHeight: 20 }}>
+               Server Render đang gặp sự cố (quá tải hoặc khởi động chậm). Đừng lo, kết quả của bạn vẫn còn đây!
+             </Text>
+             <TouchableOpacity 
+               onPress={() => {
+                 setSubmitError(false);
+                 const finalScore = sessionAnswersRef.current.filter(a => a.is_correct).length;
+                 finishSession(finalScore);
+               }}
+               style={{ 
+                 backgroundColor: Colors.primary, 
+                 paddingHorizontal: 30, 
+                 paddingVertical: 16, 
+                 borderRadius: 16, 
+                 width: '100%',
+                 shadowColor: Colors.primary,
+                 shadowOffset: { width: 0, height: 4 },
+                 shadowOpacity: 0.3,
+                 shadowRadius: 8,
+                 elevation: 6
+               }}
+             >
+               <Text style={{ color: '#fff', fontWeight: '800', textAlign: 'center', fontSize: 16 }}>Thử lại ngay</Text>
+             </TouchableOpacity>
+             <TouchableOpacity 
+               onPress={() => {
+                 setSubmitError(false);
+                 setIsFinished(true);
+                 playApplauseSound();
+               }}
+               style={{ marginTop: 20, padding: 10 }}
+             >
+               <Text style={{ color: '#94A3B8', fontWeight: '700', fontSize: 14 }}>Bỏ qua (Không lưu điểm)</Text>
+             </TouchableOpacity>
+          </View>
+        )}
         </KeyboardAvoidingView>
       </SafeAreaView>
   );
