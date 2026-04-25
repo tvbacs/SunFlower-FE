@@ -96,6 +96,19 @@ export const SearchScreen = ({ navigation }: any) => {
     }
   };
 
+  const isContentValid = (content: any) => {
+    if (!content) return false;
+    const text = (Array.isArray(content) ? content.join(', ') : String(content)).toLowerCase().trim();
+    if (!text || text === '[]' || text === 'none' || text === 'không có') return false;
+    
+    // Check for garbage keywords like 'noun', 'verb' when they appear as standalone types
+    const garbageTypes = ['noun', 'verb', 'adj', 'adv', 'pronoun', 'preposition', 'conjunction', 'phr'];
+    const parts = text.split(/[,/]+/).map(p => p.trim());
+    if (parts.length > 0 && parts.every(p => garbageTypes.includes(p))) return false;
+    
+    return true;
+  };
+
   const handleClear = () => {
     setQuery('');
     setResult(null);
@@ -312,12 +325,26 @@ export const SearchScreen = ({ navigation }: any) => {
                   </View>
                 )}
 
-                {!!result.related_forms && (
+                {isContentValid(result.synonyms_list) && (
+                  <View style={styles.relatedBox}>
+                    <Ionicons name="layers-outline" size={20} color="#059669" />
+                    <View style={{ flex: 1, marginLeft: 10 }}>
+                      <Text style={styles.sectionLabel2}>Từ liên quan (Đồng nghĩa)</Text>
+                      <Text style={styles.relatedText}>
+                        {Array.isArray(result.synonyms_list) ? result.synonyms_list.join(', ') : result.synonyms_list}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+
+                {isContentValid(result.related_forms) && (
                   <View style={styles.relatedBox}>
                     <Ionicons name="git-network-outline" size={20} color="#F57C00" />
                     <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={styles.sectionLabel2}>Từ liên quan</Text>
-                      <Text style={styles.relatedText}>{result.related_forms}</Text>
+                      <Text style={styles.sectionLabel2}>Họ từ</Text>
+                      <Text style={styles.relatedText}>
+                        {Array.isArray(result.related_forms) ? result.related_forms.join(', ') : result.related_forms}
+                      </Text>
                     </View>
                   </View>
                 )}
@@ -358,7 +385,8 @@ export const SearchScreen = ({ navigation }: any) => {
           type: result?.type || 'noun',
           pronunciation: result?.pronunciation,
           exampleTarget: result?.example_target,
-          exampleNative: result?.example_native
+          exampleNative: result?.example_native,
+          relatedForms: Array.isArray(result?.related_forms) ? result.related_forms.join(', ') : result?.related_forms
         }}
       />
     </SafeAreaView>

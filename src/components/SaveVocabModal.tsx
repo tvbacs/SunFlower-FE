@@ -30,6 +30,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
     pronunciation: '',
     exampleTarget: '',
     exampleNative: '',
+    relatedForms: '',
     imageUri: null as string | null,
   });
   
@@ -46,14 +47,16 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
             nativeMeaning: initialData.nativeMeaning || '',
             type: initialData.type || 'noun',
             pronunciation: initialData.pronunciation || '',
-            exampleTarget: initialData.exampleTarget || '',
-            exampleNative: initialData.exampleNative || '',
-            imageUri: initialData.imageUrl || null,
+            exampleTarget: initialData.exampleTarget || initialData.example_target || '',
+            exampleNative: initialData.exampleNative || initialData.example_native || '',
+            relatedForms: initialData.relatedForms || initialData.related_forms || '',
+            imageUri: initialData.imageUrl || initialData.image_url || null,
         });
       } else {
         setFormData({
             targetWord: '', nativeMeaning: '', type: 'noun', 
             pronunciation: '', exampleTarget: '', exampleNative: '',
+            relatedForms: '',
             imageUri: null,
         });
       }
@@ -101,6 +104,7 @@ export const SaveVocabModal = ({ visible, onClose, initialData, isEditMode = fal
       data.append('pronunciation', formData.pronunciation);
       data.append('example_target', formData.exampleTarget);
       data.append('example_native', formData.exampleNative);
+      data.append('related_forms', formData.relatedForms);
 
       if (formData.imageUri && (!initialData || formData.imageUri !== initialData.imageUrl)) {
         if (formData.imageUri.startsWith('http')) {

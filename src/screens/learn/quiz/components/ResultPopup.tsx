@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Image, Modal, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, Image, Modal, Platform, ActivityIndicator } from 'react-native';
 import { useVocabEditStore } from '../../../../store/vocabEditStore';
 import { Ionicons } from '@expo/vector-icons';
 import { speak } from '../../../../utils/speech';
+import axios from 'axios';
+import { ENDPOINTS } from '../../../../constants/endpoints';
+import { useAuthStore } from '../../../../store/authStore';
 
 interface ResultPopupProps {
   visible: boolean;
@@ -11,6 +14,7 @@ interface ResultPopupProps {
   currentQ: any;
   lastUserAnswerText?: string;
   expectedAnswerText?: string;
+  wrongCount: number;
   handleNextQuestion: () => void;
   onDismiss: () => void;
   styles: any;
@@ -24,6 +28,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   currentQ,
   lastUserAnswerText,
   expectedAnswerText,
+  wrongCount,
   handleNextQuestion,
   onDismiss,
   styles,
@@ -46,9 +51,41 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
     }
   };
 
+  const [localMnemonic, setLocalMnemonic] = useState('');
+  const [isGeneratingMnemonic, setIsGeneratingMnemonic] = useState(false);
+
   useEffect(() => {
     setShowDescription(false);
+    setLocalMnemonic(''); // Always start empty to force API fetch if needed
   }, [currentQ]);
+
+  const token = useAuthStore((state: any) => state.token);
+
+  useEffect(() => {
+    // Generate mnemonic on-demand if missing, user is wrong, and has failed at least twice
+    if (visible && !isLastAnswerCorrect && !isSkipped && !localMnemonic && currentQ && !isGeneratingMnemonic && wrongCount >= 2) {
+      const fetchMnemonic = async () => {
+        try {
+          setIsGeneratingMnemonic(true);
+          const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/get-mnemonic`, {
+            word: targetWordClean,
+            meaning: currentQ.native_meaning,
+            language: 'en'
+          }, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.data.success) {
+            setLocalMnemonic(res.data.mnemonic);
+          }
+        } catch (e) {
+          console.error('Lỗi fetch mnemonic:', e);
+        } finally {
+          setIsGeneratingMnemonic(false);
+        }
+      };
+      fetchMnemonic();
+    }
+  }, [visible, isLastAnswerCorrect, isSkipped, currentQ, localMnemonic, wrongCount]);
 
   if (!currentQ) return null;
 
@@ -271,6 +308,63 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
                     </Text>
                   </View>
                 )}
+              </View>
+            ) : null}
+
+            {/* AI Mnemonic (Idea 1) - Show ONLY when wrong */}
+            {!isLastAnswerCorrect && !isSkipped && (localMnemonic || isGeneratingMnemonic) ? (
+              <View style={{ 
+                backgroundColor: '#FFFBEB', 
+                borderRadius: 16, 
+                padding: 14, 
+                marginBottom: 18,
+                borderWidth: 1,
+                borderColor: '#FEF3C7',
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                gap: 10
+              }}>
+                <View style={{ backgroundColor: '#FDE68A', padding: 6, borderRadius: 10 }}>
+                  <Ionicons name="bulb" size={20} color="#D97706" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Text style={{ fontSize: 12, fontWeight: '800', color: '#D97706', textTransform: 'uppercase', marginBottom: 4 }}>Mẹo ghi nhớ AI</Text>
+                    {isGeneratingMnemonic && <ActivityIndicator size="small" color="#D97706" />}
+                  </View>
+                  {isGeneratingMnemonic ? (
+                    <Text style={{ fontSize: 13, color: '#92400E', fontStyle: 'italic' }}>AI đang sáng tạo mẹo cho bạn...</Text>
+                  ) : (
+                    <Text style={{ fontSize: 14, color: '#92400E', fontWeight: '500', lineHeight: 20 }}>
+                      {localMnemonic}
+                    </Text>
+                  )}
+                </View>
+              </View>
+            ) : null}
+
+            {/* Usage Tip (Idea 4) - Show when correct */}
+            {isLastAnswerCorrect && currentQ.usage_tip ? (
+              <View style={{ 
+                backgroundColor: '#ECFDF5', 
+                borderRadius: 16, 
+                padding: 14, 
+                marginBottom: 18,
+                borderWidth: 1,
+                borderColor: '#D1FAE5',
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                gap: 10
+              }}>
+                <View style={{ backgroundColor: '#A7F3D0', padding: 6, borderRadius: 10 }}>
+                  <Ionicons name="sparkles" size={20} color="#059669" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#059669', textTransform: 'uppercase', marginBottom: 4 }}>Cách dùng hay</Text>
+                  <Text style={{ fontSize: 14, color: '#065F46', fontWeight: '500', lineHeight: 20 }}>
+                    {currentQ.usage_tip}
+                  </Text>
+                </View>
               </View>
             ) : null}
 

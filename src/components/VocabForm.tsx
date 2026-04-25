@@ -377,6 +377,15 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         onChangeText={(v) => onChange('exampleNative', v)}
       />
       
+      <Text style={styles.label}>Họ từ (Word Family)</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="VD: Environmentally, Environmentalist (N, V, Adj...)"
+        placeholderTextColor="#B0BEC5"
+        value={data.relatedForms}
+        onChangeText={(v) => onChange('relatedForms', v)}
+      />
+
       <Text style={styles.label}>Ghi chú / Mô tả</Text>
       <TextInput
         style={[styles.input, { minHeight: 80 }]}

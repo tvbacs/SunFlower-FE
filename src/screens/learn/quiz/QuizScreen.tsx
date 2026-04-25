@@ -71,6 +71,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   // Hard Word tracking: maps vocab_id -> number of times wrong in this session
   const [wrongCountMap, setWrongCountMap] = useState<Record<string, number>>({});
+  // Real-time memory level tracking for UI display
+  const [memoryLevelMap, setMemoryLevelMap] = useState<Record<string, number>>({});
 
   // Survey & Preview States
   const [showPreview, setShowPreview] = useState(false);
@@ -89,7 +91,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [selectedWords, setSelectedWords] = useState<number[]>([]);
   const [sentencePrefix, setSentencePrefix] = useState('');
   const [sentenceSuffix, setSentenceSuffix] = useState('');
-  const [quizBank, setQuizBank] = useState<string[]>([]);
+
 
   // Refs & Sound
   const sessionAnswersRef = useRef<{ vocab_id: string, is_correct: boolean }[]>([]);
@@ -158,6 +160,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
         }
 
         setQuestions(sessionQuestions);
+
+        // Initialize local memory level map
+        const initialMap: any = {};
+        sessionQuestions.forEach((q: any) => {
+          if (q.vocab_id) initialMap[q.vocab_id] = q.memory_level || 0;
+        });
+        setMemoryLevelMap(initialMap);
 
         const seen = new Set();
         const unique: any[] = [];
@@ -333,18 +342,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const rootAnswer = q.answer.split('=')[0].trim();
     currentEffectiveAnswerRef.current = rootAnswer;
 
-    // Word Bank: Root answer + 4 other words from the session
-    const sessionDistractors = questions
-      .map((item: any) => (item.target_word || item.answer || '').split('=')[0].trim())
-      .filter((w: string) => w && w.toLowerCase() !== rootAnswer.toLowerCase())
-      .filter((v: string, i: number, a: string[]) => a.indexOf(v) === i) // unique
-      .sort(() => Math.random() - 0.5)
-      .slice(0, 4);
-
-    const bank = [rootAnswer, ...sessionDistractors]
-      .sort(() => Math.random() - 0.5);
-
-    setQuizBank(bank);
     setTypedAnswer('');
 
     if (sentenceToProcess.includes('____')) {
@@ -354,9 +351,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const handleBankPress = (word: string) => {
-    setTypedAnswer(word);
-  };
+
 
   const injectSmartRepetition = (failedQ: any) => {
     setQuestions(prev => {
@@ -422,6 +417,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (isCorrect) {
       setScore(s => s + 1);
       playCorrectSound();
+      // Real-time UI update for memory level
+      if (q.vocab_id && !q.isReinforcement) {
+        setMemoryLevelMap(prev => ({ 
+          ...prev, 
+          [q.vocab_id]: Math.min(5, (prev[q.vocab_id] || 0) + 1) 
+        }));
+      }
     } else {
       playFailSound();
       injectSmartRepetition(q);
@@ -531,6 +533,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (isCorrect) {
       setScore(s => s + 1);
       playCorrectSound();
+      // Real-time UI update for memory level
+      if (q.vocab_id && !q.isReinforcement) {
+        setMemoryLevelMap(prev => ({ 
+          ...prev, 
+          [q.vocab_id]: Math.min(5, (prev[q.vocab_id] || 0) + 1) 
+        }));
+      }
     } else {
       playFailSound();
       injectSmartRepetition(q);
@@ -643,19 +652,27 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setIsTransitioning(true);
     setIsSubmittingSession(true);
     try {
-      const words = sessionAnswersRef.current.map(a => ({
-        vocab_id: a.vocab_id,
-        is_correct_overall: a.is_correct
+      // 1. Deduplicate: Chỉ lấy kết quả cuối cùng của mỗi từ (quan trọng khi có Smart Repetition)
+      const lastAnswerMap = new Map();
+      sessionAnswersRef.current.forEach(a => {
+        lastAnswerMap.set(a.vocab_id, a.is_correct);
+      });
+      
+      const deduplicatedWords = Array.from(lastAnswerMap.entries()).map(([vocab_id, is_correct]) => ({
+        vocab_id,
+        is_correct_overall: is_correct
       }));
-      // Use finalScore passed in (computed from ref) to avoid stale closure on score state
-      const totalCorrect = finalScore !== undefined ? finalScore : score;
+
+      // 2. Tính điểm thực tế dựa trên số câu đúng (ground truth)
+      const totalCorrect = finalScore !== undefined ? finalScore : sessionAnswersRef.current.filter(a => a.is_correct).length;
+      
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
         total_correct: totalCorrect,
-        words,
+        words: deduplicatedWords,
         mode
       }, {
         headers: { Authorization: `Bearer ${token}` },
-        timeout: 15000
+        timeout: 20000 // Tăng timeout cho chắc chắn
       });
       
       if (res.data?.success && res.data?.data?.points_earned !== undefined) {
@@ -859,9 +876,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     // Just render empty to avoid flickering.
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        {shouldShowResultOnFocusRef.current
-          ? null
-          : <ActivityIndicator size="large" color={Colors.primary} />}
+        {/* Empty view to avoid flickering when transitioning */}
       </View>
     );
   }
@@ -1119,24 +1134,20 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   </View>
                 </View>
 
-                {/* Word Bank Area */}
-                <View style={[styles.bankContainer, { borderStyle: 'solid', borderColor: '#E2E8F0', paddingBottom: 20 }]}>
-                  {quizBank.map((word, idx) => {
-                    const isSelected = typedAnswer === word;
-                    return (
-                      <TouchableOpacity 
-                        key={idx} 
-                        activeOpacity={0.6}
-                        onPress={() => handleBankPress(word)}
-                        style={[
-                          styles.bankChip,
-                          isSelected && { borderColor: Colors.primary, backgroundColor: Colors.primary + '10' }
-                        ]}
-                      >
-                        <Text style={[styles.bankChipText, isSelected && { color: Colors.primary }]}>{word}</Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
+                  <View style={[styles.inputWrapper, { flex: 1, marginTop: 0 }]}>
+                    <TextInput
+                      style={styles.typingInput}
+                      placeholder="Gõ từ còn thiếu..."
+                      placeholderTextColor="#CBD5E1"
+                      value={typedAnswer}
+                      onChangeText={setTypedAnswer}
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      onSubmitEditing={handleTypingSubmit}
+                      autoFocus={true}
+                    />
+                  </View>
                 </View>
               </View>
             ) : (
@@ -1378,6 +1389,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         currentQ={currentQ}
         lastUserAnswerText={lastUserAnswerText}
         expectedAnswerText={lastExpectedAnswerText}
+        wrongCount={currentQ ? (wrongCountMap[currentQ.vocab_id] || 0) : 0}
         handleNextQuestion={handleNextQuestion}
         onDismiss={() => setShowResultPopup(false)}
         styles={styles}

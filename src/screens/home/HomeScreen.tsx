@@ -29,6 +29,7 @@ import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import { AnimatedFrame } from '../../components/common/AnimatedFrame';
 import { useVocabEditStore } from '../../store/vocabEditStore';
 import * as DocumentPicker from 'expo-document-picker';
+import { speak } from '../../utils/speech';
 
 const AXIOS_TIMEOUT = 10000;
 
@@ -153,6 +154,19 @@ export const HomeScreen = ({ navigation, route }: any) => {
     } finally {
       if (!silent) setIsLoading(false);
     }
+  };
+
+  const isContentValid = (content: any) => {
+    if (!content) return false;
+    const text = (Array.isArray(content) ? content.join(', ') : String(content)).toLowerCase().trim();
+    if (!text || text === '[]' || text === 'none' || text === 'không có') return false;
+    
+    // Check for garbage keywords like 'noun', 'verb'
+    const garbageTypes = ['noun', 'verb', 'adj', 'adv', 'pronoun', 'preposition', 'conjunction', 'phr'];
+    const parts = text.split(/[,/]+/).map(p => p.trim());
+    if (parts.length > 0 && parts.every(p => garbageTypes.includes(p))) return false;
+    
+    return true;
   };
 
   const fetchAiFlashcards = async (refresh = false) => {
@@ -857,27 +871,88 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
                     {aiFlashcards.map((fc, idx) => (
                       <View key={idx} style={styles.aiFlashcardItem}>
-                        <View style={{ width: 160, marginRight: 10 }}>
-                          <Text style={styles.fcWordEn} numberOfLines={1} ellipsizeMode="tail">{fc.target_word}</Text>
-                          <Text style={styles.fcPronunciation} numberOfLines={1} ellipsizeMode="tail">{fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text></Text>
-                          <Text style={styles.fcWordVi} numberOfLines={2}>{fc.native_meaning}</Text>
+                        <View style={styles.fcHeader}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.fcWordEn} numberOfLines={1}>{fc.target_word}</Text>
+                            <Text style={styles.fcPronunciation}>
+                              {fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text>
+                            </Text>
+                          </View>
+                          <View style={{ flexDirection: 'row', gap: 6 }}>
+                            <TouchableOpacity
+                              style={styles.fcSpeakBtn}
+                              onPress={() => speak(fc.target_word)}
+                            >
+                              <Ionicons name="volume-medium-outline" size={20} color={Colors.primary} />
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={styles.fcAddBtn}
+                              onPress={() => {
+                                setSelectedAiWord({
+                                  targetWord: fc.target_word,
+                                  nativeMeaning: fc.native_meaning,
+                                  type: fc.type,
+                                  pronunciation: fc.pronunciation,
+                                  exampleTarget: fc.example_target,
+                                  exampleNative: fc.example_native,
+                                  relatedForms: Array.isArray(fc.related_forms) ? fc.related_forms.join(', ') : fc.related_forms
+                                });
+                                setSaveVocabModalVisible(true);
+                              }}
+                            >
+                              <Ionicons name="add" size={24} color="#FFF" />
+                            </TouchableOpacity>
+                          </View>
                         </View>
-                        <TouchableOpacity
-                          style={styles.fcAddBtn}
-                          onPress={() => {
-                            setSelectedAiWord({
-                              targetWord: fc.target_word,
-                              nativeMeaning: fc.native_meaning,
-                              type: fc.type,
-                              pronunciation: fc.pronunciation,
-                              exampleTarget: fc.example_target,
-                              exampleNative: fc.example_native
-                            });
-                            setSaveVocabModalVisible(true);
-                          }}
-                        >
-                          <Feather name="bookmark" size={26} color={Colors.textSecondary} />
-                        </TouchableOpacity>
+
+                        <View style={styles.fcDivider} />
+
+                        <View style={styles.fcSection}>
+                          <Ionicons name="language" size={14} color="#1E88E5" />
+                          <View style={{ flex: 1, marginLeft: 8 }}>
+                            <Text style={styles.fcSectionLabel}>Nghĩa phổ biến</Text>
+                            <Text style={styles.fcWordVi}>{fc.native_meaning}</Text>
+                          </View>
+                        </View>
+
+                        {!!fc.example_target && (
+                          <View style={styles.fcSection}>
+                            <Ionicons name="chatbubbles-outline" size={14} color="#8E24AA" />
+                            <View style={{ flex: 1, marginLeft: 8 }}>
+                              <Text style={styles.fcSectionLabel}>Ví dụ</Text>
+                              <Text style={styles.fcExample}>{fc.example_target}</Text>
+                              {!!fc.example_native && (
+                                <Text style={styles.fcExampleVi}>
+                                  {fc.example_native}
+                                </Text>
+                              )}
+                            </View>
+                          </View>
+                        )}
+
+                        {isContentValid(fc.synonyms_list) && (
+                          <View style={styles.fcSection}>
+                            <Ionicons name="layers-outline" size={14} color="#059669" />
+                            <View style={{ flex: 1, marginLeft: 8 }}>
+                              <Text style={styles.fcSectionLabel}>Từ liên quan (Đồng nghĩa)</Text>
+                              <Text style={styles.fcRelated}>
+                                {Array.isArray(fc.synonyms_list) ? fc.synonyms_list.join(', ') : fc.synonyms_list}
+                              </Text>
+                            </View>
+                          </View>
+                        )}
+
+                        {isContentValid(fc.related_forms) && (
+                          <View style={styles.fcSection}>
+                            <Ionicons name="git-network-outline" size={14} color="#F57C00" />
+                            <View style={{ flex: 1, marginLeft: 8 }}>
+                              <Text style={styles.fcSectionLabel}>Họ từ</Text>
+                              <Text style={styles.fcRelated}>
+                                {Array.isArray(fc.related_forms) ? fc.related_forms.join(', ') : fc.related_forms}
+                              </Text>
+                            </View>
+                          </View>
+                        )}
                       </View>
                     ))}
                   </ScrollView>
@@ -1714,17 +1789,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
   aiFlashcardScroll: {
     paddingHorizontal: 16,
     paddingVertical: 8,
-    paddingBottom: 12,
+    paddingBottom: 20,
     gap: 12,
   },
   aiFlashcardItem: {
     backgroundColor: Colors.white,
-    width: 240,
+    width: 280,
     borderRadius: 24,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    padding: 18,
     borderWidth: 1,
     borderColor: '#F1F3F5',
     shadowColor: '#000',
@@ -1735,34 +1807,84 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginRight: 12,
     overflow: 'hidden',
   },
+  fcHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
   fcWordEn: {
-    fontSize: 18,
+    fontSize: 22,
     fontWeight: '800',
-    color: '#FFB800', // Chuyển sang màu Vàng SunFlower
+    color: Colors.primary,
     marginBottom: 2,
   },
   fcPronunciation: {
     fontSize: 13,
     color: Colors.textSecondary,
-    marginBottom: 6,
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
   },
   fcType: {
-    color: '#FFB800', // Chuyển sang màu Vàng SunFlower
-    fontStyle: 'italic',
+    color: '#1E88E5',
+    fontWeight: '600',
+    fontFamily: 'System',
+  },
+  fcDivider: {
+    height: 1,
+    backgroundColor: '#F1F5F9',
+    marginVertical: 12,
+  },
+  fcSection: {
+    flexDirection: 'row',
+    marginBottom: 10,
+  },
+  fcSectionLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#999',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 2,
   },
   fcWordVi: {
+    fontSize: 15,
+    color: Colors.text,
+    fontWeight: '700',
+  },
+  fcExample: {
     fontSize: 14,
     color: Colors.text,
-    fontWeight: '500',
-    width: 140,
+    fontWeight: '600',
+  },
+  fcExampleVi: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    fontStyle: 'italic',
+    marginTop: 2,
+  },
+  fcRelated: {
+    fontSize: 13,
+    color: Colors.textSecondary,
   },
   fcAddBtn: {
-    flexDirection: 'row',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.primary,
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    backgroundColor: 'transparent',
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 5,
+    elevation: 3,
+  },
+  fcSpeakBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: Colors.primary + '15',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   fcAddBtnText: {
     fontSize: 15,
