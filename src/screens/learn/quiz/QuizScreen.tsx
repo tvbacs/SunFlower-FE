@@ -125,6 +125,17 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const blob2Anim = useRef(new Animated.Value(0)).current;
   const blob3Anim = useRef(new Animated.Value(0)).current;
 
+  const actualSynonymParts = useMemo(() => {
+    const q = questions[currentIndex];
+    if (!q) return [];
+    const rawSyn = q.synonym || '';
+    const fromTarget = (q.target_word || '').includes('=') ? q.target_word.split('=').slice(1).join(', ') : '';
+    const combined = [rawSyn, fromTarget].filter(Boolean).join(', ');
+    return combined.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean);
+  }, [questions, currentIndex]);
+
+  const hasSynonyms = actualSynonymParts.length > 0;
+
   // Fire icon pulsing loop
   useEffect(() => {
     let loop: any = null;
@@ -596,20 +607,34 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setLastUserAnswerText(typedAnswer);
     const q = questions[currentIndex];
     let isCorrect = false;
+
     if (q.question_type === 'fill_blank') {
       const userText = typedAnswer.toLowerCase().trim().replace(/[.,!?;]$/, '');
       const targetToMatch = currentEffectiveAnswerRef.current || q.answer.split('=')[0].trim();
       const requiredAnswer = targetToMatch.toLowerCase().trim().replace(/[.,!?;]$/, '');
       isCorrect = userText === requiredAnswer;
     } else {
-      const cleanAnswer = typedAnswer.replace(/[\s_]+$/g, '').trim().toLowerCase();
-      // For fill_blank, use the actual word found in the sentence (e.g. "refused" instead of "refuse")
-      const requiredAnswer = (q.question_type === 'fill_blank' && currentEffectiveAnswerRef.current) 
-        ? currentEffectiveAnswerRef.current.trim().toLowerCase() 
-        : q.answer.split('=')[0].trim().toLowerCase();
+      // Relaxed answer checking for multi-meaning Vietnamese answers
+      const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/[.,?!]/g, '');
+      const userClean = normalize(typedAnswer);
+      const answerBase = (q.question_type === 'fill_blank' && currentEffectiveAnswerRef.current) 
+        ? currentEffectiveAnswerRef.current.trim()
+        : (q.answer || '').split('=')[0].trim();
+      const requiredAnswerClean = normalize(answerBase);
       
-      isCorrect = cleanAnswer === requiredAnswer;
-      setLastExpectedAnswerText((q.question_type === 'fill_blank' && currentEffectiveAnswerRef.current) ? currentEffectiveAnswerRef.current.trim() : q.answer.split('=')[0].trim());
+      // Split by comma/semicolon/equals to get individual valid meanings
+      const validParts = requiredAnswerClean.split(/[=,;]+/).map(p => p.trim()).filter(Boolean);
+      const userParts = userClean.split(/[=,;]+/).map(p => p.trim()).filter(Boolean);
+
+      // Check for direct match or if any user part matches any correct part
+      isCorrect = validParts.some(vp => userParts.some(up => up === vp));
+
+      // Fallback: exact match or very relaxed containment
+      if (!isCorrect) {
+        isCorrect = userClean === requiredAnswerClean || (userClean.length > 2 && validParts.some(vp => vp.includes(userClean)));
+      }
+
+      setLastExpectedAnswerText(answerBase);
     }
     if (isCorrect) {
       setScore(s => s + 1);
@@ -1015,8 +1040,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const isSynonymMode = currentQ.question_type === 'synonym_match' || currentQ.question_type === 'synonym_recognition_grid';
   const isRecallMode = currentQ.question_type === 'recall';
   
+  // New helper: are we typing the meaning itself?
+  const isTypingMeaning = (currentQ.question_type === 'word_to_meaning' || currentQ.question_type === 'recall') && 
+                          (currentQ.answer === currentQ.native_meaning);
+
   // We show them only in typing-based screens (excluding MCQ).
   const shouldShowSynonyms = !isSynonymMode && !hasOptions && !showReviewSurvey;
+
 
   // Memory level helper
   const memLevel = currentQ.vocab_id ? (memoryLevelMap[currentQ.vocab_id] ?? currentQ.memory_level ?? 0) : 0;
@@ -1221,7 +1251,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           </View>
 
 
-          {currentQ.image_url && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' ? (
+          {currentQ.image_url && currentQ.question_type !== 'word_to_meaning' ? (
             <Image source={{ uri: currentQ.image_url }} style={styles.qImage} resizeMode="cover" />
           ) : null}
 
@@ -1229,6 +1259,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           {currentQ.question_type !== 'fill_blank' && 
            currentQ.question_type !== 'synonym_match' && 
            currentQ.question_type !== 'word_to_meaning' && 
+           currentQ.question_type !== 'synonym_recognition_grid' && 
            currentQ.question && 
            !currentQ.question.includes('Gõ từ tiếng Anh') && 
            !currentQ.question.includes('Hoàn thành cụm từ') && (
@@ -1263,27 +1294,27 @@ export const QuizScreen = ({ route, navigation }: any) => {
             </View>
           ) : null}
 
-          {/* For synonym grid recognition */}
-          {currentQ.question_type === 'synonym_recognition_grid' ? (
-            <View style={[styles.mcqHeader, { paddingVertical: 25, paddingHorizontal: 20, backgroundColor: Colors.primary + '05', borderRadius: 24, borderBottomWidth: 1, borderBottomColor: Colors.primary + '10' }]}>
-               <Text style={{ fontSize: 13, fontWeight: '800', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12, opacity: 0.6 }}>Tìm các từ đồng nghĩa của:</Text>
-               <Text style={{ fontSize: 32, fontWeight: '900', color: Colors.primary, textAlign: 'center', marginBottom: 4 }}>
-                 {currentQ.target_word.split('=')[0].trim()}
-               </Text>
-               <Text style={{ fontSize: 16, fontWeight: '600', color: '#64748B', textAlign: 'center', marginBottom: 12 }}>({currentQ.native_meaning})</Text>
-               <Text style={{ fontSize: 14, color: '#94A3B8', fontWeight: '500' }}>Chọn tất cả các từ đúng bên dưới</Text>
-            </View>
-          ) : null}
+           {currentQ.question_type === 'synonym_recognition_grid' ? (
+             <View style={[styles.mcqHeader, { paddingVertical: 15, paddingHorizontal: 20, backgroundColor: Colors.primary + '05', borderRadius: 24, borderBottomWidth: 1, borderBottomColor: Colors.primary + '10' }]}>
+                <Text style={{ fontSize: 13, fontWeight: '800', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12, opacity: 0.6 }}>Tìm các từ đồng nghĩa của:</Text>
+                <Text style={{ fontSize: 32, fontWeight: '900', color: Colors.primary, textAlign: 'center', marginBottom: 4 }}>
+                  {currentQ.target_word.split('=')[0].trim()}
+                </Text>
+                <Text style={{ fontSize: 16, fontWeight: '600', color: '#64748B', textAlign: 'center', marginBottom: 4 }}>({currentQ.native_meaning})</Text>
+             </View>
+           ) : null}
 
           {/* Consolidated Hint Card */}
-          {currentQ.question_type !== 'word_to_meaning' && !isSynonymMode && (currentQ.native_meaning || currentQ.synonym || currentQ.pronunciation) && (
-            <View style={[styles.hintBlock, { marginTop: 15, flexDirection: 'row', alignItems: 'center' }]}>
-              <View style={{ flex: 1, paddingRight: 0 }}>
+          {currentQ.question_type !== 'word_to_meaning' && !isSynonymMode && 
+           (currentQ.native_meaning || (shouldShowSynonyms && hasSynonyms) || currentQ.pronunciation) && 
+           !(currentQ.question_type === 'fill_blank' && !hasSynonyms) && (
+            <View style={currentQ.question_type === 'fill_blank' ? { marginTop: 8, marginBottom: 0 } : [styles.hintBlock, { marginTop: 15, flexDirection: 'row', alignItems: 'center' }]}>
+              <View style={{ flex: currentQ.question_type === 'fill_blank' ? 0 : 1, width: currentQ.question_type === 'fill_blank' ? '100%' : 'auto', paddingRight: 0 }}>
                 {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && (
                   <View style={[styles.nativeMeaningContainer, { marginBottom: 8 }]}>
                     <Text style={styles.nativeMeaning}>
                       <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>VNese : </Text>
-                      {currentQ.native_meaning}
+                      {isTypingMeaning ? '???' : currentQ.native_meaning}
                       {currentQ.type ? (
                         <Text style={{ color: '#64748B', fontWeight: '500', fontSize: 14 }}> ({currentQ.type})</Text>
                       ) : null}
@@ -1292,7 +1323,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 )}
                 
                 {shouldShowSynonyms && (!!currentQ.synonym || currentQ.target_word?.includes('=')) && (
-                  <View style={{
+                  <View style={currentQ.question_type === 'fill_blank' ? { marginBottom: 12 } : {
                     marginBottom: 12,
                     backgroundColor: '#FFFBEB',
                     borderRadius: 14,
@@ -1307,33 +1338,24 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     elevation: 3,
                   }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: '#92400E', textTransform: 'uppercase', letterSpacing: 1 }}>≈ Từ đồng nghĩa</Text>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: currentQ.question_type === 'fill_blank' ? '#64748B' : '#92400E', textTransform: 'uppercase', letterSpacing: 1 }}>≈ Từ đồng nghĩa</Text>
                     </View>
-                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-                      {(() => {
-                        const rawSyn = currentQ.synonym || '';
-                        const fromTarget = currentQ.target_word?.includes('=') ? currentQ.target_word.split('=').slice(1).join(', ') : '';
-                        const combined = [rawSyn, fromTarget].filter(Boolean).join(', ');
-                        let parts = combined.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean);
-
-                        if (parts.length === 0) return null;
-
-                        return parts.map((s: string, i: number) => (
-                          <View key={i} style={{
-                            backgroundColor: '#F59E0B',
-                            paddingHorizontal: 12,
-                            paddingVertical: 5,
-                            borderRadius: 20,
-                            shadowColor: '#D97706',
-                            shadowOffset: { width: 0, height: 1 },
-                            shadowOpacity: 0.3,
-                            shadowRadius: 3,
-                            elevation: 2,
-                          }}>
-                            <Text style={{ fontSize: 14, color: '#FFF', fontWeight: '800', letterSpacing: 0.3 }}>{s}</Text>
-                          </View>
-                        ));
-                      })()}
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, justifyContent: 'flex-start' }}>
+                      {actualSynonymParts.map((s: string, i: number) => (
+                        <View key={i} style={{
+                          backgroundColor: '#F59E0B',
+                          paddingHorizontal: 12,
+                          paddingVertical: 5,
+                          borderRadius: 20,
+                          shadowColor: '#D97706',
+                          shadowOffset: { width: 0, height: 1 },
+                          shadowOpacity: 0.3,
+                          shadowRadius: 3,
+                          elevation: 2,
+                        }}>
+                          <Text style={{ fontSize: 14, color: '#FFF', fontWeight: '800', letterSpacing: 0.3 }}>{s}</Text>
+                        </View>
+                      ))}
                     </View>
                   </View>
                 )}
@@ -1360,7 +1382,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
               </View>
 
-              {(currentQ.image_url && currentQ.question_type === 'fill_blank') ? (
+              {(currentQ.image_url && currentQ.question_type === 'fill_blank' && hasSynonyms && false) ? (
                 <View style={{ marginLeft: 4 }}>
                   <Image
                     source={{ uri: currentQ.image_url }}
@@ -1390,20 +1412,23 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       </Text>
                     ))}
 
-                    <View 
+                    <TextInput 
                       style={[
                         styles.targetBlank,
                         typedAnswer ? styles.targetBlankFilled : null,
                         isAnswering && isLastAnswerCorrect && styles.targetBlankCorrect,
-                        isAnswering && !isLastAnswerCorrect && styles.targetBlankWrong
+                        isAnswering && !isLastAnswerCorrect && styles.targetBlankWrong,
+                        { fontSize: 18, fontWeight: '800', color: Colors.primary, textAlign: 'center', paddingHorizontal: 12 }
                       ]}
-                    >
-                      {typedAnswer ? (
-                        <Text style={styles.targetWordText}>{typedAnswer}</Text>
-                      ) : (
-                        <Text style={{color: '#94A3B8', fontWeight: '800'}}>.....</Text>
-                      )}
-                    </View>
+                      value={typedAnswer}
+                      onChangeText={setTypedAnswer}
+                      placeholder="....."
+                      placeholderTextColor="#94A3B8"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      onSubmitEditing={handleTypingSubmit}
+                      autoFocus={true}
+                    />
 
                     {sentenceSuffix.split(' ').map((word: string, i: number) => (
                       <Text key={`post-${i}`} style={[styles.wordChipText, { color: sentenceSuffix.includes("Can't find blank") ? '#EF4444' : Colors.text, marginRight: 4, marginBottom: 4 }]}>
@@ -1413,21 +1438,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   </View>
                 </View>
 
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10 }}>
-                  <View style={[styles.inputWrapper, { flex: 1, marginTop: 0 }]}>
-                    <TextInput
-                      style={styles.typingInput}
-                      placeholder="Gõ từ còn thiếu..."
-                      placeholderTextColor="#CBD5E1"
-                      value={typedAnswer}
-                      onChangeText={setTypedAnswer}
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      onSubmitEditing={handleTypingSubmit}
-                      autoFocus={true}
-                    />
-                  </View>
-                </View>
               </View>
             ) : (
               <>

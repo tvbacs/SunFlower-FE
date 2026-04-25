@@ -742,7 +742,7 @@ export const getStyles = (Colors: any) => StyleSheet.create({
     letterSpacing: 2,
   },
   sentenceBuilderContainer: {
-    marginTop: 10,
+    marginTop: 0,
     width: '100%',
     paddingHorizontal: 16,
   },
@@ -750,7 +750,7 @@ export const getStyles = (Colors: any) => StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
     color: '#1E293B',
-    marginBottom: 16,
+    marginBottom: 8,
     textAlign: 'center',
     lineHeight: 26,
   },
