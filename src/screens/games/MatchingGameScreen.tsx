@@ -91,15 +91,20 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
     return () => clearInterval(timer);
   }, [isPlaying, timeLeft]);
 
-  const handleGameOver = (finalScore?: number) => {
+  const handleGameOver = async (finalScore?: number) => {
     setIsPlaying(false);
     
     const scoreToSave = finalScore !== undefined ? finalScore : score;
     
     if (scoreToSave > 0) {
-      axios.post(`${ENDPOINTS.API_URL}/vocabulary/minigame`, { matches_count: scoreToSave }, {
-        headers: { Authorization: `Bearer ${token}` }
-      }).catch(e => console.log('Err save minigame', e));
+      try {
+        await axios.post(`${ENDPOINTS.API_URL}/vocabulary/minigame`, { matches_count: scoreToSave }, {
+          headers: { Authorization: `Bearer ${token}` },
+          timeout: 30000
+        });
+      } catch (e) {
+        console.log('Err save minigame', e);
+      }
     }
 
     if (mode === 'reinforcement') {

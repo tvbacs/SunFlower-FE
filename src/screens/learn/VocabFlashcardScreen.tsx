@@ -149,7 +149,8 @@ export const VocabFlashcardScreen = ({ route, navigation }: any) => {
             words: finalResults,
             total_correct: totalCorrect
         }, {
-            headers: { Authorization: `Bearer ${token}` }
+            headers: { Authorization: `Bearer ${token}` },
+            timeout: 60000
         });
 
         if (res.data?.success) {

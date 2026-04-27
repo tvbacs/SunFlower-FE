@@ -250,7 +250,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
       else url += `topic_id=${topicId}`;
 
       const { data } = await axios.get(url, {
-        headers: { Authorization: `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
+        timeout: 60000
       });
 
       if (data.success) {
@@ -868,7 +869,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           mode
         }, {
           headers: { Authorization: `Bearer ${token}` },
-          timeout: 25000
+          timeout: 60000
         });
         
         if (res.data?.success && res.data?.data?.points_earned !== undefined) {
