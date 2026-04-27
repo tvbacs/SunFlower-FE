@@ -52,13 +52,11 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
             { translateX: surveySlideAnim }
           ]
         }}>
-          <View style={{ width: '100%', alignItems: 'center', marginBottom: 30 }}>
-            {currentV.image_url ? (
-              <Image source={{ uri: currentV.image_url }} style={{ width: '100%', height: 220, borderRadius: 24, backgroundColor: '#f0f0f0' }} resizeMode="cover" />
+          <View style={{ width: '100%', alignItems: 'center', marginBottom: (currentV.image_url && currentV.image_url.startsWith('http')) ? 30 : 0 }}>
+            {currentV.image_url && currentV.image_url.startsWith('http') ? (
+              <Image source={{ uri: currentV.image_url }} style={{ width: '100%', height: 220, borderRadius: 24, backgroundColor: '#F8FAFC' }} resizeMode="cover" />
             ) : (
-              <View style={{ width: '100%', height: 200, borderRadius: 24, backgroundColor: '#f0f0f0', justifyContent: 'center', alignItems: 'center' }}>
-                <Ionicons name="image-outline" size={60} color="#CBD5E1" />
-              </View>
+              <View style={{ height: 20 }} />
             )}
           </View>
 

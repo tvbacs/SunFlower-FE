@@ -35,6 +35,42 @@ import { PreviewModal } from './components/PreviewModal';
 import { SurveyModal } from './components/SurveyModal';
 import { useVocabEditStore } from '../../../store/vocabEditStore';
 
+// --- FUZZY MATCHING HELPERS ---
+const getSimilarity = (s1: string, s2: string) => {
+  let longer = s1;
+  let shorter = s2;
+  if (s1.length < s2.length) {
+    longer = s2;
+    shorter = s1;
+  }
+  const longerLength = longer.length;
+  if (longerLength === 0) return 1.0;
+  return (longerLength - editDistance(longer, shorter)) / parseFloat(longerLength.toString());
+};
+
+const editDistance = (s1: string, s2: string) => {
+  s1 = s1.toLowerCase();
+  s2 = s2.toLowerCase();
+  const costs = new Array();
+  for (let i = 0; i <= s1.length; i++) {
+    let lastValue = i;
+    for (let j = 0; j <= s2.length; j++) {
+      if (i === 0) costs[j] = j;
+      else {
+        if (j > 0) {
+          let newValue = costs[j - 1];
+          if (s1.charAt(i - 1) !== s2.charAt(j - 1))
+            newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
+          costs[j - 1] = lastValue;
+          lastValue = newValue;
+        }
+      }
+    }
+    if (i > 0) costs[s2.length] = lastValue;
+  }
+  return costs[s2.length];
+};
+
 export const QuizScreen = ({ route, navigation }: any) => {
   const { topicId, mode } = route.params || {};
   const insets = useSafeAreaInsets();
@@ -95,6 +131,25 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [recoveryTarget, setRecoveryTarget] = useState('');
   const [recoveryCorrect, setRecoveryCorrect] = useState<boolean | null>(null);
   const recoveryShakeAnim = useRef(new Animated.Value(0)).current;
+  const shakeAnim = useRef(new Animated.Value(0)).current;
+
+  const triggerShake = () => {
+    Animated.sequence([
+      Animated.timing(shakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(shakeAnim, { toValue: 0, duration: 50, useNativeDriver: true }),
+    ]).start();
+   };
+
+   const triggerSurveyShake = () => {
+    Animated.sequence([
+      Animated.timing(surveyShakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(surveyShakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
+      Animated.timing(surveyShakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
+      Animated.timing(surveyShakeAnim, { toValue: 0, duration: 50, useNativeDriver: true }),
+    ]).start();
+   };
 
   // Survey & Preview States
   const [showPreview, setShowPreview] = useState(false);
@@ -220,21 +275,25 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
         // === ADAPTIVE ORDERING ===
         sessionQuestions.sort((a: any, b: any) => {
-          // Priority 1: fill_blank (typing mode with synonyms) comes first as requested
-          if (a.question_type === 'fill_blank' && b.question_type !== 'fill_blank') return -1;
-          if (b.question_type === 'fill_blank' && a.question_type !== 'fill_blank') return 1;
+          // Priority 1: image_to_target_word (basic production) is absolute FIRST
+          if (a.question_type === 'image_to_target_word' && b.question_type !== 'image_to_target_word') return -1;
+          if (b.question_type === 'image_to_target_word' && a.question_type !== 'image_to_target_word') return 1;
+
+          // Last Priority: fill_blank (contextual production) is absolute LAST
+          if (a.question_type === 'fill_blank' && b.question_type !== 'fill_blank') return 1;
+          if (b.question_type === 'fill_blank' && a.question_type !== 'fill_blank') return -1;
+
+          // Priority 2: MCQ / Grid questions (Recognition) should come after basic typing
+          const isGridA = a.question_type === 'word_to_meaning' || a.question_type === 'synonym_recognition_grid';
+          const isGridB = b.question_type === 'word_to_meaning' || b.question_type === 'synonym_recognition_grid';
+          
+          if (isGridA && !isGridB) return -1;
+          if (!isGridA && isGridB) return 1;
 
           const memA = a.memory_level || 0;
           const memB = b.memory_level || 0;
           
-          // Priority 2: Production questions for known words
-          const isProductionA = a.question_type === 'meaning_to_word' || a.question_type === 'recall';
-          const isProductionB = b.question_type === 'meaning_to_word' || b.question_type === 'recall';
-          
-          if (memA <= 1 && isProductionA) return 1;  // low memory + production -> push back
-          if (memB <= 1 && isProductionB) return -1;
-          
-          return memA - memB; // lower memory first overall
+          return memA - memB; 
         });
 
         const seen = new Set();
@@ -437,25 +496,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setQuestions(prev => {
       const newQuestions = [...prev];
       
-      // 1. Chèn lại một câu hỏi "Gợi nhớ" (Recall) sau khoảng 3-4 câu nữa (Trí nhớ ngắn hạn)
-      const shortTermType = (failedQ.question_type === 'word_to_meaning' || failedQ.question_type === 'meaning_to_word') 
-        ? 'recall' 
-        : failedQ.question_type;
-
-      const shortTermQ = { 
-        ...failedQ, 
-        question_type: shortTermType,
-        isReinforcement: true 
-      };
-
-      const reinforcementIndex = currentIndex + 4;
-      if (reinforcementIndex < newQuestions.length) {
-        newQuestions.splice(reinforcementIndex, 0, shortTermQ);
-      } else {
-        newQuestions.push(shortTermQ);
-      }
-
-      // 2. Chèn lại câu hỏi gốc vào cuối danh sách (Kiểm tra lại lần cuối)
+      // Chèn lại câu hỏi gốc vào cuối danh sách (Kiểm tra lại lần cuối)
+      // Thay vì chèn cả ở giữa (3-4 câu sau) và cuối, ta chỉ chèn ở cuối để tránh cảm giác bị lặp quá nhiều
       newQuestions.push({ ...failedQ, isReinforcement: true });
       
       return newQuestions;
@@ -475,8 +517,15 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const selectedTextRaw = (typeof optionDataSelected === 'string' ? optionDataSelected : (optionDataSelected?.text || '')).replace(/[{}]/g, '');
     setLastUserAnswerText(selectedTextRaw);
     
-    const expectedOptionData = q.options_rich ? q.options_rich[q.correct_index] : q.options[q.correct_index];
-    let expectedRaw = (typeof expectedOptionData === 'string' ? expectedOptionData : (expectedOptionData?.text || '')).replace(/[{}]/g, '');
+    const correctIndex = q.correct_index ?? -1;
+    let expectedRaw = '';
+
+    if (correctIndex !== -1 && (q.options || q.options_rich)) {
+      const expectedOptionData = q.options_rich ? q.options_rich[correctIndex] : q.options[correctIndex];
+      expectedRaw = (typeof expectedOptionData === 'string' ? expectedOptionData : (expectedOptionData?.text || '')).replace(/[{}]/g, '');
+    } else {
+      expectedRaw = (q.answer || '').replace(/[{}]/g, '');
+    }
 
     let isCorrect = index === q.correct_index;
 
@@ -484,21 +533,16 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (!isCorrect) {
       const optionData = q.options_rich ? q.options_rich[index] : q.options[index];
       const selectedText = (typeof optionData === 'string' ? optionData : (optionData?.text || '')).split('=')[0].trim().toLowerCase();
-      const expectedAnswer = (q.answer || '').split('=')[0].trim().toLowerCase();
+      const expectedAnswerStr = expectedRaw.split('=')[0].trim().toLowerCase();
 
-      if (selectedText && expectedAnswer && selectedText === expectedAnswer) {
+      if (selectedText && expectedAnswerStr && selectedText === expectedAnswerStr) {
         isCorrect = true;
       }
-      if (expectedAnswer) expectedRaw = (q.answer || '').split('=')[0].trim();
     }
     
-    setLastExpectedAnswerText(expectedRaw);
-
     if (isCorrect) {
       setScore(s => s + 1);
       playCorrectSound();
-      Vibration.vibrate(50); // light haptic for correct
-      // Streak tracking
       const newStreak = streakCount + 1;
       setStreakCount(newStreak);
 
@@ -511,13 +555,14 @@ export const QuizScreen = ({ route, navigation }: any) => {
       }
     } else {
       playFailSound();
-      Vibration.vibrate([0, 60, 40, 60]); // double buzz for wrong
-      setStreakCount(0); // reset streak
+      triggerShake();
+      setStreakCount(0);
       injectSmartRepetition(q);
       if (q.vocab_id) {
         setWrongCountMap(prev => ({ ...prev, [q.vocab_id]: (prev[q.vocab_id] || 0) + 1 }));
       }
     }
+    setLastExpectedAnswerText(expectedRaw);
     sessionAnswersRef.current.push({ vocab_id: q.vocab_id, is_correct: isCorrect });
     setIsLastAnswerCorrect(isCorrect);
     setIsAnswering(false);
@@ -582,13 +627,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (isCorrect) {
       setScore(s => s + 1);
       playCorrectSound();
-      Vibration.vibrate(50);
       const newStreak = streakCount + 1;
       setStreakCount(newStreak);
 
     } else {
       playFailSound();
-      Vibration.vibrate([0, 60, 40, 60]);
+      triggerShake();
       setStreakCount(0);
       injectSmartRepetition(q);
       if (q.vocab_id) {
@@ -609,38 +653,49 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const q = questions[currentIndex];
     let isCorrect = false;
 
-    if (q.question_type === 'fill_blank') {
+    if (q.question_type === 'meaning_typing' || q.question_type === 'recall' || q.question_type === 'image_to_target_word') {
+      const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/[.,?!]/g, ' ').replace(/\s+/g, ' ').trim();
+      const userClean = normalize(typedAnswer);
+      
+      const allPossibleAnswers = q.all_meanings || (q.answer || '').split(/[=,;]+/).map((p: string) => p.trim()).filter(Boolean);
+      
+      isCorrect = allPossibleAnswers.some((ans: string) => {
+        const ansClean = normalize(ans);
+        if (userClean === ansClean || ansClean.includes(userClean) || userClean.includes(ansClean)) return true;
+        
+        // Fuzzy match
+        const sim = getSimilarity(userClean, ansClean);
+        if (sim >= 0.8) return true;
+
+        // Keyword based check: if >= 75% of words in the correct answer exist in user's answer
+        const ansWords = ansClean.split(' ').filter(w => w.length > 1 && !['về', 'của', 'là', 'một', 'những', 'các'].includes(w));
+        if (ansWords.length > 0) {
+          const matchedWords = ansWords.filter(w => userClean.includes(w));
+          if (matchedWords.length / ansWords.length >= 0.75) return true;
+        }
+        
+        return false;
+      });
+
+      setLastExpectedAnswerText(q.answer.split('=')[0].trim());
+    } else if (q.question_type === 'fill_blank') {
       const userText = typedAnswer.toLowerCase().trim().replace(/[.,!?;]$/, '');
       const targetToMatch = currentEffectiveAnswerRef.current || q.answer.split('=')[0].trim();
       const requiredAnswer = targetToMatch.toLowerCase().trim().replace(/[.,!?;]$/, '');
       isCorrect = userText === requiredAnswer;
+      setLastExpectedAnswerText(targetToMatch);
     } else {
-      // Relaxed answer checking for multi-meaning Vietnamese answers
       const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/[.,?!]/g, '');
       const userClean = normalize(typedAnswer);
-      const answerBase = (q.question_type === 'fill_blank' && currentEffectiveAnswerRef.current) 
-        ? currentEffectiveAnswerRef.current.trim()
-        : (q.answer || '').split('=')[0].trim();
+      const answerBase = (q.answer || '').split('=')[0].trim();
       const requiredAnswerClean = normalize(answerBase);
       
-      // Split by comma/semicolon/equals to get individual valid meanings
-      const validParts = requiredAnswerClean.split(/[=,;]+/).map(p => p.trim()).filter(Boolean);
-      const userParts = userClean.split(/[=,;]+/).map(p => p.trim()).filter(Boolean);
-
-      // Check for direct match or if any user part matches any correct part
-      isCorrect = validParts.some(vp => userParts.some(up => up === vp));
-
-      // Fallback: exact match or very relaxed containment
-      if (!isCorrect) {
-        isCorrect = userClean === requiredAnswerClean || (userClean.length > 2 && validParts.some(vp => vp.includes(userClean)));
-      }
-
+      isCorrect = userClean === requiredAnswerClean;
       setLastExpectedAnswerText(answerBase);
     }
     if (isCorrect) {
       setScore(s => s + 1);
       playCorrectSound();
-      Vibration.vibrate(50);
       const newStreak = streakCount + 1;
       setStreakCount(newStreak);
 
@@ -653,7 +708,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       }
     } else {
       playFailSound();
-      Vibration.vibrate([0, 60, 40, 60]);
+      triggerShake();
       setStreakCount(0);
       injectSmartRepetition(q);
       if (q.vocab_id) {
@@ -708,13 +763,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
       }
     } else {
       playFailSound();
-      setIsSurveyAnimating(true);
-      Animated.sequence([
-        Animated.timing(surveyShakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
-        Animated.timing(surveyShakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
-        Animated.timing(surveyShakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
-        Animated.timing(surveyShakeAnim, { toValue: 0, duration: 50, useNativeDriver: true }),
-      ]).start(() => setIsSurveyAnimating(false));
+      triggerSurveyShake();
+      setIsSurveyAnimating(false);
     }
   };
 
@@ -788,17 +838,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const isOk = clean === target;
     setRecoveryCorrect(isOk);
     if (isOk) {
-      Vibration.vibrate(50);
       setTimeout(() => proceedToNext(), 700);
     } else {
-      Vibration.vibrate([0, 60, 40, 60]);
-      recoveryShakeAnim.setValue(0);
-      Animated.sequence([
-        Animated.timing(recoveryShakeAnim, { toValue: 10, duration: 50, useNativeDriver: true }),
-        Animated.timing(recoveryShakeAnim, { toValue: -10, duration: 50, useNativeDriver: true }),
-        Animated.timing(recoveryShakeAnim, { toValue: 8, duration: 50, useNativeDriver: true }),
-        Animated.timing(recoveryShakeAnim, { toValue: 0, duration: 50, useNativeDriver: true }),
-      ]).start();
     }
   };
 
@@ -1033,31 +1074,24 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   const currentQ = questions[currentIndex];
   if (!currentQ) {
-    // This happens briefly when coming back from MatchingGame before useFocusEffect fires.
-    // If shouldShowResultOnFocusRef is set, we know we're about to show the result screen.
-    // Just render empty to avoid flickering.
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        {/* Empty view to avoid flickering when transitioning */}
       </View>
     );
   }
 
-  const isTypingMode = currentQ.question_type === 'meaning_to_word' || currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'fill_blank' || currentQ.question_type === 'recall';
+  const isTypingMode = currentQ.question_type === 'meaning_to_word' || currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'fill_blank' || currentQ.question_type === 'recall' || currentQ.question_type === 'meaning_typing';
 
   const hasOptions = currentQ.options && currentQ.options.length > 0;
   const isSynonymMode = currentQ.question_type === 'synonym_match' || currentQ.question_type === 'synonym_recognition_grid';
   const isRecallMode = currentQ.question_type === 'recall';
   
-  // New helper: are we typing the meaning itself?
   const isTypingMeaning = (currentQ.question_type === 'word_to_meaning' || currentQ.question_type === 'recall') && 
                           (currentQ.answer === currentQ.native_meaning);
 
-  // We show them only in typing-based screens (excluding MCQ).
   const shouldShowSynonyms = !isSynonymMode && !hasOptions && !showReviewSurvey;
 
 
-  // Memory level helper
   const memLevel = currentQ.vocab_id ? (memoryLevelMap[currentQ.vocab_id] ?? currentQ.memory_level ?? 0) : 0;
   const memLevelConfig = [
     { emoji: '🌱', label: 'Mới học', color: '#10B981', bg: '#F0FDF4' },
@@ -1071,10 +1105,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
   // === RECOVERY LOOP SCREEN ===
   if (showRecovery) {
     return (
-      <SafeAreaView style={[styles.container, { backgroundColor: '#FFF9F0' }]} edges={['bottom']}>
+      <SafeAreaView style={[styles.container, { backgroundColor: '#FFFFFF' }]} edges={['bottom']}>
         <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}>
           <View style={{ alignItems: 'center', marginBottom: 32 }}>
-
             <Text style={{ fontSize: 22, fontWeight: '900', color: '#1E293B', marginTop: 12, textAlign: 'center' }}>
               Gõ lại từ để ghi nhớ
             </Text>
@@ -1083,23 +1116,36 @@ export const QuizScreen = ({ route, navigation }: any) => {
             </Text>
           </View>
 
-          <View style={{ backgroundColor: '#F0FDF4', borderRadius: 20, padding: 20, marginBottom: 24, borderWidth: 2, borderColor: '#6EE7B7', alignItems: 'center' }}>
-            <Text style={{ fontSize: 13, color: '#065F46', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Từ cần gõ lại</Text>
-            <Text style={{ fontSize: 32, fontWeight: '900', color: '#047857', letterSpacing: 1 }}>{recoveryTarget}</Text>
+          <View style={{ 
+            backgroundColor: '#FFF', 
+            borderRadius: 24, 
+            padding: 30, 
+            marginBottom: 24, 
+            borderWidth: 1.5, 
+            borderColor: '#F1F5F9', 
+            alignItems: 'center',
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 4 },
+            shadowOpacity: 0.05,
+            shadowRadius: 12,
+            elevation: 3
+          }}>
+            <Text style={{ fontSize: 12, color: '#94A3B8', fontWeight: '800', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12 }}>Từ cần gõ lại</Text>
+            <Text style={{ fontSize: 36, fontWeight: '900', color: Colors.primary, letterSpacing: 1 }}>{recoveryTarget}</Text>
           </View>
 
           <Animated.View style={{ transform: [{ translateX: recoveryShakeAnim }] }}>
             <TextInput
               style={{
-                backgroundColor: '#FFF',
-                borderRadius: 16,
+                backgroundColor: '#F8FAFC',
+                borderRadius: 20,
                 paddingHorizontal: 20,
-                paddingVertical: 18,
-                fontSize: 20,
+                paddingVertical: 20,
+                fontSize: 22,
                 fontWeight: '700',
-                color: recoveryCorrect === false ? '#DC2626' : recoveryCorrect === true ? '#16A34A' : '#1E293B',
+                color: recoveryCorrect === false ? '#EF4444' : recoveryCorrect === true ? '#22C55E' : '#1E293B',
                 borderWidth: 2,
-                borderColor: recoveryCorrect === false ? '#FCA5A5' : recoveryCorrect === true ? '#6EE7B7' : '#E2E8F0',
+                borderColor: recoveryCorrect === false ? '#FCA5A5' : recoveryCorrect === true ? '#86EFAC' : '#F1F5F9',
                 textAlign: 'center',
                 marginBottom: 16,
               }}
@@ -1115,20 +1161,33 @@ export const QuizScreen = ({ route, navigation }: any) => {
           </Animated.View>
 
           {recoveryCorrect === false && (
-            <Text style={{ color: '#DC2626', textAlign: 'center', fontWeight: '700', marginBottom: 12 }}>
-              Chưa đúng! Hãy thử lại — từ đúng là "{recoveryTarget}"
-            </Text>
+            <View style={{ backgroundColor: '#FEF2F2', padding: 12, borderRadius: 12, marginBottom: 16 }}>
+              <Text style={{ color: '#EF4444', textAlign: 'center', fontWeight: '700', fontSize: 13 }}>
+                Chưa đúng! Đáp án là "{recoveryTarget}"
+              </Text>
+            </View>
           )}
 
           <TouchableOpacity
-            style={{ backgroundColor: Colors.primary, borderRadius: 16, height: 56, justifyContent: 'center', alignItems: 'center' }}
+            style={{ 
+              backgroundColor: Colors.primary, 
+              borderRadius: 20, 
+              height: 60, 
+              justifyContent: 'center', 
+              alignItems: 'center',
+              shadowColor: Colors.primary,
+              shadowOffset: { width: 0, height: 8 },
+              shadowOpacity: 0.2,
+              shadowRadius: 15,
+              elevation: 8
+            }}
             onPress={handleRecoverySubmit}
           >
-            <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 16 }}>Xác nhận</Text>
+            <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 17 }}>Xác nhận</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={proceedToNext} style={{ marginTop: 16, alignItems: 'center' }}>
-            <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '600' }}>Bỏ qua bước này</Text>
+          <TouchableOpacity onPress={proceedToNext} style={{ marginTop: 24, alignItems: 'center' }}>
+            <Text style={{ color: '#94A3B8', fontSize: 14, fontWeight: '600' }}>Bỏ qua bước này</Text>
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -1137,12 +1196,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
-
-
       <KeyboardAvoidingView 
         style={{ flex: 1 }} 
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <Animated.View style={{ flex: 1, transform: [{ translateX: shakeAnim }] }}>
           {/* Header */}
           <View style={styles.header}>
             <View style={{ marginRight: 15 }}>
@@ -1260,24 +1318,101 @@ export const QuizScreen = ({ route, navigation }: any) => {
           </View>
 
 
-          {currentQ.image_url && currentQ.question_type !== 'word_to_meaning' ? (
-            <Image source={{ uri: currentQ.image_url }} style={styles.qImage} resizeMode="cover" />
-          ) : null}
-
-          {/* Question text row */}
-          {currentQ.question_type !== 'fill_blank' && 
-           currentQ.question_type !== 'synonym_match' && 
-           currentQ.question_type !== 'word_to_meaning' && 
-           currentQ.question_type !== 'synonym_recognition_grid' && 
-           currentQ.question && 
-           !currentQ.question.includes('Gõ từ tiếng Anh') && 
-           !currentQ.question.includes('Hoàn thành cụm từ') && (
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 5 }}>
-              <Text style={[styles.questionText, { flexShrink: 1, textAlign: 'center' }]}>
-                {currentQ.question}
-              </Text>
+          {currentQ.image_url && currentQ.image_url.startsWith('http') && currentQ.question_type !== 'word_to_meaning' ? (
+            <View style={{ width: '100%', alignItems: 'center', marginBottom: 15 }}>
+              <Image source={{ uri: currentQ.image_url }} style={styles.qImage} resizeMode="cover" />
             </View>
+          ) : (
+            <View style={{ height: 10 }} />
           )}
+
+            {/* Global Instruction for Meaning Typing */}
+            {currentQ.question_type === 'meaning_typing' && (
+              <View style={{ width: '100%', alignItems: 'center', marginTop: 10, marginBottom: 5 }}>
+                <Text style={{ fontSize: 18, fontWeight: '900', color: '#D97706', textTransform: 'uppercase', letterSpacing: 2 }}>
+                  Dịch từ này
+                </Text>
+              </View>
+            )}
+
+            {/* Question text row */}
+            {currentQ.question_type === 'meaning_typing' ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingHorizontal: 12 }}>
+                 <Image 
+                   source={require('../../../../assets/mascot.png')} 
+                   style={{ width: 100, height: 120, borderRadius: 20, backgroundColor: 'transparent' }} 
+                   resizeMode="contain" 
+                 />
+                 <View style={{ 
+                   flex: 1, 
+                   backgroundColor: '#FFF', 
+                   borderRadius: 20, 
+                   borderWidth: 2, 
+                   borderColor: '#E2E8F0', 
+                   padding: 16,
+                   marginLeft: 15, 
+                   position: 'relative',
+                   shadowColor: '#000',
+                   shadowOffset: { width: 0, height: 2 },
+                   shadowOpacity: 0.05,
+                   shadowRadius: 5,
+                   elevation: 2
+                 }}>
+                   {/* Triangle for speech bubble */}
+                   <View style={{
+                     position: 'absolute',
+                     left: -8,
+                     top: '40%',
+                     width: 0,
+                     height: 0,
+                     borderTopWidth: 6,
+                     borderTopColor: 'transparent',
+                     borderBottomWidth: 6,
+                     borderBottomColor: 'transparent',
+                     borderRightWidth: 8,
+                     borderRightColor: '#E2E8F0'
+                   }} />
+                   
+                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                     <Text style={{ fontSize: 26, fontWeight: '900', color: Colors.primary }}>{currentQ.target_word}</Text>
+                     <TouchableOpacity onPress={() => speak(currentQ.target_word)}>
+                       <Ionicons name="volume-high" size={20} color={Colors.primary} />
+                     </TouchableOpacity>
+                   </View>
+                   
+                   {/* Synonyms inside bubble */}
+                   {actualSynonymParts.length > 0 && (
+                     <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
+                       <Text style={{ fontSize: 12, color: '#94A3B8', fontWeight: '700' }}>≈ </Text>
+                       {actualSynonymParts.slice(0, 3).map((s: string, idx: number) => (
+                         <Text key={idx} style={{ fontSize: 13, color: '#64748B', fontWeight: '600' }}>
+                           {s}{idx < Math.min(actualSynonymParts.length, 3) - 1 ? ',' : ''}
+                         </Text>
+                       ))}
+                     </View>
+                   )}
+                 </View>
+              </View>
+            ) : (
+              <>
+                {currentQ.question_type !== 'fill_blank' && 
+                 currentQ.question_type !== 'synonym_match' && 
+                 currentQ.question_type !== 'word_to_meaning' && 
+                 currentQ.question_type !== 'synonym_recognition_grid' && 
+                 currentQ.question && 
+                 !currentQ.question.includes('Gõ từ tiếng Anh') && 
+                 !currentQ.question.includes('Hoàn thành cụm từ') && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', width: '100%', marginTop: 5 }}>
+                    <Text style={[
+                      (!currentQ.image_url || !currentQ.image_url.startsWith('http')) ? styles.noImageQuestionText : styles.questionText, 
+                      { flexShrink: 1, textAlign: 'center' }
+                    ]}>
+                      {currentQ.question}
+                    </Text>
+                  </View>
+                )}
+              </>
+            )}
 
 
           {/* For word_to_meaning: premium showcase card */}
@@ -1314,12 +1449,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
            ) : null}
 
           {/* Consolidated Hint Card */}
-          {currentQ.question_type !== 'word_to_meaning' && !isSynonymMode && 
+          {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'meaning_typing' && !isSynonymMode && 
            (currentQ.native_meaning || (shouldShowSynonyms && hasSynonyms) || currentQ.pronunciation) && 
-           !(currentQ.question_type === 'fill_blank' && !hasSynonyms) && (
+           !(currentQ.question_type === 'fill_blank' && !hasSynonyms) ? (
             <View style={currentQ.question_type === 'fill_blank' ? { marginTop: 8, marginBottom: 0 } : [styles.hintBlock, { marginTop: 15, flexDirection: 'row', alignItems: 'center' }]}>
               <View style={{ flex: currentQ.question_type === 'fill_blank' ? 0 : 1, width: currentQ.question_type === 'fill_blank' ? '100%' : 'auto', paddingRight: 0 }}>
-                {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && (
+                {currentQ.native_meaning && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'fill_blank' && currentQ.question_type !== 'meaning_typing' && (
                   <View style={[styles.nativeMeaningContainer, { marginBottom: 8 }]}>
                     <Text style={styles.nativeMeaning}>
                       <Text style={{ fontWeight: '800', color: '#64748B', fontSize: 14 }}>VNese : </Text>
@@ -1391,7 +1526,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
               </View>
 
-              {(currentQ.image_url && currentQ.question_type === 'fill_blank' && hasSynonyms && false) ? (
+              {(currentQ.image_url && currentQ.image_url.startsWith('http') && currentQ.question_type === 'fill_blank' && hasSynonyms && false) ? (
                 <View style={{ marginLeft: 4 }}>
                   <Image
                     source={{ uri: currentQ.image_url }}
@@ -1401,7 +1536,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 </View>
               ) : null}
             </View>
-          )}
+          ) : null}
         </View>
 
       {/* Input Area */}
@@ -1531,24 +1666,26 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       isWrongOpt && styles.gridOptionWrong,
                     ]}
                   >
-                    <View style={{ borderRadius: 24, overflow: 'hidden', flex: 1 }}>
-                      {optImg ? (
+                    <View style={{ borderRadius: 24, overflow: 'hidden', flex: 1, backgroundColor: isCorrectOpt ? Colors.primary : isWrongOpt ? '#DC2626' : '#FFFFFF' }}>
+                      {optImg && optImg.startsWith('http') ? (
                         <Image source={{ uri: optImg }} style={styles.gridOptionImg} resizeMode="cover" />
-                      ) : (
-                        <View style={styles.gridOptionImgPlaceholder}>
-                          <Ionicons name={optImg ? "image-outline" : "text-outline"} size={28} color={isCorrectOpt ? '#fff' : isWrongOpt ? '#fff' : '#CBD5E1'} />
-                        </View>
-                      )}
-                      <View style={styles.gridOptionBody}>
-                        {isCorrectOpt && <Ionicons name="checkmark-circle" size={16} color="#fff" style={{ marginBottom: 2 }} />}
-                        {isWrongOpt && <Ionicons name="close-circle" size={16} color="#fff" style={{ marginBottom: 2 }} />}
+                      ) : null}
+                      <View style={[
+                        styles.gridOptionBody, 
+                        (!optImg || !optImg.startsWith('http')) && { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 24 }
+                      ]}>
+                        {(isCorrectOpt || isWrongOpt) && (
+                          <View style={{ position: 'absolute', top: 10, right: 10, zIndex: 10 }}>
+                            <Ionicons name={isCorrectOpt ? "checkmark-circle" : "close-circle"} size={20} color="#fff" />
+                          </View>
+                        )}
                         <Text
                           style={[
                             styles.gridOptionText,
-                            isWrongOpt && { color: '#fff' },
-                            isCorrectOpt && { color: '#fff' }
+                            (isWrongOpt || isCorrectOpt) ? { color: '#fff' } : { color: '#1E293B' },
+                            (!optImg || !optImg.startsWith('http')) && { fontSize: 16, textAlign: 'center', fontWeight: '800' }
                           ]}
-                          numberOfLines={3}
+                          numberOfLines={4}
                         >
                           {optText.split('=')[0].trim()}
                         </Text>
@@ -1687,7 +1824,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                         disabled={isAnswering || selectedOption !== null}
                       >
                         <Text style={[textStyle, { flex: 1, textAlign: 'left' }]}>{optText.split('=')[0].trim()}</Text>
-                        {optImg ? (
+                        {optImg && optImg.startsWith('http') ? (
                           <Image
                             source={{ uri: optImg }}
                             style={[styles.optionImg, { marginLeft: 12 }]}
@@ -1777,7 +1914,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
              </TouchableOpacity>
           </View>
         )}
-        </KeyboardAvoidingView>
-      </SafeAreaView>
+        </Animated.View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 };

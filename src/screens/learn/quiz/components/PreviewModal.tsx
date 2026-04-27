@@ -106,7 +106,14 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
                 )}
               </View>
 
-              <View style={{ alignItems: 'center', gap: 8 }}>
+              <View style={{ alignItems: 'center', gap: 8, flexDirection: 'row' }}>
+                {v.image_url && v.image_url.startsWith('http') && (
+                  <Image 
+                    source={{ uri: v.image_url }} 
+                    style={{ width: 60, height: 60, borderRadius: 14, backgroundColor: '#F1F5F9' }} 
+                    resizeMode="cover" 
+                  />
+                )}
                 <TouchableOpacity
                   style={styles.previewAudioBtn}
                   onPress={() => speak(v.word)}

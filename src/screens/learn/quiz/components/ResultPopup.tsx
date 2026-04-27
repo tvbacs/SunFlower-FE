@@ -228,13 +228,15 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
 
 
         {/* Image */}
-        {currentQ.image_url ? (
+        {currentQ.image_url && currentQ.image_url.startsWith('http') ? (
           <Image
             source={{ uri: currentQ.image_url }}
-            style={{ width: '100%', height: 160, borderRadius: 14, backgroundColor: '#f0f0f0', marginBottom: 14 }}
+            style={{ width: '100%', height: 180, borderRadius: 24, backgroundColor: '#F8FAFC', marginBottom: 16 }}
             resizeMode="cover"
           />
-        ) : null}
+        ) : (
+          <View style={{ height: 4 }} />
+        )}
 
         {/* Example sentences */}
         {(currentQ.example_target || currentQ.sentence || currentQ.example_native || currentQ.sentence_vi) ? (
@@ -442,8 +444,8 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
         </View>
       </ScrollView>
     </View>
-      </View >
-    </Modal >
+  </View>
+</Modal>
   );
 };
 

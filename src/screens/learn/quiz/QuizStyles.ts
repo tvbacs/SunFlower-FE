@@ -71,9 +71,19 @@ export const getStyles = (Colors: any) => StyleSheet.create({
   },
   qImage: {
     width: '100%',
-    height: 200,
-    borderRadius: 8,
+    height: 220,
+    borderRadius: 24,
     marginBottom: 10,
+    backgroundColor: '#F1F5F9',
+  },
+  noImageQuestionText: {
+    fontSize: 26,
+    fontWeight: '900',
+    color: '#1E293B',
+    textAlign: 'center',
+    lineHeight: 38,
+    marginTop: 20,
+    marginBottom: 15,
   },
   questionText: {
     fontSize: 16,

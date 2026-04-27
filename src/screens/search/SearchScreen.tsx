@@ -329,7 +329,7 @@ export const SearchScreen = ({ navigation }: any) => {
                   <View style={styles.relatedBox}>
                     <Ionicons name="layers-outline" size={20} color="#059669" />
                     <View style={{ flex: 1, marginLeft: 10 }}>
-                      <Text style={styles.sectionLabel2}>Từ liên quan (Đồng nghĩa)</Text>
+                      <Text style={styles.sectionLabel2}>Từ đồng nghĩa</Text>
                       <Text style={styles.relatedText}>
                         {Array.isArray(result.synonyms_list) ? result.synonyms_list.join(', ') : result.synonyms_list}
                       </Text>

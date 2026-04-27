@@ -133,14 +133,13 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
 
   const handleAIGenerate = async () => {
     if (!data.targetWord.trim()) return showAlert('Chú ý', 'Vui lòng nhập từ mới trước khi sử dụng tính năng điền tự động.', 'error');
-    if (!data.nativeMeaning.trim()) return showAlert('Chú ý', 'Hãy nhập nghĩa tiếng Việt sát nhất mà bạn muốn để AI gợi ý từ đồng nghĩa chính xác nhé!', 'error');
-
+    
     setIsGeneratingAI(true);
     try {
       const wordOnly = data.targetWord.split(/[=/;,]+/)[0].trim();
       const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/ai-generate`, {
         target_word: wordOnly,
-        native_meaning: data.nativeMeaning
+        native_meaning: data.nativeMeaning // Pass current meaning if exists to help AI
       }, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -156,19 +155,22 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
           setSpellingWarning('');
         }
 
-        onChange('nativeMeaning', aiData.native_meaning || '');
-        onChange('type', aiData.type || 'noun');
-        onChange('pronunciation', aiData.pronunciation || '');
-        onChange('exampleTarget', aiData.example_target || '');
-        onChange('exampleNative', aiData.example_native || '');
+        // ONLY fill if the user hasn't typed anything yet to avoid overwriting
+        if (!data.nativeMeaning.trim()) onChange('nativeMeaning', aiData.native_meaning || '');
+        if (!data.type.trim() || data.type === 'noun') onChange('type', aiData.type || 'noun');
+        if (!data.pronunciation.trim()) onChange('pronunciation', aiData.pronunciation || '');
+        
+        // For examples: only fill if BOTH are empty to keep them in sync, or fill the missing one
+        if (!data.exampleTarget.trim()) onChange('exampleTarget', aiData.example_target || '');
+        if (!data.exampleNative.trim()) onChange('exampleNative', aiData.example_native || '');
 
-        // Cập nhật các gợi ý để user chọn nhanh
+        // Cập nhật các gợi ý để user chọn nhanh (Synonyms lists should always update)
         if (aiData.synonyms_list && aiData.synonyms_list.length > 0) {
           setSynonymSuggestions(aiData.synonyms_list);
         }
         if (aiData.related_forms_list) setRelatedFormsSuggestions(aiData.related_forms_list);
         
-        if (aiData.image_url) onChange('imageUri', aiData.image_url);
+        if (aiData.image_url && !data.imageUri) onChange('imageUri', aiData.image_url);
       }
     } catch (err) {
       setSpellingWarning('Không tìm thấy từ này. Vui lòng kiểm tra lại chính tả.');
