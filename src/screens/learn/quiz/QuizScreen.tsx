@@ -874,45 +874,47 @@ export const QuizScreen = ({ route, navigation }: any) => {
       : 0;
     setPointsEarned(localPointsEarned);
 
-    // 3. Submit lên server (background — nếu fail thì vẫn hiện XP local đã set)
-    const performSubmit = async () => {
-      setIsSubmittingSession(true);
+    // 3. Submit lên server trong background với retry
+    const performSubmitWithRetry = async (retries = 3) => {
       setSubmitError(false);
-      try {
-        const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
-          total_correct: totalCorrect,
-          words: deduplicatedWords,
-          mode
-        }, {
-          headers: { Authorization: `Bearer ${token}` },
-          timeout: 60000
-        });
-        // Server confirm: đồng bộ XP từ server nếu trả về hợp lệ
-        if (res.data?.success && typeof res.data?.data?.points_earned === 'number') {
-          setPointsEarned(res.data.data.points_earned);
+      for (let i = 0; i < retries; i++) {
+        try {
+          const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/session/submit`, {
+            total_correct: totalCorrect,
+            words: deduplicatedWords,
+            mode
+          }, {
+            headers: { Authorization: `Bearer ${token}` },
+            timeout: 60000
+          });
+          
+          if (res.data?.success && typeof res.data?.data?.points_earned === 'number') {
+            setPointsEarned(res.data.data.points_earned);
+          }
+          setSubmitError(false);
+          console.log('Submit session success');
+          return true;
+        } catch (error: any) {
+          console.error(`Submit attempt ${i + 1} failed:`, error.message);
+          if (i === retries - 1) setSubmitError(true);
+          // Wait before retry (exponential-ish backoff)
+          await new Promise(resolve => setTimeout(resolve, (i + 1) * 2000));
         }
-        setSubmitError(false);
-        return true;
-      } catch (error: any) {
-        console.error('Lỗi khi submit session:', error);
-        setSubmitError(true);
-        // Không Alert ở đây nữa — XP local đã hiện, user không cần thấy lỗi kỹ thuật
-        return false;
-      } finally {
-        setIsSubmittingSession(false);
       }
+      return false;
     };
 
-    setIsFinished(true); // Hiển thị màn hình result với spinner "Đang hoàn tất..."
-    const submitSuccess = await performSubmit();
+    // Gọi submit nhưng không await nó để navigation được ngay
+    performSubmitWithRetry();
 
     setIsTransitioning(false);
-
-    if (submitSuccess && !hasPlayedMinigame && questions.length > 0) {
+    
+    // 4. CHUYỂN MÀN HÌNH NGAY LẬP TỨC
+    if (!hasPlayedMinigame && questions.length > 0) {
       setHasPlayedMinigame(true);
       shouldShowResultOnFocusRef.current = true;
-      setIsFinished(false); // Ẩn màn hình result để nhường chỗ cho minigame
-
+      setIsFinished(false); 
+      
       const uniqueVocabsMap = new Map();
       questions.forEach(q => {
         if (!uniqueVocabsMap.has(q.vocab_id)) {
