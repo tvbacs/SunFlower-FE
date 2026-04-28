@@ -94,7 +94,7 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
                     {isSkipping ? (
                       <ActivityIndicator size="small" color="#16A34A" />
                     ) : (
-                      <Ionicons name="checkmark-done-outline" size={14} color="#16A34A" />
+                      <Ionicons name="refresh-outline" size={14} color="#16A34A" />
                     )}
                     <Text style={{ fontSize: 12, color: '#16A34A', fontWeight: '700' }}>
                       {isSkipping ? 'Đang tải...' : 'Đã biết, bỏ qua'}
