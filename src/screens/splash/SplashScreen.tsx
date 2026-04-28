@@ -69,7 +69,7 @@ export const SplashScreen = ({ navigation }: any) => {
       >
         <View style={styles.iconContainer}>
           <Animated.View style={{ transform: [{ rotate }] }}>
-            <Ionicons name="flower" size={110} color={Colors.primary} />
+            <Ionicons name="flower" size={110} color="#FFB800" />
           </Animated.View>
         </View>
         <Text style={styles.appName}>SunFlower</Text>
@@ -82,7 +82,7 @@ export const SplashScreen = ({ navigation }: any) => {
 const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.primary, // Premium Navy background
+    backgroundColor: '#FFFFFF', 
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -91,7 +91,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   iconContainer: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#FFF7E6',
     width: 170,
     height: 170,
     borderRadius: 85,
@@ -107,7 +107,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   appName: {
     fontSize: 44,
     fontWeight: '900',
-    color: '#FFFFFF',
+    color: Colors.primary,
     letterSpacing: 3,
     textShadowColor: 'rgba(0, 0, 0, 0.4)',
     textShadowOffset: { width: 0, height: 3 },
@@ -116,7 +116,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   tagline: {
     fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.8)',
+    color: '#64748B',
     fontWeight: '600',
     letterSpacing: 2,
     textTransform: 'uppercase',
