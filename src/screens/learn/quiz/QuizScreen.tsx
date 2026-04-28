@@ -380,6 +380,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     useCallback(() => {
       if (shouldShowResultOnFocusRef.current) {
         // Coming back from MatchingGame — show result
+        setIsTransitioning(false);
         setIsFinished(true);
         shouldShowResultOnFocusRef.current = false;
         playApplauseSound();
@@ -848,6 +849,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   };
 
   const finishSession = async (finalScore?: number) => {
+    setIsTransitioning(true);
     // 1. Chuẩn bị dữ liệu — chỉ lấy kết quả cuối cùng của mỗi từ (loại bỏ reinforcement)
     const lastAnswerMap = new Map<string, boolean>();
     sessionAnswersRef.current.forEach(a => {
@@ -907,7 +909,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
     // Gọi submit nhưng không await nó để navigation được ngay
     performSubmitWithRetry();
 
-    setIsTransitioning(false);
     
     // 4. CHUYỂN MÀN HÌNH NGAY LẬP TỨC
     if (!hasPlayedMinigame && questions.length > 0) {
@@ -936,6 +937,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         mode: 'reinforcement'
       });
     } else {
+      setIsTransitioning(false);
       setIsFinished(true);
       playApplauseSound();
     }
