@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration, ScrollView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration, ScrollView, Alert } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderButton } from '../../components/common/HeaderButton';
@@ -36,7 +36,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
 
   const [timeLeft, setTimeLeft] = useState(duration);
   const [score, setScore] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(mode === 'reinforcement');
   const [isGameOver, setIsGameOver] = useState(false);
   
   const [leftItems, setLeftItems] = useState<any[]>([]);
@@ -51,11 +51,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
   // Initialize early
   useEffect(() => {
     if (vocabs && vocabs.length > 0) {
-      if (mode === 'reinforcement') {
-        startGame();
-      } else {
-        startNewRound();
-      }
+      startNewRound();
     } else {
       showAlert('Lỗi', 'Không có đủ từ vựng để chơi!', 'error');
       navigation.goBack();
@@ -102,8 +98,9 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
           headers: { Authorization: `Bearer ${token}` },
           timeout: 30000
         });
-      } catch (e) {
-        console.log('Err save minigame', e);
+      } catch (error: any) {
+        console.log('Err save minigame', error);
+        Alert.alert('Lỗi lưu điểm', 'Không thể lưu điểm minigame: ' + (error.response?.data?.message || error.message));
       }
     }
 

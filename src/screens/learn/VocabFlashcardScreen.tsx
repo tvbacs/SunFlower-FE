@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration, ScrollView, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -157,8 +157,9 @@ export const VocabFlashcardScreen = ({ route, navigation }: any) => {
             setPointsEarned(res.data.data.points_earned || 0);
         }
         playApplauseSound();
-    } catch (error) {
+    } catch (error: any) {
         console.error('Session submission failed:', error);
+        Alert.alert('Lỗi lưu kết quả', 'Không thể lưu kết quả học. Lỗi: ' + (error.response?.data?.message || error.message));
     } finally {
         setIsSubmitting(false);
     }

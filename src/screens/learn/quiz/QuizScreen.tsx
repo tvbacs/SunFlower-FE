@@ -100,6 +100,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [isSubmittingSession, setIsSubmittingSession] = useState(false);
   const [submitError, setSubmitError] = useState(false);
   const [hasPlayedMinigame, setHasPlayedMinigame] = useState(false);
+  // Số câu đúng/tổng thực tế (từ lastAnswerMap, không bị thổi phồng bởi reinforcement)
+  const [displayCorrect, setDisplayCorrect] = useState(0);
+  const [displayTotal, setDisplayTotal] = useState(0);
   const shouldShowResultOnFocusRef = useRef(false);
   const isFinishedRef = useRef(false);
   const hasExitedRef = useRef(false); // tracks when user pressed X to exit
@@ -845,20 +848,33 @@ export const QuizScreen = ({ route, navigation }: any) => {
   };
 
   const finishSession = async (finalScore?: number) => {
-    // 1. Prepare data for submission
-    const lastAnswerMap = new Map();
+    // 1. Chuẩn bị dữ liệu — chỉ lấy kết quả cuối cùng của mỗi từ (loại bỏ reinforcement)
+    const lastAnswerMap = new Map<string, boolean>();
     sessionAnswersRef.current.forEach(a => {
+      // Luôn ghi đè: nếu từ xuất hiện nhiều lần, lấy lần trả lời gần nhất
       lastAnswerMap.set(a.vocab_id, a.is_correct);
     });
-    
+
     const deduplicatedWords = Array.from(lastAnswerMap.entries()).map(([vocab_id, is_correct]) => ({
       vocab_id,
       is_correct_overall: is_correct
     }));
 
-    const totalCorrect = finalScore !== undefined ? finalScore : sessionAnswersRef.current.filter(a => a.is_correct).length;
+    // Tính số câu đúng/tổng THỰC TẾ (không bị thổi phồng bởi reinforcement)
+    const uniqueTotal = lastAnswerMap.size;
+    const uniqueCorrect = Array.from(lastAnswerMap.values()).filter(Boolean).length;
+    setDisplayCorrect(uniqueCorrect);
+    setDisplayTotal(uniqueTotal);
 
-    // 2. TRIGGER SUBMISSION (BUT DON'T AWAIT IT FOR NAVIGATION)
+    const totalCorrect = uniqueCorrect;
+
+    // 2. Tính XP NGAY tại frontend — không đợi server để tránh mất XP khi Render cold-start
+    const localPointsEarned = mode !== 'review' && totalCorrect > 0
+      ? totalCorrect * 2  // 2 XP mỗi câu đúng (= POINTS.QUIZ_CORRECT trên server)
+      : 0;
+    setPointsEarned(localPointsEarned);
+
+    // 3. Submit lên server (background — nếu fail thì vẫn hiện XP local đã set)
     const performSubmit = async () => {
       setIsSubmittingSession(true);
       setSubmitError(false);
@@ -871,29 +887,32 @@ export const QuizScreen = ({ route, navigation }: any) => {
           headers: { Authorization: `Bearer ${token}` },
           timeout: 60000
         });
-        
-        if (res.data?.success && res.data?.data?.points_earned !== undefined) {
+        // Server confirm: đồng bộ XP từ server nếu trả về hợp lệ
+        if (res.data?.success && typeof res.data?.data?.points_earned === 'number') {
           setPointsEarned(res.data.data.points_earned);
         }
         setSubmitError(false);
-      } catch (error) {
-        console.error('Lỗi khi submit session (background):', error);
+        return true;
+      } catch (error: any) {
+        console.error('Lỗi khi submit session:', error);
         setSubmitError(true);
+        // Không Alert ở đây nữa — XP local đã hiện, user không cần thấy lỗi kỹ thuật
+        return false;
       } finally {
         setIsSubmittingSession(false);
       }
     };
 
-    // Start submission in background
-    performSubmit();
+    setIsFinished(true); // Hiển thị màn hình result với spinner "Đang hoàn tất..."
+    const submitSuccess = await performSubmit();
 
-    // 3. NAVIGATE IMMEDIATELY TO MINIGAME OR FINISH
     setIsTransitioning(false);
-    
-    if (!hasPlayedMinigame && questions.length > 0) {
+
+    if (submitSuccess && !hasPlayedMinigame && questions.length > 0) {
       setHasPlayedMinigame(true);
       shouldShowResultOnFocusRef.current = true;
-      
+      setIsFinished(false); // Ẩn màn hình result để nhường chỗ cho minigame
+
       const uniqueVocabsMap = new Map();
       questions.forEach(q => {
         if (!uniqueVocabsMap.has(q.vocab_id)) {
@@ -994,7 +1013,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 </View>
                 
                 <Text style={styles.resultTitle}>Chúc mừng!</Text>
-                <Text style={styles.resultScore}>Bạn đúng {score}/{questions.length} câu</Text>
+                <Text style={styles.resultScore}>Bạn đúng {displayCorrect}/{displayTotal} câu</Text>
                 
                 {pointsEarned > 0 && (
                   <View style={{ 
