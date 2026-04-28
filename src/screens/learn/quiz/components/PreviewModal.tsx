@@ -82,24 +82,21 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
                       alignItems: 'center',
                       gap: 6,
                       alignSelf: 'flex-start',
-                      backgroundColor: '#FFFFFF',
+                      backgroundColor: '#F0FDF4',
                       paddingHorizontal: 12,
                       paddingVertical: 6,
                       borderRadius: 12,
-                      shadowColor: '#000',
-                      shadowOffset: { width: 0, height: 2 },
-                      shadowOpacity: 0.08,
-                      shadowRadius: 6,
-                      elevation: 3,
+                      borderWidth: 1,
+                      borderColor: '#BBF7D0',
                     }}
                     activeOpacity={0.7}
                   >
                     {isSkipping ? (
-                      <ActivityIndicator size="small" color={Colors.primary} />
+                      <ActivityIndicator size="small" color="#16A34A" />
                     ) : (
-                      <Ionicons name="refresh-outline" size={14} color={Colors.primary} />
+                      <Ionicons name="checkmark-done-outline" size={14} color="#16A34A" />
                     )}
-                    <Text style={{ fontSize: 12, color: Colors.primary, fontWeight: '700' }}>
+                    <Text style={{ fontSize: 12, color: '#16A34A', fontWeight: '700' }}>
                       {isSkipping ? 'Đang tải...' : 'Đã biết, bỏ qua'}
                     </Text>
                   </TouchableOpacity>
