@@ -192,7 +192,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
         contentContainerStyle={{ flexGrow: 1, paddingBottom: 120 }} 
         showsVerticalScrollIndicator={true}
       >
-        {!isPlaying && !isGameOver ? (
+        {!isPlaying && !isGameOver && mode !== 'reinforcement' ? (
           <View style={styles.introContainer}>
             <Ionicons name="game-controller" size={80} color="#FFB800" />
             <Text style={styles.introTitle}>Trò Chơi Nối Từ</Text>
