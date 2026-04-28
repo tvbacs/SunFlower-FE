@@ -6,6 +6,7 @@ import { speak } from '../../../../utils/speech';
 import axios from 'axios';
 import { ENDPOINTS } from '../../../../constants/endpoints';
 import { useAuthStore } from '../../../../store/authStore';
+import { scheduleWordReviewNotification } from '../../../../utils/notifications';
 
 interface ResultPopupProps {
   visible: boolean;
@@ -35,6 +36,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   navigation,
 }) => {
   const [showDescription, setShowDescription] = useState(false);
+  const [isScheduled, setIsScheduled] = useState(false);
   const flaggedVocabs = useVocabEditStore((state: any) => state.flaggedVocabs);
   const addFlaggedVocab = useVocabEditStore((state: any) => state.addFlaggedVocab);
   const removeFlaggedVocab = useVocabEditStore((state: any) => state.removeFlaggedVocab);
@@ -56,6 +58,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
 
   useEffect(() => {
     setShowDescription(false);
+    setIsScheduled(false);
     setLocalMnemonic(''); // Always start empty to force API fetch if needed
   }, [currentQ]);
 
@@ -79,6 +82,16 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
       console.error('Lỗi fetch mnemonic:', e);
     } finally {
       setIsGeneratingMnemonic(false);
+    }
+  };
+
+  const handleScheduleReview = async () => {
+    if (isScheduled) return;
+    try {
+      await scheduleWordReviewNotification(targetWordClean, currentQ.native_meaning, 2);
+      setIsScheduled(true);
+    } catch (e) {
+      console.error('Lỗi cài thông báo:', e);
     }
   };
 
@@ -258,8 +271,9 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
         ) : null}
 
         {/* Description toggle */}
-        {currentQ.description ? (
-          <View style={{ marginBottom: 14 }}>
+        {/* Action Buttons Row: Description + Notification */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+          {currentQ.description ? (
             <TouchableOpacity
               onPress={() => setShowDescription(v => !v)}
               style={{
@@ -268,48 +282,77 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
                 gap: 6,
                 paddingVertical: 10,
                 paddingHorizontal: 14,
-                backgroundColor: showDescription ? '#EFF6FF' : '#F8FAFC',
+                backgroundColor: showDescription ? '#E0E7FF' : '#EEF2FF',
                 borderRadius: 12,
                 borderWidth: 1.5,
-                borderColor: showDescription ? '#93C5FD' : '#E2E8F0',
-                alignSelf: 'flex-start',
+                borderColor: showDescription ? '#818CF8' : '#C7D2FE',
               }}
               activeOpacity={0.75}
             >
               <Ionicons
-                name={showDescription ? 'book-outline' : 'book-outline'}
+                name={showDescription ? 'book' : 'book-outline'}
                 size={16}
-                color={showDescription ? '#2563EB' : '#64748B'}
+                color={showDescription ? '#3730A3' : '#4F46E5'}
               />
               <Text style={{
                 fontSize: 13,
                 fontWeight: '700',
-                color: showDescription ? '#2563EB' : '#64748B',
+                color: showDescription ? '#3730A3' : '#4F46E5',
               }}>
                 {showDescription ? 'Ẩn mô tả' : 'Xem mô tả từ'}
               </Text>
               <Ionicons
                 name={showDescription ? 'chevron-up' : 'chevron-down'}
                 size={14}
-                color={showDescription ? '#2563EB' : '#94A3B8'}
+                color={showDescription ? '#3730A3' : '#818CF8'}
               />
             </TouchableOpacity>
-            {showDescription && (
-              <View style={{
-                backgroundColor: '#EFF6FF',
-                borderRadius: 12,
-                padding: 14,
-                marginTop: 8,
-                borderLeftWidth: 3,
-                borderLeftColor: '#3B82F6',
-              }}>
-                <Text style={{ fontSize: 14, color: '#1E3A5F', lineHeight: 21 }}>
-                  {currentQ.description}
-                </Text>
-              </View>
-            )}
+          ) : null}
+
+          <TouchableOpacity
+            onPress={handleScheduleReview}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              backgroundColor: isScheduled ? '#DCFCE7' : '#F0FDF4',
+              borderRadius: 12,
+              borderWidth: 1.5,
+              borderColor: isScheduled ? '#86EFAC' : '#BBF7D0',
+            }}
+            activeOpacity={0.75}
+          >
+            <Ionicons
+              name={isScheduled ? 'notifications' : 'notifications-outline'}
+              size={16}
+              color={isScheduled ? '#15803D' : '#16A34A'}
+            />
+            <Text style={{
+              fontSize: 13,
+              fontWeight: '700',
+              color: isScheduled ? '#15803D' : '#16A34A',
+            }}>
+              {isScheduled ? 'Đã hẹn nhắc' : 'Ôn qua TB'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {showDescription && (
+          <View style={{
+            backgroundColor: '#EEF2FF',
+            borderRadius: 12,
+            padding: 14,
+            marginBottom: 14,
+            borderLeftWidth: 3,
+            borderLeftColor: '#4F46E5',
+          }}>
+            <Text style={{ fontSize: 14, color: '#1E3A5F', lineHeight: 21 }}>
+              {currentQ.description}
+            </Text>
           </View>
-        ) : null}
+        )}
 
         {/* Manual Mnemonic Trigger Button */}
         {!isLastAnswerCorrect && !isSkipped && !localMnemonic && !isGeneratingMnemonic && wrongCount >= 2 ? (
@@ -400,8 +443,8 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
               paddingHorizontal: 20,
               borderRadius: 28,
               borderWidth: 1.5,
-              borderColor: isFlagged ? '#F59E0B' : '#E2E8F0',
-              backgroundColor: isFlagged ? '#FFFBEB' : 'transparent',
+              borderColor: isFlagged ? '#EF4444' : '#FECACA',
+              backgroundColor: isFlagged ? '#FEE2E2' : '#FEF2F2',
               justifyContent: 'center',
               alignItems: 'center',
               flexDirection: 'row',
@@ -411,10 +454,10 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
             <Ionicons
               name={isFlagged ? "flag" : "flag-outline"}
               size={18}
-              color={isFlagged ? "#D97706" : "#64748B"}
+              color={isFlagged ? "#B91C1C" : "#DC2626"}
             />
             <Text style={{
-              color: isFlagged ? "#D97706" : "#64748B",
+              color: isFlagged ? "#B91C1C" : "#DC2626",
               fontSize: 13,
               fontWeight: '700'
             }}>

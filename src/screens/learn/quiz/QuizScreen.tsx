@@ -132,6 +132,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [showRecovery, setShowRecovery] = useState(false);
   const [recoveryAnswer, setRecoveryAnswer] = useState('');
   const [recoveryTarget, setRecoveryTarget] = useState('');
+  const [recoveryMeaning, setRecoveryMeaning] = useState('');
   const [recoveryCorrect, setRecoveryCorrect] = useState<boolean | null>(null);
   const recoveryShakeAnim = useRef(new Animated.Value(0)).current;
   const shakeAnim = useRef(new Animated.Value(0)).current;
@@ -807,6 +808,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
       if (target) {
         setRecoveryTarget(target);
         setRecoveryAnswer('');
+        setRecoveryMeaning(q?.native_meaning || '');
         setRecoveryCorrect(null);
         setShowResultPopup(false);
         setShowRecovery(true);
@@ -844,6 +846,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const isOk = clean === target;
     setRecoveryCorrect(isOk);
     if (isOk) {
+      playCorrectSound();
       setTimeout(() => proceedToNext(), 700);
     } else {
     }
@@ -1157,6 +1160,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
           }}>
             <Text style={{ fontSize: 12, color: '#94A3B8', fontWeight: '800', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12 }}>Từ cần gõ lại</Text>
             <Text style={{ fontSize: 36, fontWeight: '900', color: Colors.primary, letterSpacing: 1 }}>{recoveryTarget}</Text>
+            {recoveryMeaning ? (
+              <Text style={{ fontSize: 16, color: '#64748B', fontWeight: '600', marginTop: 8 }}>({recoveryMeaning})</Text>
+            ) : null}
           </View>
 
           <Animated.View style={{ transform: [{ translateX: recoveryShakeAnim }] }}>

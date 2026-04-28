@@ -102,3 +102,19 @@ export async function scheduleTestNotification() {
     trigger: null, // null nghĩa là gửi ngay lập tức
   });
 }
+
+// Cài đặt thông báo ôn tập cho 1 từ cụ thể sau X giờ
+export async function scheduleWordReviewNotification(word: string, meaning: string, delayInHours: number = 2) {
+  const triggerDate = new Date();
+  triggerDate.setHours(triggerDate.getHours() + delayInHours);
+
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: "🌻 Ôn tập từ vựng",
+      body: `${word}: ${meaning}`,
+      sound: true,
+      data: { word },
+    },
+    trigger: triggerDate,
+  });
+}
