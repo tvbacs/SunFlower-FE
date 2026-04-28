@@ -265,7 +265,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
         sessionQuestions = sessionQuestions.filter((q: any) => q.question_type !== 'listen_and_write');
 
         if (isReviewSession) {
-          sessionQuestions = sessionQuestions.filter((q: any) => q.question_type !== 'image_to_target_word');
+          // Chỉ lọc bỏ các câu hỏi quá đơn giản nếu cần, nhưng GIỮ LẠI image_to_target_word để luyện tập gõ từ
+          // sessionQuestions = sessionQuestions.filter((q: any) => q.question_type !== 'image_to_target_word');
         }
 
         setQuestions(sessionQuestions);
@@ -279,20 +280,20 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
         // === ADAPTIVE ORDERING ===
         sessionQuestions.sort((a: any, b: any) => {
-          // Priority 1: image_to_target_word (basic production) is absolute FIRST
+          // 1. Nhìn ảnh gõ từ English (image_to_target_word) - ƯU TIÊN SỐ 1 (ĐẦU TIÊN)
           if (a.question_type === 'image_to_target_word' && b.question_type !== 'image_to_target_word') return -1;
           if (b.question_type === 'image_to_target_word' && a.question_type !== 'image_to_target_word') return 1;
 
-          // Last Priority: fill_blank (contextual production) is absolute LAST
-          if (a.question_type === 'fill_blank' && b.question_type !== 'fill_blank') return 1;
-          if (b.question_type === 'fill_blank' && a.question_type !== 'fill_blank') return -1;
+          // 2. Dịch nghĩa Tiếng Việt (meaning_typing) - ƯU TIÊN CUỐI CÙNG (KHÓ NHẤT)
+          if (a.question_type === 'meaning_typing' && b.question_type !== 'meaning_typing') return 1;
+          if (b.question_type === 'meaning_typing' && a.question_type !== 'meaning_typing') return -1;
 
-          // Priority 2: MCQ / Grid questions (Recognition) should come after basic typing
+          // 3. Trắc nghiệm 4 Grid (word_to_meaning / synonym_grid) - NẰM GIỮA
           const isGridA = a.question_type === 'word_to_meaning' || a.question_type === 'synonym_recognition_grid';
           const isGridB = b.question_type === 'word_to_meaning' || b.question_type === 'synonym_recognition_grid';
           
-          if (isGridA && !isGridB) return -1;
-          if (!isGridA && isGridB) return 1;
+          if (isGridA && !isGridB) return 1; // Đẩy grid ra sau các phần gõ từ English khác
+          if (!isGridA && isGridB) return -1;
 
           const memA = a.memory_level || 0;
           const memB = b.memory_level || 0;
