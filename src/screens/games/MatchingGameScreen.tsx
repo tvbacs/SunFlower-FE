@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration, ScrollView, Alert, Platform } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderButton } from '../../components/common/HeaderButton';
@@ -10,6 +10,7 @@ import { playCorrectSound, playFailSound } from '../../utils/sound';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useAuthStore } from '../../store/authStore';
+import { FadeInView } from '../../components/common/FadeInView';
 
 const { width } = Dimensions.get('window');
 
@@ -233,47 +234,51 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
 
             <Animated.View style={[styles.cardsContainer, { transform: [{ translateX: shakeAnim }] }]}>
               <View style={styles.column}>
-                {leftItems.map((item) => {
+                {leftItems.map((item, index) => {
                   const isMatched = matchedIds.has(item.id);
                   const isSelected = selectedLeft === item.id;
                   
                   if (isMatched) return <View key={item.id} style={styles.cardEmpty} />;
                   
                   return (
-                    <TouchableOpacity 
-                      key={item.id} 
-                      style={[styles.card, isSelected && styles.cardSelectedLeft]}
-                      onPress={() => handleSelect(item, 'left')}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>
-                        {item.text.split(/[=/]/)[0].trim()}
-                      </Text>
-                      {item.pos ? (
-                        <Text style={[styles.cardText, {fontWeight: '900', color: Colors.primary, marginTop: 4}, isSelected && styles.cardTextSelected]}>
-                          ({item.pos})
+                    <FadeInView key={item.id} delay={index * 100}>
+                      <TouchableOpacity 
+                        style={[styles.card, isSelected && styles.cardSelectedLeft]}
+                        onPress={() => handleSelect(item, 'left')}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>
+                          {item.text.split(/[=/]/)[0].trim()}
                         </Text>
-                      ) : null}
-                    </TouchableOpacity>
+                        {item.pos ? (
+                          <View style={{ backgroundColor: '#EFF6FF', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginTop: 6 }}>
+                            <Text style={{ fontSize: 10, fontWeight: '800', color: '#3B82F6', textTransform: 'uppercase' }}>
+                              {item.pos}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </TouchableOpacity>
+                    </FadeInView>
                   );
                 })}
               </View>
               <View style={styles.column}>
-                {rightItems.map((item) => {
+                {rightItems.map((item, index) => {
                   const isMatched = matchedIds.has(item.id);
                   const isSelected = selectedRight === item.id;
                   
                   if (isMatched) return <View key={item.id} style={styles.cardEmpty} />;
                   
                   return (
-                    <TouchableOpacity 
-                      key={item.id} 
-                      style={[styles.card, isSelected && styles.cardSelectedRight]}
-                      onPress={() => handleSelect(item, 'right')}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>{item.text}</Text>
-                    </TouchableOpacity>
+                    <FadeInView key={item.id} delay={index * 100 + 50}>
+                      <TouchableOpacity 
+                        style={[styles.card, isSelected && styles.cardSelectedRight]}
+                        onPress={() => handleSelect(item, 'right')}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={[styles.cardText, isSelected && styles.cardTextSelected]}>{item.text}</Text>
+                      </TouchableOpacity>
+                    </FadeInView>
                   );
                 })}
               </View>
@@ -288,24 +293,29 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
 const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F3F4F6', // Nền xám nhạt hiện đại
+    backgroundColor: '#F8FAFC', 
   },
   header: {
-    paddingTop: 10,
-    paddingHorizontal: 16,
-    paddingBottom: 12,
-    backgroundColor: Colors.background,
+    paddingTop: Platform.OS === 'ios' ? 10 : 20,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    backgroundColor: '#FFF',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  backBtn: {
-    padding: 8,
+    borderBottomLeftRadius: 30,
+    borderBottomRightRadius: 30,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.05,
+    shadowRadius: 15,
+    elevation: 5,
+    zIndex: 10,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: Colors.text,
+    fontSize: 22,
+    fontFamily: 'NotoSans_900Black',
+    color: '#1E293B',
   },
 
   introContainer: {
@@ -313,138 +323,157 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 30,
+    marginTop: 40,
   },
   introTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#FFB800', // Chuyển sang màu Vàng SunFlower
-    marginTop: 20,
-    marginBottom: 10,
+    fontSize: 32,
+    fontFamily: 'NotoSans_900Black',
+    color: '#F59E0B',
+    marginTop: 24,
+    marginBottom: 12,
+    textAlign: 'center',
   },
   introDesc: {
-    fontSize: 16,
-    color: Colors.textSecondary,
+    fontSize: 17,
+    color: '#64748B',
     textAlign: 'center',
-    marginBottom: 20,
-    lineHeight: 24,
+    marginBottom: 30,
+    lineHeight: 26,
+    fontFamily: 'NotoSans_500Medium',
   },
   subjectText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.primary,
-    marginBottom: 40,
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#3B82F6',
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginBottom: 50,
   },
   startBtn: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 18,
-    paddingHorizontal: 50,
-    borderRadius: 30,
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
+    backgroundColor: '#F59E0B',
+    paddingVertical: 20,
+    paddingHorizontal: 60,
+    borderRadius: 35,
+    shadowColor: '#F59E0B',
+    shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 6,
+    shadowRadius: 20,
+    elevation: 8,
   },
   startBtnText: {
     color: '#FFF',
-    fontSize: 20,
-    fontWeight: '800',
-
-    letterSpacing: 1,
+    fontSize: 22,
+    fontFamily: 'NotoSans_900Black',
+    letterSpacing: 2,
   },
   resultContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     padding: 30,
+    marginTop: 40,
   },
   resultTitle: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: '#D32F2F',
-    marginTop: 20,
-    marginBottom: 10,
+    fontSize: 36,
+    fontFamily: 'NotoSans_900Black',
+    color: '#EF4444',
+    marginTop: 24,
+    marginBottom: 12,
   },
   scoreText: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: Colors.text,
+    fontSize: 26,
+    fontFamily: 'NotoSans_700Bold',
+    color: '#1E293B',
     marginBottom: 40,
   },
   resultBtnRow: {
-    flexDirection: 'row',
+    flexDirection: 'column',
+    width: '100%',
     gap: 15,
   },
   retryBtn: {
-    backgroundColor: Colors.primary,
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
+    backgroundColor: '#3B82F6',
+    paddingVertical: 18,
+    borderRadius: 20,
+    alignItems: 'center',
+    shadowColor: '#3B82F6',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 15,
+    elevation: 5,
   },
   retryBtnText: {
     color: '#FFF',
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontFamily: 'NotoSans_700Bold',
   },
 
   quitBtn: {
-    backgroundColor: '#E0E0E0',
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    paddingVertical: 18,
+    borderRadius: 20,
+    alignItems: 'center',
   },
   quitBtnText: {
-    color: Colors.text,
-    fontSize: 16,
-    fontWeight: '700',
+    color: '#475569',
+    fontSize: 18,
+    fontFamily: 'NotoSans_700Bold',
   },
   gameBoard: {
     flex: 1,
-    padding: 20,
+    padding: 16,
   },
   topBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: 24,
+    marginTop: 10,
   },
   timerBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E53935',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    backgroundColor: '#EF4444',
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 25,
+    shadowColor: '#EF4444',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 4,
   },
   timerText: {
     color: '#FFF',
     fontSize: 20,
-    fontWeight: '800',
-    marginLeft: 6,
+    fontFamily: 'NotoSans_900Black',
+    marginLeft: 8,
   },
   scoreBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFF',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    borderRadius: 25,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowRadius: 10,
+    elevation: 3,
   },
   scoreLabel: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    marginRight: 8,
-    fontWeight: '600',
+    fontSize: 15,
+    color: '#64748B',
+    marginRight: 6,
+    fontFamily: 'NotoSans_700Bold',
   },
   scoreValue: {
     fontSize: 22,
-    fontWeight: '900',
-    color: Colors.primary,
+    fontFamily: 'NotoSans_900Black',
+    color: '#F59E0B',
   },
   cardsContainer: {
     flexDirection: 'row',
@@ -452,46 +481,51 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flex: 1,
   },
   column: {
-    width: '47%',
+    width: '48.5%',
     flexDirection: 'column',
-    justifyContent: 'space-around',
+    gap: 12,
   },
   card: {
     backgroundColor: '#FFF',
-    borderRadius: 12,
-    paddingVertical: 20,
-    paddingHorizontal: 10,
-    marginVertical: 6,
+    borderRadius: 20,
+    paddingVertical: 16,
+    paddingHorizontal: 12,
     justifyContent: 'center',
     alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
     borderWidth: 2,
-    borderColor: 'transparent',
-    minHeight: 70,
+    borderColor: '#F1F5F9',
+    minHeight: 85,
   },
   cardEmpty: {
-    height: 70,
-    marginVertical: 6,
+    height: 85,
   },
   cardSelectedLeft: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primary + '15',
+    borderColor: '#3B82F6',
+    backgroundColor: '#EFF6FF',
+    shadowColor: '#3B82F6',
+    shadowOpacity: 0.1,
+    elevation: 4,
   },
   cardSelectedRight: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primary + '15',
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
+    shadowColor: '#F59E0B',
+    shadowOpacity: 0.1,
+    elevation: 4,
   },
   cardText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.text,
+    fontSize: 16,
+    fontFamily: 'NotoSans_700Bold',
+    color: '#1E293B',
     textAlign: 'center',
+    lineHeight: 20,
   },
   cardTextSelected: {
-    color: Colors.primary,
+    color: '#1E293B',
   },
 });

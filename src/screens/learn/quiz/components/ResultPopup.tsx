@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity, Image, Modal, Platform, ActivityIndicator, ScrollView } from 'react-native';
+import { View, Text, TouchableOpacity, Image, Modal, Platform, ActivityIndicator, ScrollView, Alert } from 'react-native';
 import { useVocabEditStore } from '../../../../store/vocabEditStore';
 import { Ionicons } from '@expo/vector-icons';
 import { speak } from '../../../../utils/speech';
@@ -92,6 +92,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
       setIsScheduled(true);
     } catch (e) {
       console.error('Lỗi cài thông báo:', e);
+      Alert.alert('Lỗi', 'Không thể cài thông báo. Vui lòng kiểm tra quyền thông báo trong cài đặt máy.');
     }
   };
 

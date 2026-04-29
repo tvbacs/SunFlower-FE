@@ -22,7 +22,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
 
   const { showAlert } = useAlert();
   const token = useAuthStore(state => state.token);
-  const { existingTopicId, existingTopicName } = route?.params || {};
+  const { existingTopicId, existingTopicName, initialFolderId } = route?.params || {};
   
   // Step 1: Topic Info
   const [topicName, setTopicName] = useState(existingTopicName || '');
@@ -30,6 +30,8 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
   const [step, setStep] = useState(existingTopicId ? 2 : 1);
   const [isCreatingTopic, setIsCreatingTopic] = useState(false); // Can be reused for final save
   const [createdTopicId, setCreatedTopicId] = useState<string | null>(existingTopicId || null);
+  const [folders, setFolders] = useState<any[]>([]);
+  const [selectedFolderId, setSelectedFolderId] = useState<string | null>(initialFolderId || null);
 
   const scrollRef = useRef<ScrollView>(null);
 
@@ -71,10 +73,26 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
   };
 
   useEffect(() => {
+    if (token) {
+      fetchFolders();
+    }
     if (createdTopicId && token) {
       fetchExistingVocabs();
     }
   }, [createdTopicId, token]);
+
+  const fetchFolders = async () => {
+    try {
+      const { data } = await axios.get(`${ENDPOINTS.API_URL}/folders`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (data.success) {
+        setFolders(data.data);
+      }
+    } catch (err) {
+      console.log('Error fetching folders', err);
+    }
+  };
 
   const fetchExistingVocabs = async () => {
     try {
@@ -190,7 +208,8 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
           name: topicName,
           description: topicDesc,
           order_index: 0,
-          language: learningLanguage
+          language: learningLanguage,
+          folder_id: selectedFolderId
         }, {
           headers: { Authorization: `Bearer ${token}` }
         });
@@ -305,6 +324,35 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                 value={topicDesc}
                 onChangeText={setTopicDesc}
               />
+
+              {folders.length > 0 && (
+                <>
+                  <Text style={styles.label}>Thêm vào Thư mục (Tùy chọn)</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                    <TouchableOpacity 
+                      style={[
+                        styles.folderChip, 
+                        !selectedFolderId && { backgroundColor: Colors.primary, borderColor: Colors.primary }
+                      ]}
+                      onPress={() => setSelectedFolderId(null)}
+                    >
+                      <Text style={[styles.folderChipText, !selectedFolderId && { color: '#FFF' }]}>Không nhóm</Text>
+                    </TouchableOpacity>
+                    {folders.map(f => (
+                      <TouchableOpacity 
+                        key={f._id}
+                        style={[
+                          styles.folderChip, 
+                          selectedFolderId === f._id && { backgroundColor: Colors.primary, borderColor: Colors.primary }
+                        ]}
+                        onPress={() => setSelectedFolderId(f._id)}
+                      >
+                        <Text style={[styles.folderChipText, selectedFolderId === f._id && { color: '#FFF' }]}>{f.name}</Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
 
               <TouchableOpacity 
                 style={[styles.primaryBtn, { marginTop: 24 }]} 
@@ -613,6 +661,19 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderWidth: 1,
     borderColor: '#EAEAEA',
     marginBottom: 4,
+  },
+  folderChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+  },
+  folderChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#64748B',
   },
   textArea: {
     minHeight: 120,

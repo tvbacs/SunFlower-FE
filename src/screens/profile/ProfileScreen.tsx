@@ -317,12 +317,12 @@ export const ProfileScreen = () => {
           </TouchableOpacity>
         )}
 
-        <TouchableOpacity style={styles.menuItem} onPress={handleChangeLanguage}>
+        <TouchableOpacity style={[styles.menuItem, { opacity: 0.5 }]} disabled={true}>
           <View style={[styles.iconWrapper, { backgroundColor: '#F3E5F5' }]}>
             <Ionicons name="language" size={20} color="#9C27B0" />
           </View>
           <Text style={styles.menuText}>Chọn ngôn ngữ</Text>
-          <Ionicons name="chevron-forward" size={20} color="#CCC" />
+          <Ionicons name="chevron-forward" size={20} color="#EEE" />
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.menuItem} onPress={() => setFeedbackModalVisible(true)}>

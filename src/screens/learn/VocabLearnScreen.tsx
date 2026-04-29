@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal, ScrollView, RefreshControl, Platform, Animated, Dimensions, Image } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Modal, ScrollView, RefreshControl, Platform, Animated, Dimensions, Image, Alert } from 'react-native';
 import { Text, TextInput } from "../../components/common/CustomText";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
@@ -22,43 +22,34 @@ import * as DocumentPicker from 'expo-document-picker';
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 2;
 
-const AnimatedMenuCard = ({ title, subtitle, icon, color, darkColor, onPress, styles }: any) => {
-  const scale = useRef(new Animated.Value(1)).current;
-
-  const handlePressIn = () => {
-    Animated.spring(scale, {
-      toValue: 0.94,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const handlePressOut = () => {
-    Animated.spring(scale, {
-      toValue: 1,
-      friction: 4,
-      useNativeDriver: true,
-    }).start();
-  };
-
+const AnimatedMenuCard = ({ title, subtitle, icon, color, badge, onPress, styles }: any) => {
   return (
     <TouchableOpacity
-      activeOpacity={1}
-      onPressIn={handlePressIn}
-      onPressOut={handlePressOut}
+      activeOpacity={0.9}
       onPress={onPress}
-      style={{ width: CARD_WIDTH }}
+      style={{ width: '100%' }}
     >
-      <Animated.View style={[styles.cardContainer, { transform: [{ scale }] }]}>
-        <View style={styles.cardFront}>
-          <View style={[styles.iconCircle, { backgroundColor: color + '15' }]}>
-            <Ionicons name={icon} size={24} color={darkColor || color} />
+      <View style={styles.cardContainer}>
+        <View style={styles.cardFrontPremium}>
+          <View style={styles.cardTopRow}>
+            <View style={[styles.premiumIconBox, { backgroundColor: color + '15' }]}>
+              <Ionicons name={icon} size={24} color={color} />
+            </View>
+            <View style={[styles.premiumBadge, { backgroundColor: color + '10' }]}>
+              <Text style={[styles.premiumBadgeText, { color: color }]}>{badge}</Text>
+            </View>
           </View>
-          <View>
-            <Text style={styles.menuTitle}>{title}</Text>
-            <Text style={styles.menuDesc}>{subtitle}</Text>
+          
+          <Text style={styles.premiumCardTitle}>{title}</Text>
+          <Text style={styles.premiumCardDesc}>{subtitle}</Text>
+          
+          <View style={styles.premiumButtonWrapper}>
+             <View style={styles.premiumPillButton}>
+                <Text style={styles.premiumPillButtonText}>Bắt đầu học</Text>
+             </View>
           </View>
         </View>
-      </Animated.View>
+      </View>
     </TouchableOpacity>
   );
 };
@@ -91,6 +82,11 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   const [isProcessingFile, setIsProcessingFile] = useState(false);
   const [showDocSubOptions, setShowDocSubOptions] = useState(false);
   const [showExistingTopicPicker, setShowExistingTopicPicker] = useState(false);
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
+  const [isCreatingFolder, setIsCreatingFolder] = useState(false);
+  const [editingFolder, setEditingFolder] = useState<any>(null);
 
   useEffect(() => {
     Animated.loop(
@@ -244,6 +240,74 @@ export const VocabLearnScreen = ({ navigation }: any) => {
     setRefreshing(false);
   };
 
+  const toggleFolder = (folderId: string) => {
+    setExpandedFolders(prev => {
+      const next = new Set(prev);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  };
+
+  const handleCreateFolder = async () => {
+    if (!newFolderName.trim()) return showAlert('Lỗi', 'Vui lòng nhập tên thư mục', 'error');
+    setIsCreatingFolder(true);
+    try {
+      const res = await axios.post(`${ENDPOINTS.API_URL}/folders`, { name: newFolderName }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        showAlert('Thành công', 'Đã tạo thư mục mới!', 'success');
+        setShowCreateFolderModal(false);
+        setNewFolderName('');
+        fetchTopics();
+      }
+    } catch (err) {
+      showAlert('Lỗi', 'Không thể tạo thư mục', 'error');
+    } finally {
+      setIsCreatingFolder(false);
+    }
+  };
+
+  const handleToggleFolderPublic = async (folder: any) => {
+    try {
+      const res = await axios.patch(`${ENDPOINTS.API_URL}/folders/${folder._id}`, { is_public: !folder.is_public }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        showAlert('Thành công', res.data.data.is_public ? 'Đã công khai thư mục!' : 'Đã chuyển thư mục sang riêng tư', 'success');
+        fetchTopics();
+      }
+    } catch (err) {
+      showAlert('Lỗi', 'Không thể cập nhật trạng thái thư mục', 'error');
+    }
+  };
+
+  const handleDeleteFolder = (folderId: string) => {
+    Alert.alert(
+      'Xóa thư mục?',
+      'Các Topic bên trong sẽ không bị xóa nhưng sẽ không còn nằm trong thư mục này nữa.',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        { 
+          text: 'Xóa', 
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await axios.delete(`${ENDPOINTS.API_URL}/folders/${folderId}`, {
+                headers: { Authorization: `Bearer ${token}` }
+              });
+              showAlert('Thành công', 'Đã xóa thư mục', 'success');
+              fetchTopics();
+            } catch (err) {
+              showAlert('Lỗi', 'Không thể xóa thư mục', 'error');
+            }
+          }
+        }
+      ]
+    );
+  };
+
   if (loading) {
     return (
       <View style={styles.mainWrapper}>
@@ -352,6 +416,22 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                     <View>
                       <Text style={styles.menuOptionTitle}>Tự soạn Topic</Text>
                       <Text style={styles.menuOptionDesc}>Tự tay nhập từng từ vựng</Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={[styles.menuOptionItem, { borderBottomWidth: 0 }]}
+                    onPress={() => {
+                      setShowOptionsModal(false);
+                      setShowCreateFolderModal(true);
+                    }}
+                  >
+                    <View style={[styles.menuOptionIcon, { backgroundColor: '#F5F3FF' }]}>
+                      <Ionicons name="folder-outline" size={22} color="#8B5CF6" />
+                    </View>
+                    <View>
+                      <Text style={styles.menuOptionTitle}>Tạo Thư mục mới</Text>
+                      <Text style={styles.menuOptionDesc}>Nhóm các Topic cùng chủ đề lại</Text>
                     </View>
                   </TouchableOpacity>
                 </>
@@ -491,6 +571,38 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           </View>
         </Modal>
 
+        {/* Create Folder Modal */}
+        <Modal visible={showCreateFolderModal} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalContent, { marginBottom: Platform.OS === 'ios' ? 250 : 100 }]}>
+              <View style={styles.modalHeader}>
+                <Text style={[modalStyles.modalTitle, { flex: 1 }]}>Tạo Thư mục mới</Text>
+                <HeaderButton type="close" onPress={() => setShowCreateFolderModal(false)} />
+              </View>
+
+              <Text style={modalStyles.sectionLabel}>Tên thư mục:</Text>
+              <TextInput
+                style={styles.importInput}
+                placeholder="VD: TOEIC 900+, Daily Vocab..."
+                value={newFolderName}
+                onChangeText={setNewFolderName}
+              />
+
+              <TouchableOpacity 
+                style={[styles.testBtnPremium, isCreatingFolder && { opacity: 0.7 }]} 
+                onPress={handleCreateFolder}
+                disabled={isCreatingFolder}
+              >
+                {isCreatingFolder ? (
+                  <SunFlowerLoading size={24} />
+                ) : (
+                  <Text style={[styles.testBtnText, { color: '#FFF' }]}>Tạo Thư mục</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </Modal>
+
         <FlatList
           data={topics}
           keyExtractor={(item) => item._id}
@@ -513,7 +625,128 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               </TouchableOpacity>
             </View>
           }
-          renderItem={({ item, index }) => (
+          renderItem={({ item, index }) => {
+            if (item.item_type === 'folder') {
+              const isExpanded = expandedFolders.has(item._id);
+              return (
+                <View key={item._id} style={{ marginBottom: 12 }}>
+                  <TouchableOpacity 
+                    style={[styles.premiumTopicCard, { borderLeftWidth: 5, borderLeftColor: Colors.primary }]}
+                    activeOpacity={0.8}
+                    onPress={() => toggleFolder(item._id)}
+                  >
+                    <View style={[styles.topicImageWrapper, { backgroundColor: '#F0F9FF' }]}>
+                      <Ionicons name={isExpanded ? "folder-open" : "folder"} size={32} color={Colors.primary} />
+                    </View>
+
+                    <View style={styles.topicInfoContainer}>
+                      <View>
+                        <Text style={styles.topicTitleBold} numberOfLines={1}>{item.name}</Text>
+                        <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                          <Text style={styles.topicAuthorText}>
+                            Thư mục • {item.topics?.length || 0} chủ đề
+                          </Text>
+                        </View>
+                      </View>
+                      
+                      <View style={[styles.startBtnWrapper, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+                        <TouchableOpacity 
+                          onPress={() => handleToggleFolderPublic(item)}
+                          style={[
+                            styles.startBtnPill, 
+                            { 
+                              backgroundColor: item.is_public ? '#3B82F6' : '#6B7280',
+                              shadowColor: item.is_public ? '#3B82F6' : '#000',
+                              shadowOffset: { width: 0, height: 2 },
+                              shadowOpacity: 0.2,
+                              shadowRadius: 4,
+                              elevation: 3,
+                              borderWidth: 0
+                            }
+                          ]}
+                        >
+                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                             <Ionicons 
+                              name={item.is_public ? "globe" : "lock-closed"} 
+                              size={12} 
+                              color="#FFFFFF" 
+                            />
+                            <Text style={[styles.startBtnText, { color: '#FFFFFF', fontSize: 11 }]}>
+                              {item.is_public ? 'Công khai' : 'Riêng tư'}
+                            </Text>
+                          </View>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity 
+                          onPress={() => handleDeleteFolder(item._id)}
+                          style={[
+                            styles.startBtnPill, 
+                            { 
+                              backgroundColor: '#EF4444',
+                              shadowColor: '#EF4444',
+                              shadowOffset: { width: 0, height: 2 },
+                              shadowOpacity: 0.2,
+                              shadowRadius: 4,
+                              elevation: 3,
+                              borderWidth: 0
+                            }
+                          ]}
+                        >
+                          <Ionicons name="trash-outline" size={14} color="#FFFFFF" />
+                        </TouchableOpacity>
+
+                        <Ionicons name={isExpanded ? "chevron-up" : "chevron-down"} size={20} color="#666" style={{ marginLeft: 4 }} />
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+
+                  {isExpanded && (
+                    <View style={{ marginLeft: 20, marginTop: 8 }}>
+                      {item.topics.map((subTopic: any, subIdx: number) => (
+                        <TouchableOpacity 
+                          key={subTopic._id}
+                          style={[styles.premiumTopicCard, { marginBottom: 10, paddingVertical: 10 }]}
+                          onPress={() => navigation.navigate('TopicDetail', { 
+                            topicId: subTopic._id, 
+                            title: subTopic.name, 
+                            desc: subTopic.description, 
+                            isPublic: subTopic.is_public ?? false,
+                            imageUrl: subTopic.image_url
+                          })}
+                        >
+                           <View style={[styles.topicImageWrapper, { width: 40, height: 40, borderRadius: 10, backgroundColor: subTopic.image_url ? '#F3F4F6' : '#EEF2FF' }]}>
+                              {subTopic.image_url ? (
+                                <Image source={{ uri: subTopic.image_url }} style={{ width: 40, height: 40, borderRadius: 10 }} />
+                              ) : (
+                                <Text style={{ fontSize: 16, fontWeight: '700', color: '#4F46E5' }}>{subTopic.name.charAt(0)}</Text>
+                              )}
+                           </View>
+                           <View style={{ flex: 1, marginLeft: 12 }}>
+                              <Text style={{ fontWeight: '700', color: Colors.text }}>{subTopic.name}</Text>
+                              <Text style={{ fontSize: 12, color: Colors.textSecondary }}>{subTopic.vocab_count} từ • Đã học {subTopic.learned_count}</Text>
+                           </View>
+                           <Ionicons name="chevron-forward" size={16} color="#D1D5DB" />
+                        </TouchableOpacity>
+                      ))}
+                      
+                      <TouchableOpacity 
+                        style={[styles.premiumTopicCard, { marginBottom: 10, paddingVertical: 12, borderStyle: 'dashed', borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.primary + '08' }]}
+                        onPress={() => navigation.navigate('CreateTopic', { initialFolderId: item._id })}
+                      >
+                         <View style={[styles.topicImageWrapper, { width: 40, height: 40, borderRadius: 10, backgroundColor: Colors.primary + '15', justifyContent: 'center', alignItems: 'center' }]}>
+                            <Ionicons name="add" size={24} color={Colors.primary} />
+                         </View>
+                         <View style={{ flex: 1, marginLeft: 12 }}>
+                            <Text style={{ fontWeight: '700', color: Colors.primary }}>Thêm Topic mới vào thư mục này</Text>
+                         </View>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              );
+            }
+
+            return (
             <FadeInView delay={index * 100} duration={400}>
               <TouchableOpacity 
                 style={styles.premiumTopicCard}
@@ -579,7 +812,8 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               </View>
             </TouchableOpacity>
           </FadeInView>
-          )}
+            );
+          }}
 
         />
       </View>
@@ -686,84 +920,45 @@ export const VocabLearnScreen = ({ navigation }: any) => {
       >
         <Text style={styles.sectionTitle}>Chương Trình Học</Text>
 
-        <View style={styles.menuGridContainer}>
+        <View style={[styles.menuGridContainer, { flexDirection: 'column', gap: 16 }]}>
           {/* Khối 1: Từ Vựng */}
-          <FadeInView delay={100} style={{ width: '48%' }}>
+          <FadeInView delay={100} style={{ width: '100%' }}>
             <AnimatedMenuCard 
               title="Topic Từ Vựng" 
-              subtitle={`${topics.length} chủ đề`}
+              subtitle="Quản lý và ôn tập các bộ từ vựng cá nhân của bạn."
               icon="book"
+              badge="KHO TỪ VỰNG"
               color="#3B82F6"
-              darkColor="#2563EB"
               styles={styles}
               onPress={() => setView('topics')}
             />
           </FadeInView>
 
           {/* Khối 2: Ngữ Pháp */}
-          <FadeInView delay={200} style={{ width: '48%' }}>
+          <FadeInView delay={200} style={{ width: '100%' }}>
             <AnimatedMenuCard 
-              title="Ngữ Pháp" 
-              subtitle="Cơ bản & TOEIC"
+              title="Học Ngữ Pháp" 
+              subtitle="Nắm vững các quy tắc ngữ pháp quan trọng nhất."
               icon="extension-puzzle"
-              color="#8B5CF6"
-              darkColor="#7C3AED"
+              badge="KIẾN THỨC NỀN"
+              color="#F59E0B"
               styles={styles}
               onPress={() => navigation.navigate('Grammar')}
             />
           </FadeInView>
 
           {/* Khối 3: Phát Âm */}
-          <FadeInView delay={300} style={{ width: '48%' }}>
+          <FadeInView delay={300} style={{ width: '100%' }}>
             <AnimatedMenuCard 
-              title="Phát Âm" 
-              subtitle="Luyện nói 10 từ/ngày"
+              title="Luyện Phát Âm" 
+              subtitle="Luyện nói và cải thiện ngữ điệu mỗi ngày."
               icon="mic"
+              badge="GIAO TIẾP"
               color="#10B981"
-              darkColor="#059669"
               styles={styles}
               onPress={() => navigation.navigate('Pronunciation')}
             />
           </FadeInView>
-        </View>
-
-        {/* ───── MẸO HỌC TẬP ───── */}
-        <Text style={styles.sectionTitle}>💡 Mẹo học tập</Text>
-
-        <View style={styles.tipCard}>
-          <View style={styles.tipRow}>
-            <View style={[styles.tipIconBox, { backgroundColor: '#FEF3C7' }]}>
-              <Text style={{ fontSize: 22 }}>🔥</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.tipTitle}>Học đều mỗi ngày</Text>
-              <Text style={styles.tipDesc}>15 phút mỗi ngày hiệu quả hơn học nhồi 2 giờ cuối tuần.</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.tipCard}>
-          <View style={styles.tipRow}>
-            <View style={[styles.tipIconBox, { backgroundColor: '#E0F2FE' }]}>
-              <Text style={{ fontSize: 22 }}>🔁</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.tipTitle}>Ôn tập đúng lúc</Text>
-              <Text style={styles.tipDesc}>Nhớ lại từ vựng đúng lúc quên giúp ghi nhớ sâu hơn gấp 3 lần.</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.tipCard}>
-          <View style={styles.tipRow}>
-            <View style={[styles.tipIconBox, { backgroundColor: '#F0FDF4' }]}>
-              <Text style={{ fontSize: 22 }}>🗣️</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.tipTitle}>Luyện phát âm thường xuyên</Text>
-              <Text style={styles.tipDesc}>Nghe và nhắc lại từng từ — tai nghe tốt thì nói cũng tốt theo.</Text>
-            </View>
-          </View>
         </View>
 
 
@@ -820,13 +1015,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
   settingsIconBtn: {
     width: 48,
     height: 48,
-    backgroundColor: Colors.primary,
+    backgroundColor: '#3B82F6',
     borderRadius: Radius.button,
     justifyContent: 'center',
     alignItems: 'center',
     ...Shadows.standard,
-    borderWidth: 1.5,
-    borderColor: '#FFF'
   },
 
   sectionTitle: {
@@ -844,35 +1037,72 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   // Animated Card Styles
   cardContainer: {
-    marginBottom: 12, // Đồng bộ 12px với Tab Game
-    height: 160, 
+    marginBottom: 0, 
     overflow: 'visible',
   },
-  cardFront: {
+  cardFrontPremium: {
     backgroundColor: '#FFF',
-    borderRadius: Radius.card,
-    padding: 16,
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'flex-start',
+    borderRadius: 32,
+    padding: 24,
     ...Shadows.standard,
     borderWidth: 1,
-    borderColor: '#F3F4F6',
+    borderColor: '#F1F5F9',
   },
-  iconCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+  cardTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  premiumIconBox: {
+    width: 54,
+    height: 54,
+    borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 18,
   },
-  menuTitle: {
-    fontSize: 16,
+  premiumBadge: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2,
+  },
+  premiumBadgeText: {
+    fontSize: 11,
     fontWeight: '800',
-    color: '#111827',
-    marginBottom: 4,
-    lineHeight: 22,
+    letterSpacing: 0.5,
+  },
+  premiumCardTitle: {
+    fontSize: 26,
+    fontWeight: '900',
+    color: '#1E293B',
+    marginBottom: 10,
+  },
+  premiumCardDesc: {
+    fontSize: 15,
+    color: '#64748B',
+    lineHeight: 24,
+    marginBottom: 24,
+    fontWeight: '500',
+  },
+  premiumButtonWrapper: {
+    flexDirection: 'row',
+  },
+  premiumPillButton: {
+    backgroundColor: '#1E293B',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 20,
+    ...Shadows.standard,
+  },
+  premiumPillButtonText: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '800',
   },
   menuDesc: {
     fontSize: 13,
@@ -904,7 +1134,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   importTopicBtnPremium: {
     width: 44,
     height: 44,
-    backgroundColor: Colors.primary,
+    backgroundColor: '#3B82F6',
     borderRadius: Radius.button,
     justifyContent: 'center',
     alignItems: 'center',

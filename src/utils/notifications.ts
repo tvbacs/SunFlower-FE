@@ -85,6 +85,7 @@ export async function scheduleSmartReminder(goldenTimeCount: number, nextGoldenT
         },
         trigger: {
           date: nextDate,
+          type: 'date'
         } as any,
       });
     }
@@ -115,6 +116,6 @@ export async function scheduleWordReviewNotification(word: string, meaning: stri
       sound: true,
       data: { word },
     },
-    trigger: triggerDate,
+    trigger: { date: triggerDate, type: 'date' } as any,
   });
 }
