@@ -102,6 +102,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const goldenTimeScale = useRef(new Animated.Value(1)).current;
   const [communityTopics, setCommunityTopics] = useState<any[]>([]);
   const [isLoadingCommunity, setIsLoadingCommunity] = useState(false);
+  const [isCloningFolder, setIsCloningFolder] = useState<string | null>(null);
   const hasFetchedAi = useRef(false);
   const hasFetchedCommunity = useRef(false);
   const hasFetchedInitial = useRef(false);
@@ -207,6 +208,23 @@ export const HomeScreen = ({ navigation, route }: any) => {
       console.log('Error fetching community topics:', err);
     } finally {
       setIsLoadingCommunity(false);
+    }
+  };
+
+  const handleCloneFolder = async (folderId: string) => {
+    setIsCloningFolder(folderId);
+    try {
+      const res = await axios.post(`${ENDPOINTS.API_URL}/folders/clone`, { folder_id: folderId }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        showAlert('Thành công', res.data.message, 'success');
+        fetchCommunityTopics();
+      }
+    } catch (err: any) {
+      showAlert('Lỗi', err.response?.data?.message || 'Không thể lưu thư mục', 'error');
+    } finally {
+      setIsCloningFolder(null);
     }
   };
 
@@ -595,10 +613,10 @@ export const HomeScreen = ({ navigation, route }: any) => {
               activeOpacity={0.7}
             >
               <Ionicons name="notifications-outline" size={28} color="#000" />
-              {flaggedVocabs.length > 0 && (
+              {flaggedVocabs.filter(v => v.user_id === currentUserId).length > 0 && (
                 <View style={styles.badge}>
                   <Text style={styles.badgeText}>
-                    {flaggedVocabs.length}
+                    {flaggedVocabs.filter(v => v.user_id === currentUserId).length}
                   </Text>
                 </View>
               )}
@@ -677,11 +695,61 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   </View>
                 ) : (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityScroll}>
-                    {communityTopics.slice(0, 10).map((topic, idx) => {
-                      const isMine = (topic.creator_id?._id || topic.creator_id) === currentUserId;
+                    {communityTopics.slice(0, 15).map((item, idx) => {
+                      const isMine = (item.creator_id?._id || item.creator_id) === currentUserId;
+                      if (item.item_type === 'folder') {
+                        return (
+                          <TouchableOpacity
+                            key={`folder-${idx}`}
+                            style={[styles.communityCard, { backgroundColor: '#F0F9FF' }]}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              showAlert(
+                                'Lưu Thư mục?',
+                                `Chạm vào biểu tượng tải xuống bên cạnh tên Thư mục "${item.name}" để lưu toàn bộ ${item.topics.length} chủ đề về thư viện của bạn nhé!`,
+                                'success'
+                              );
+                            }}
+                          >
+                            {((item.creator_id?._id || item.creator_id) === currentUserId) && (
+                              <View style={styles.communityCardBadge}>
+                                <Ionicons name="person" size={12} color="#D97706" />
+                                <Text style={[styles.communityCardBadgeText, { color: '#D97706' }]}>Của bạn</Text>
+                              </View>
+                            )}
+                            <View style={[styles.communityCardImg, { backgroundColor: Colors.primary + '15', justifyContent: 'center', alignItems: 'center' }]}>
+                              <Ionicons name="folder-open" size={48} color={Colors.primary} />
+                            </View>
+                            <View style={styles.communityCardBody}>
+                              <View style={{ flex: 1 }}>
+                                <Text style={styles.communityCardName} numberOfLines={1}>{item.name}</Text>
+                                <Text style={[styles.communityCardCount, { color: Colors.primary, fontWeight: '700' }]}>
+                                  THƯ MỤC • {item.topics.length} Topic
+                                </Text>
+                              </View>
+                              
+                              {!isMine && (
+                                <TouchableOpacity
+                                  style={styles.saveIconButton}
+                                  onPress={() => handleCloneFolder(item._id)}
+                                  disabled={!!isCloningFolder}
+                                >
+                                  {isCloningFolder === item._id ? (
+                                    <ActivityIndicator size="small" color={Colors.primary} />
+                                  ) : (
+                                    <Ionicons name="cloud-download-outline" size={24} color={Colors.primary} />
+                                  )}
+                                </TouchableOpacity>
+                              )}
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      }
+
+                      const topic = item;
                       return (
                         <TouchableOpacity
-                          key={idx}
+                          key={`topic-${idx}`}
                           style={[styles.communityCard, (topic.is_cloned || isMine) && { opacity: 0.95 }]}
                           activeOpacity={0.8}
                           onPress={() => {
@@ -690,28 +758,11 @@ export const HomeScreen = ({ navigation, route }: any) => {
                             } else if (topic.is_cloned) {
                               navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: topic._id, title: topic.name } });
                             } else {
-                              Alert.alert(
+                              // Chuyển sang dùng confirm style của showAlert nếu có, hoặc giữ logic xác nhận
+                              showAlert(
                                 'Lưu Topic?',
-                                `Bạn muốn lưu "${topic.name}" về thư viện không?`,
-                                [
-                                  { text: 'Huỷ', style: 'cancel' },
-                                  {
-                                    text: 'Lưu về máy',
-                                    onPress: async () => {
-                                      try {
-                                        const res = await axios.post(`${ENDPOINTS.API_URL}/topics/clone`, { topic_id: topic._id }, {
-                                          headers: { Authorization: `Bearer ${token}` }
-                                        });
-                                        if (res.data.success) {
-                                          showAlert('Thành công', 'Đã lưu Topic!', 'success');
-                                          fetchCommunityTopics();
-                                        }
-                                      } catch (err: any) {
-                                        showAlert('Lỗi', err.response?.data?.message || 'Không thể lưu', 'error');
-                                      }
-                                    }
-                                  }
-                                ]
+                                `Chạm vào biểu tượng tải xuống bên cạnh tên Topic "${topic.name}" để lưu về thư viện của bạn nhé!`,
+                                'success'
                               );
                             }
                           }}

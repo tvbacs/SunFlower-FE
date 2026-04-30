@@ -80,9 +80,9 @@ export default function App() {
                 <Root.Screen name="Search" component={SearchScreen} options={{ headerShown: false }} />
                 <Root.Screen name="Shop" component={ShopScreen} options={{ headerShown: false }} />
                 <Root.Screen name="Leaderboard" component={LeaderboardScreen} options={{ headerShown: false }} />
+                <Root.Screen name="FlaggedVocabList" component={FlaggedVocabListScreen} options={{ headerShown: false }} />
               </Root.Group>
 
-              <Root.Screen name="FlaggedVocabList" component={FlaggedVocabListScreen} options={{ headerShown: false }} />
 
               <Root.Screen 
                 name="Profile" 

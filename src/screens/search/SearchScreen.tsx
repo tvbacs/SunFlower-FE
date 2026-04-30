@@ -16,7 +16,7 @@ import { FadeInView } from '../../components/common/FadeInView';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { speak } from '../../utils/speech';
 
-const HISTORY_KEY = 'search_history_v1';
+const getHistoryKey = (userId: string) => `search_history_${userId}_v1`;
 const MAX_HISTORY = 8;
 
 const QUICK_TOPICS = [
@@ -47,28 +47,35 @@ export const SearchScreen = ({ navigation }: any) => {
   const [history, setHistory] = useState<string[]>([]);
   const [expandedTopic, setExpandedTopic] = useState<number | null>(null);
 
+  const currentUser = useAuthStore(state => state.user) as any;
+  const currentUserId = currentUser?._id;
+
   useEffect(() => {
-    AsyncStorage.getItem(HISTORY_KEY).then(raw => {
+    if (!currentUserId) return;
+    AsyncStorage.getItem(getHistoryKey(currentUserId)).then(raw => {
       if (raw) setHistory(JSON.parse(raw));
+      else setHistory([]);
     });
-  }, []);
+  }, [currentUserId]);
 
   const saveHistory = useCallback(async (word: string) => {
+    if (!currentUserId) return;
     setHistory(prev => {
       const updated = [word, ...prev.filter(w => w !== word)].slice(0, MAX_HISTORY);
-      AsyncStorage.setItem(HISTORY_KEY, JSON.stringify(updated));
+      AsyncStorage.setItem(getHistoryKey(currentUserId), JSON.stringify(updated));
       return updated;
     });
-  }, []);
+  }, [currentUserId]);
 
   const clearHistory = useCallback(() => {
+    if (!currentUserId) return;
     setHistory([]);
-    AsyncStorage.removeItem(HISTORY_KEY);
-  }, []);
+    AsyncStorage.removeItem(getHistoryKey(currentUserId));
+  }, [currentUserId]);
 
   const handleSearch = async (searchWord?: string) => {
     const term = (searchWord ?? query).trim();
-    if (!term) return;
+    if (term.length < 2) return;
     setQuery(term);
     Keyboard.dismiss();
     setIsLoading(true);
@@ -260,14 +267,6 @@ export const SearchScreen = ({ navigation }: any) => {
             </TouchableOpacity>
           )}
         </View>
-
-        <TouchableOpacity
-          style={[styles.searchBtn, { backgroundColor: Colors.primary }]}
-          onPress={() => handleSearch()}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="arrow-forward" size={20} color="#FFF" />
-        </TouchableOpacity>
       </View>
 
       {/* Content */}

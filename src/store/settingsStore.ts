@@ -17,6 +17,8 @@ interface SettingsState {
   setLearningLanguage: (lang: string) => void;
   hasSelectedLanguage: boolean;
   setHasSelectedLanguage: (hasSelected: boolean) => void;
+  quizLimit: number;
+  setQuizLimit: (limit: number) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -30,11 +32,13 @@ export const useSettingsStore = create<SettingsState>()(
       },
       learningLanguage: 'en',
       hasSelectedLanguage: false,
+      quizLimit: 5,
       updateVoice: (settings) => set((state) => ({
         voice: { ...state.voice, ...settings }
       })),
       setLearningLanguage: (lang) => set({ learningLanguage: lang, hasSelectedLanguage: true }),
       setHasSelectedLanguage: (hasSelected) => set({ hasSelectedLanguage: hasSelected }),
+      setQuizLimit: (limit) => set({ quizLimit: limit }),
     }),
     {
       name: 'sunflower-settings',

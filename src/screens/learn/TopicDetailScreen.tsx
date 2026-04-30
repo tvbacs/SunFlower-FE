@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform, Modal, SafeAreaView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator, Image, Alert, Platform, Modal, SafeAreaView, ScrollView } from 'react-native';
 import { Text, TextInput } from "../../components/common/CustomText";
 import axios from 'axios';
 import { Ionicons } from '@expo/vector-icons';
@@ -82,6 +82,11 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   const [editTopicImage, setEditTopicImage] = useState<string | null>(route.params?.imageUrl || null);
   const [isUpdatingTopic, setIsUpdatingTopic] = useState(false);
 
+  const [isMoveFolderVisible, setIsMoveFolderVisible] = useState(false);
+  const [userFolders, setUserFolders] = useState<any[]>([]);
+  const [isFetchingFolders, setIsFetchingFolders] = useState(false);
+  const [isMovingTopic, setIsMovingTopic] = useState(false);
+
   useFocusEffect(
     React.useCallback(() => {
       fetchVocabs();
@@ -140,43 +145,80 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const handleDeleteTopic = () => {
-    Alert.alert('Xác nhận xoá', 'Bạn có chắc chắn muốn xoá Topic này không?', [
-      { text: 'Huỷ', style: 'cancel' },
-      { text: 'Xoá', style: 'destructive', onPress: async () => {
-          try {
-            const res = await axios.delete(`${ENDPOINTS.API_URL}/topics/${topicId}`, {
-              headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.data.success) {
-              navigation.goBack();
-            }
-          } catch (err: any) {
-            Alert.alert('Lỗi', err.response?.data?.message || 'Không thể xoá topic lúc này.');
-          }
-        }
+  const fetchFolders = async () => {
+    setIsFetchingFolders(true);
+    try {
+      const res = await axios.get(`${ENDPOINTS.API_URL}/folders`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        setUserFolders(res.data.data);
       }
-    ]);
+    } catch (err) {
+      console.error('Lỗi lấy danh sách folder:', err);
+    } finally {
+      setIsFetchingFolders(false);
+    }
+  };
+
+  const handleMoveToFolder = async (folderId: string | null) => {
+    setIsMovingTopic(true);
+    try {
+      const res = await axios.patch(`${ENDPOINTS.API_URL}/topics/${topicId}`, { folder_id: folderId }, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.data.success) {
+        setIsMoveFolderVisible(false);
+        showAlert('Thành công', folderId ? 'Đã di chuyển Topic vào thư mục!' : 'Đã đưa Topic ra khỏi thư mục', 'success');
+      }
+    } catch (err: any) {
+      showAlert('Lỗi', err.response?.data?.message || 'Không thể di chuyển Topic', 'error');
+    } finally {
+      setIsMovingTopic(false);
+    }
+  };
+
+  const handleDeleteTopic = () => {
+    showAlert(
+      'Xác nhận xoá', 
+      'Bạn có chắc chắn muốn xoá Topic này không? Toàn bộ từ vựng và tiến độ sẽ bị mất.', 
+      'error',
+      async () => {
+        try {
+          const res = await axios.delete(`${ENDPOINTS.API_URL}/topics/${topicId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.data.success) {
+            navigation.goBack();
+          }
+        } catch (err: any) {
+          showAlert('Lỗi', err.response?.data?.message || 'Không thể xoá topic lúc này.', 'error');
+        }
+      },
+      () => {} // Nút hủy
+    );
   };
 
   const handleResetProgress = () => {
-    Alert.alert('Làm mới tiến độ', 'Bạn có chắc chắn muốn làm mới toàn bộ tiến độ học tập của Topic này? Việc này sẽ xoá lịch sử và không thể hoàn tác.', [
-      { text: 'Huỷ', style: 'cancel' },
-      { text: 'Làm mới', style: 'destructive', onPress: async () => {
-          try {
-            const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/reset-progress`, { topic_id: topicId }, {
-              headers: { Authorization: `Bearer ${token}` }
-            });
-            if (res.data.success) {
-              showAlert('Thành công', 'Đã làm mới tiến độ!', 'success');
-              fetchVocabs();
-            }
-          } catch (err: any) {
-            Alert.alert('Lỗi', err.response?.data?.message || 'Không thể làm mới tiến độ.');
+    showAlert(
+      'Làm mới tiến độ', 
+      'Bạn có chắc chắn muốn làm mới toàn bộ tiến độ học tập của Topic này? Việc này sẽ xoá lịch sử và không thể hoàn tác.', 
+      'info',
+      async () => {
+        try {
+          const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/reset-progress`, { topic_id: topicId }, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.data.success) {
+            showAlert('Thành công', 'Đã làm mới tiến độ!', 'success');
+            fetchVocabs();
           }
+        } catch (err: any) {
+          showAlert('Lỗi', err.response?.data?.message || 'Không thể làm mới tiến độ.', 'error');
         }
-      }
-    ]);
+      },
+      () => {}
+    );
   };
 
   const handlePickTopicImage = async () => {
@@ -237,29 +279,24 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   };
 
   const handleDeleteVocab = (vocabId: string, word: string) => {
-    Alert.alert(
+    showAlert(
       'Xác nhận xóa',
       `Bạn có chắc chắn muốn xóa từ "${word}" khỏi chủ đề này không?`,
-      [
-        { text: 'Hủy', style: 'cancel' },
-        { 
-          text: 'Xóa', 
-          style: 'destructive', 
-          onPress: async () => {
-            try {
-              const res = await axios.delete(`${ENDPOINTS.API_URL}/vocabulary/${vocabId}`, {
-                headers: { Authorization: `Bearer ${token}` }
-              });
-              if (res.data.success) {
-                showAlert('Thành công', 'Đã xóa từ vựng!', 'success');
-                fetchVocabs();
-              }
-            } catch (err: any) {
-              showAlert('Lỗi', err.response?.data?.message || 'Không thể xóa từ vựng lúc này.', 'error');
-            }
+      'error',
+      async () => {
+        try {
+          const res = await axios.delete(`${ENDPOINTS.API_URL}/vocabulary/${vocabId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (res.data.success) {
+            showAlert('Thành công', 'Đã xóa từ vựng!', 'success');
+            fetchVocabs();
           }
+        } catch (err: any) {
+          showAlert('Lỗi', err.response?.data?.message || 'Không thể xóa từ vựng lúc này.', 'error');
         }
-      ]
+      },
+      () => {}
     );
   };
 
@@ -358,6 +395,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                 <Ionicons name="repeat" size={22} color="#166534" />
               </View>
               <Text style={[styles.pillBtnText, { textAlign: 'center' }]} numberOfLines={1}>Review ({learnedCount})</Text>
+              <Text style={{ fontSize: 10, color: '#94A3B8', textAlign: 'center', fontWeight: '500', marginTop: 2 }} numberOfLines={1}>Chỉ ôn, không học mới</Text>
             </TouchableOpacity>
 
             {/* SECONDARY 2: Flashcards */}
@@ -376,6 +414,7 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                 <Ionicons name="layers-outline" size={22} color="#C2410C" />
               </View>
               <Text style={[styles.pillBtnText, { textAlign: 'center' }]} numberOfLines={1}>Flashcards</Text>
+              <Text style={{ fontSize: 10, color: '#94A3B8', textAlign: 'center', fontWeight: '500', marginTop: 2 }} numberOfLines={1}>Chỉ ôn, không học mới</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -674,6 +713,24 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
               </View>
               <Ionicons name="chevron-forward" size={20} color="#ccc" />
             </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.shareOption} 
+              onPress={() => {
+                setEditOptionsVisible(false);
+                fetchFolders();
+                setIsMoveFolderVisible(true);
+              }}
+            >
+              <View style={[styles.shareOptionIcon, { backgroundColor: '#F0F9FF' }]}>
+                <Ionicons name="folder-open-outline" size={24} color="#0284C7" />
+              </View>
+              <View style={styles.shareOptionText}>
+                <Text style={styles.shareOptionTitle}>Di chuyển vào Thư mục</Text>
+                <Text style={styles.shareOptionSub}>Chọn thư mục để lưu trữ Topic này</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color="#ccc" />
+            </TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -833,6 +890,74 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
             )}
           />
         </SafeAreaView>
+      </Modal>
+ 
+      {/* MOVE TO FOLDER MODAL */}
+      <Modal visible={isMoveFolderVisible} transparent animationType="slide">
+        <TouchableOpacity
+          style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}
+          activeOpacity={1}
+          onPress={() => setIsMoveFolderVisible(false)}
+        >
+          <View style={[styles.shareSheet, { maxHeight: '70%' }]}>
+            <View style={styles.shareSheetHandle} />
+            <Text style={styles.shareSheetTitle}>Di chuyển vào Thư mục</Text>
+            <Text style={{ textAlign: 'center', color: '#64748B', marginBottom: 20 }}>Chọn một thư mục bên dưới</Text>
+ 
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+              {/* Option: No Folder (Move Out) */}
+              <TouchableOpacity 
+                style={[styles.shareOption, { borderBottomColor: '#F1F5F9' }]} 
+                onPress={() => handleMoveToFolder(null)}
+              >
+                <View style={[styles.shareOptionIcon, { backgroundColor: '#F1F5F9' }]}>
+                  <Ionicons name="remove-circle-outline" size={24} color="#64748B" />
+                </View>
+                <View style={styles.shareOptionText}>
+                  <Text style={styles.shareOptionTitle}>Đưa ra khỏi thư mục</Text>
+                  <Text style={styles.shareOptionSub}>Để Topic ở danh sách chung</Text>
+                </View>
+                {isMovingTopic ? <ActivityIndicator size="small" color={Colors.primary} /> : <Ionicons name="chevron-forward" size={20} color="#ccc" />}
+              </TouchableOpacity>
+ 
+              {isFetchingFolders ? (
+                <ActivityIndicator style={{ marginTop: 20 }} color={Colors.primary} />
+              ) : userFolders.length === 0 ? (
+                <Text style={{ textAlign: 'center', color: '#94A3B8', marginTop: 20 }}>Bạn chưa có thư mục nào</Text>
+              ) : (
+                userFolders.map((folder) => (
+                  <TouchableOpacity 
+                    key={folder._id} 
+                    style={styles.shareOption} 
+                    onPress={() => handleMoveToFolder(folder._id)}
+                  >
+                    <View style={[styles.shareOptionIcon, { backgroundColor: Colors.primary + '10' }]}>
+                      <Ionicons name="folder" size={24} color={Colors.primary} />
+                    </View>
+                    <View style={styles.shareOptionText}>
+                      <Text style={styles.shareOptionTitle}>{folder.name}</Text>
+                      <Text style={styles.shareOptionSub}>Chạm để chọn thư mục này</Text>
+                    </View>
+                    {isMovingTopic ? <ActivityIndicator size="small" color={Colors.primary} /> : <Ionicons name="chevron-forward" size={20} color="#ccc" />}
+                  </TouchableOpacity>
+                ))
+              )}
+            </ScrollView>
+ 
+            <TouchableOpacity 
+              style={{ 
+                marginTop: 10, 
+                padding: 16, 
+                backgroundColor: '#F1F5F9', 
+                borderRadius: 16, 
+                alignItems: 'center' 
+              }}
+              onPress={() => setIsMoveFolderVisible(false)}
+            >
+              <Text style={{ fontWeight: '700', color: '#64748B' }}>Đóng</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
       </Modal>
     </View>
     </View>

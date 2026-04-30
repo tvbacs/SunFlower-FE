@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState } from 'react';
 import { CustomSuccessModal } from '../components/CustomSuccessModal';
 
 export interface AlertContextProps {
-  showAlert: (title: string, message: string, type?: 'success' | 'error' | 'info', onConfirm?: () => void) => void;
+  showAlert: (title: string, message: string, type?: 'success' | 'error' | 'info', onConfirm?: () => void, onCancel?: () => void) => void;
 }
 
 export const AlertContext = createContext<AlertContextProps>({
@@ -18,15 +18,17 @@ export const AlertProvider = ({ children }: { children: React.ReactNode }) => {
     message: string;
     type: 'success' | 'error' | 'info';
     onConfirm: () => void;
+    onCancel?: () => void;
   }>({
     visible: false,
     title: '',
     message: '',
     type: 'success',
     onConfirm: () => {},
+    onCancel: undefined,
   });
 
-  const showAlert = (title: string, message: string, type: 'success' | 'error' | 'info' = 'success', onConfirm?: () => void) => {
+  const showAlert = (title: string, message: string, type: 'success' | 'error' | 'info' = 'success', onConfirm?: () => void, onCancel?: () => void) => {
     // Tẩy xóa emoji tên lửa nếu có
     const cleanMessage = message.replace(/🚀\s*/g, '');
     const cleanTitle = title.replace(/🚀\s*/g, '');
@@ -37,16 +39,28 @@ export const AlertProvider = ({ children }: { children: React.ReactNode }) => {
       message: cleanMessage,
       type,
       onConfirm: onConfirm || (() => {}),
+      onCancel: onCancel,
     });
   };
 
 const handleConfirm = () => {
+  const confirmAction = config.onConfirm;
   setConfig(prev => ({ ...prev, visible: false }));
-    setTimeout(() => {
-    if (config.onConfirm) {
-      config.onConfirm();
+  setTimeout(() => {
+    if (confirmAction) {
+      confirmAction();
     }
-  },200); 
+  }, 200); 
+};
+
+const handleCancel = () => {
+  const cancelAction = config.onCancel;
+  setConfig(prev => ({ ...prev, visible: false }));
+  if (cancelAction) {
+    setTimeout(() => {
+      cancelAction();
+    }, 200);
+  }
 };
 
   return (
@@ -59,6 +73,9 @@ const handleConfirm = () => {
         message={config.message}
         type={config.type}
         onConfirm={handleConfirm}
+        onCancel={config.onCancel ? handleCancel : undefined}
+        confirmText={config.onCancel ? "Xác nhận" : "Tuyệt vời"}
+        cancelText="Hủy bỏ"
       />
     </AlertContext.Provider>
   );

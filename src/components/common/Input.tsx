@@ -14,6 +14,7 @@ interface InputProps extends TextInputProps {
   isPassword?: boolean;
   error?: string;
   label?: string;
+  containerStyle?: any;
 }
 
 export const Input: React.FC<InputProps> = React.memo(({
@@ -21,6 +22,7 @@ export const Input: React.FC<InputProps> = React.memo(({
   isPassword,
   error,
   label,
+  containerStyle,
   style,
   ...props
 }) => {
@@ -36,6 +38,7 @@ export const Input: React.FC<InputProps> = React.memo(({
       <View
         style={[
           styles.container,
+          containerStyle,
           error && styles.errorContainer,
         ]}
       >

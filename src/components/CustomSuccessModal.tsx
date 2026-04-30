@@ -9,7 +9,9 @@ interface CustomSuccessModalProps {
   title?: string;
   message: string;
   onConfirm: () => void;
+  onCancel?: () => void;
   confirmText?: string;
+  cancelText?: string;
   type?: 'success' | 'error' | 'info';
 }
 
@@ -18,7 +20,9 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
   title = 'Thành công!',
   message,
   onConfirm,
+  onCancel,
   confirmText = 'Tuyệt vời',
+  cancelText = 'Hủy',
   type = 'success',
 }) => {
   const { Colors } = useTheme();
@@ -46,10 +50,10 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
       scaleValue.setValue(0);
       opacityValue.setValue(0);
     }
-  }, [visible,scaleValue, opacityValue]);
+  }, [visible, scaleValue, opacityValue]);
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onConfirm}>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel || onConfirm}>
       <Animated.View style={[styles.overlay, { opacity: opacityValue }]}>
         <Animated.View style={[styles.alertBox, { transform: [{ scale: scaleValue }] }]}>
           <View style={[
@@ -64,16 +68,32 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
           </View>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{message}</Text>
-          <TouchableOpacity
-            style={[
-              styles.btn, 
-              { backgroundColor: type === 'success' ? Colors.primary : type === 'error' ? '#F44336' : '#2196F3' }
-            ]}
-            onPress={onConfirm}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.btnText}>{confirmText}</Text>
-          </TouchableOpacity>
+          
+          <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
+            {onCancel && (
+              <TouchableOpacity
+                style={[styles.btn, { flex: 1, backgroundColor: '#F1F5F9' }]}
+                onPress={onCancel}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.btnText, { color: '#64748B' }]}>{cancelText}</Text>
+              </TouchableOpacity>
+            )}
+            
+            <TouchableOpacity
+              style={[
+                styles.btn, 
+                { 
+                  flex: 1, 
+                  backgroundColor: type === 'success' ? Colors.primary : type === 'error' ? '#F44336' : '#2196F3' 
+                }
+              ]}
+              onPress={onConfirm}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.btnText}>{confirmText}</Text>
+            </TouchableOpacity>
+          </View>
         </Animated.View>
       </Animated.View>
     </Modal>

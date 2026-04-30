@@ -156,13 +156,25 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         }
 
         // ONLY fill if the user hasn't typed anything yet to avoid overwriting
-        if (!data.nativeMeaning.trim()) onChange('nativeMeaning', aiData.native_meaning || '');
-        if (!data.type.trim() || data.type === 'noun') onChange('type', aiData.type || 'noun');
-        if (!data.pronunciation.trim()) onChange('pronunciation', aiData.pronunciation || '');
+        // If nativeMeaning is empty, fill it
+        if (!data.nativeMeaning.trim()) {
+          onChange('nativeMeaning', aiData.native_meaning || '');
+        }
+
+        if (!data.type.trim() || data.type === 'noun') {
+          onChange('type', aiData.type || 'noun');
+        }
+
+        if (!data.pronunciation.trim()) {
+          onChange('pronunciation', aiData.pronunciation || '');
+        }
         
-        // For examples: only fill if BOTH are empty to keep them in sync, or fill the missing one
-        if (!data.exampleTarget.trim()) onChange('exampleTarget', aiData.example_target || '');
-        if (!data.exampleNative.trim()) onChange('exampleNative', aiData.example_native || '');
+        // For examples: If EITHER is empty, update BOTH to keep them in sync as a pair
+        // This prevents having an English example from AI and a Vietnamese translation from the old data
+        if (!data.exampleTarget.trim() || !data.exampleNative.trim()) {
+          if (aiData.example_target) onChange('exampleTarget', aiData.example_target);
+          if (aiData.example_native) onChange('exampleNative', aiData.example_native);
+        }
 
         // Cập nhật các gợi ý để user chọn nhanh (Synonyms lists should always update)
         if (aiData.synonyms_list && aiData.synonyms_list.length > 0) {
@@ -303,24 +315,12 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         </View>
       )}
 
-      {/* Word Family Suggestions */}
-      {relatedFormsSuggestions.length > 0 && (
-        <View style={styles.suggestionBlock}>
-          <Text style={styles.suggestionTitle}>🌿 Họ từ (Tham khảo)</Text>
-          <View style={styles.chipCloud}>
-            {relatedFormsSuggestions.map((rf, idx) => (
-              <View key={idx} style={[styles.chip, { backgroundColor: '#FFF3E0', borderColor: '#FFE0B2' }]}>
-                <Text style={[styles.chipText, { color: '#E65100' }]}>{rf}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      )}
+
 
       <TouchableOpacity
-        style={[styles.aiBtn, (!data.targetWord.trim() || !data.nativeMeaning.trim() || !!synonymError) && { opacity: 0.5 }]}
+        style={[styles.aiBtn, (!data.targetWord.trim() || !!synonymError) && { opacity: 0.5 }]}
         onPress={handleAIGenerate}
-        disabled={isGeneratingAI || !data.targetWord.trim() || !data.nativeMeaning.trim() || !!synonymError}
+        disabled={isGeneratingAI || !data.targetWord.trim() || !!synonymError}
       >
         {isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
           <Text style={styles.aiBtnText}>Điền tự động</Text>
@@ -379,14 +379,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         onChangeText={(v) => onChange('exampleNative', v)}
       />
       
-      <Text style={styles.label}>Họ từ (Word Family)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="VD: Environmentally, Environmentalist (N, V, Adj...)"
-        placeholderTextColor="#B0BEC5"
-        value={data.relatedForms}
-        onChangeText={(v) => onChange('relatedForms', v)}
-      />
+
 
       <Text style={styles.label}>Ghi chú / Mô tả</Text>
       <TextInput

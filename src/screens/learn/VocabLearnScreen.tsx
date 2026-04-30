@@ -43,7 +43,7 @@ const AnimatedMenuCard = ({ title, subtitle, icon, color, badge, onPress, styles
           <Text style={styles.premiumCardTitle}>{title}</Text>
           <Text style={styles.premiumCardDesc}>{subtitle}</Text>
           
-          <View style={styles.premiumButtonWrapper}>
+          <View style={[styles.premiumButtonWrapper, { justifyContent: 'flex-end' }]}>
              <View style={styles.premiumPillButton}>
                 <Text style={styles.premiumPillButtonText}>Bắt đầu học</Text>
              </View>
@@ -284,27 +284,22 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   };
 
   const handleDeleteFolder = (folderId: string) => {
-    Alert.alert(
+    showAlert(
       'Xóa thư mục?',
       'Các Topic bên trong sẽ không bị xóa nhưng sẽ không còn nằm trong thư mục này nữa.',
-      [
-        { text: 'Hủy', style: 'cancel' },
-        { 
-          text: 'Xóa', 
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await axios.delete(`${ENDPOINTS.API_URL}/folders/${folderId}`, {
-                headers: { Authorization: `Bearer ${token}` }
-              });
-              showAlert('Thành công', 'Đã xóa thư mục', 'success');
-              fetchTopics();
-            } catch (err) {
-              showAlert('Lỗi', 'Không thể xóa thư mục', 'error');
-            }
-          }
+      'error',
+      async () => {
+        try {
+          await axios.delete(`${ENDPOINTS.API_URL}/folders/${folderId}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          showAlert('Thành công', 'Đã xóa thư mục', 'success');
+          fetchTopics();
+        } catch (err) {
+          showAlert('Lỗi', 'Không thể xóa thư mục', 'error');
         }
-      ]
+      },
+      () => {}
     );
   };
 
@@ -617,10 +612,10 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               <Text style={styles.emptySub}>Hãy thêm các chủ đề học tập để bắt đầu hành trình của bạn nhé!</Text>
               <TouchableOpacity 
                 style={styles.addBtnEmpty} 
-                onPress={() => navigation.navigate('CreateTopic')}
+                onPress={() => setShowOptionsModal(true)}
               >
                 <Ionicons name="add-circle" size={20} color="#FFF" style={{ marginRight: 8 }} />
-                <Text style={styles.addBtnEmptyText}>Tạo Topic mới</Text>
+                <Text style={styles.addBtnEmptyText}>Thêm Topic/Thư mục mới</Text>
 
               </TouchableOpacity>
             </View>

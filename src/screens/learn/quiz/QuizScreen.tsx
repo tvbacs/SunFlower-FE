@@ -34,6 +34,7 @@ import { ResultPopup } from './components/ResultPopup';
 import { PreviewModal } from './components/PreviewModal';
 import { SurveyModal } from './components/SurveyModal';
 import { useVocabEditStore } from '../../../store/vocabEditStore';
+import { useSettingsStore } from '../../../store/settingsStore';
 
 // --- FUZZY MATCHING HELPERS ---
 const getSimilarity = (s1: string, s2: string) => {
@@ -106,7 +107,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const shouldShowResultOnFocusRef = useRef(false);
   const isFinishedRef = useRef(false);
   const hasExitedRef = useRef(false); // tracks when user pressed X to exit
-  const addFlaggedVocab = useVocabEditStore(state => state.addFlaggedVocab);
   const removeFlaggedVocab = useVocabEditStore(state => state.removeFlaggedVocab);
   const flaggedVocabs = useVocabEditStore(state => state.flaggedVocabs);
 
@@ -249,9 +249,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
       setWrongCountMap({});
       sessionAnswersRef.current = [];
       let url = `${ENDPOINTS.API_URL}/vocabulary/session?`;
-      if (topicId === 'golden' || mode === 'golden_time') url += `mode=golden_time`;
-      else if (mode === 'review') url += `mode=review&topic_id=${topicId}`;
-      else url += `topic_id=${topicId}`;
+      const quizLimit = useSettingsStore.getState().quizLimit || 5;
+      if (topicId === 'golden' || mode === 'golden_time') url += `mode=golden_time&limit=${quizLimit}`;
+      else if (mode === 'review') url += `mode=review&topic_id=${topicId}&limit=${quizLimit}`;
+      else url += `topic_id=${topicId}&limit=${quizLimit}${mode === 'new' ? '&mode=new' : ''}`;
+
 
       const { data } = await axios.get(url, {
         headers: { Authorization: `Bearer ${token}` },
@@ -660,8 +662,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const q = questions[currentIndex];
     let isCorrect = false;
 
-    if (q.question_type === 'meaning_typing' || q.question_type === 'recall' || q.question_type === 'image_to_target_word') {
-      const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/[.,?!]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (q.question_type === 'meaning_typing') {
+      // LOGIC CHO TIẾNG VIỆT: Vẫn cho phép châm chước (fuzzy/keyword)
+      const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/\u00A0/g, ' ').replace(/[.,?!]/g, ' ').replace(/\s+/g, ' ').trim();
       const userClean = normalize(typedAnswer);
       
       const allPossibleAnswers = q.all_meanings || (q.answer || '').split(/[=,;]+/).map((p: string) => p.trim()).filter(Boolean);
@@ -670,7 +673,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         const ansClean = normalize(ans);
         if (userClean === ansClean || ansClean.includes(userClean) || userClean.includes(ansClean)) return true;
         
-        // Fuzzy match
+        // Fuzzy match (80% similarity)
         const sim = getSimilarity(userClean, ansClean);
         if (sim >= 0.8) return true;
 
@@ -685,20 +688,27 @@ export const QuizScreen = ({ route, navigation }: any) => {
       });
 
       setLastExpectedAnswerText(q.answer.split('=')[0].trim());
-    } else if (q.question_type === 'fill_blank') {
-      const userText = typedAnswer.toLowerCase().trim().replace(/[.,!?;]$/, '');
-      const targetToMatch = currentEffectiveAnswerRef.current || q.answer.split('=')[0].trim();
-      const requiredAnswer = targetToMatch.toLowerCase().trim().replace(/[.,!?;]$/, '');
-      isCorrect = userText === requiredAnswer;
-      setLastExpectedAnswerText(targetToMatch);
     } else {
-      const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/[.,?!]/g, '');
-      const userClean = normalize(typedAnswer);
-      const answerBase = (q.answer || '').split('=')[0].trim();
-      const requiredAnswerClean = normalize(answerBase);
+      // LOGIC CHO TIẾNG ANH (Recall, Image to Target, Listen and Write, Fill Blank)
+      // BẮT BUỘC ĐÚNG 100% (Trừ in hoa in thường và khoảng trắng thừa)
+      const normalizeEng = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/\u00A0/g, ' ').replace(/[.,!?;]$/, '').replace(/\s+/g, ' ').trim();
       
-      isCorrect = userClean === requiredAnswerClean;
-      setLastExpectedAnswerText(answerBase);
+      const userText = normalizeEng(typedAnswer);
+      const targetToMatch = (q.question_type === 'fill_blank' && currentEffectiveAnswerRef.current) 
+        ? currentEffectiveAnswerRef.current 
+        : (q.answer || '').split('=')[0].trim();
+        
+      const requiredAnswer = normalizeEng(targetToMatch);
+      
+      // Kiểm tra: đúng nếu khớp với đáp án chính HOẶC bất kỳ biến thể nào trong all_variations
+      const isMatchBase = userText === requiredAnswer;
+      const isMatchVariation = (q.all_variations && Array.isArray(q.all_variations)) 
+        ? q.all_variations.some((v: string) => normalizeEng(v) === userText)
+        : false;
+        
+      isCorrect = isMatchBase || isMatchVariation;
+      
+      setLastExpectedAnswerText(targetToMatch);
     }
     if (isCorrect) {
       setScore(s => s + 1);
@@ -737,10 +747,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (isSurveyAnimating || !surveyTypedAnswer.trim()) return;
     const currentVocab = uniqueVocabs[surveyIndex];
     if (!currentVocab) return;
-    const input = surveyTypedAnswer.trim().toLowerCase();
+    const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/\u00A0/g, ' ').replace(/[.,!?;]$/, '').replace(/\s+/g, ' ').trim();
+    const input = normalize(surveyTypedAnswer);
     const correctAnswers = [
-      currentVocab.word.toLowerCase(),
-      ...currentVocab.synonyms.map((s: string) => s.toLowerCase())
+      normalize(currentVocab.word),
+      ...currentVocab.synonyms.map((s: string) => normalize(s))
     ];
     const isMatched = correctAnswers.includes(input);
 
@@ -841,8 +852,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
   };
 
   const handleRecoverySubmit = () => {
-    const clean = recoveryAnswer.trim().toLowerCase().replace(/[.,!?;]$/, '');
-    const target = recoveryTarget.toLowerCase().trim();
+    const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/\u00A0/g, ' ').replace(/[.,!?;]$/, '').replace(/\s+/g, ' ').trim();
+    const clean = normalize(recoveryAnswer);
+    const target = normalize(recoveryTarget);
     const isOk = clean === target;
     setRecoveryCorrect(isOk);
     if (isOk) {
@@ -1758,6 +1770,20 @@ export const QuizScreen = ({ route, navigation }: any) => {
                         onPress={() => handleSelectMultiOption(idx)}
                         disabled={isAnswering}
                       >
+                        {isSelected && !isAnswering && (
+                          <View style={{ position: 'absolute', top: 8, right: 8 }}>
+                            <Ionicons name="checkmark-circle" size={18} color={Colors.primary} />
+                          </View>
+                        )}
+                        {isAnswering && (isSelected || currentQ.correct_indices?.includes(idx)) && (
+                           <View style={{ position: 'absolute', top: 8, right: 8 }}>
+                             <Ionicons 
+                                name={currentQ.correct_indices?.includes(idx) ? "checkmark-circle" : "close-circle"} 
+                                size={18} 
+                                color="#fff" 
+                             />
+                           </View>
+                        )}
                         <Text style={textStyle}>{opt}</Text>
                       </TouchableOpacity>
                     );

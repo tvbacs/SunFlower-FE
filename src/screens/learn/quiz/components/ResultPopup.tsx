@@ -40,16 +40,18 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   const flaggedVocabs = useVocabEditStore((state: any) => state.flaggedVocabs);
   const addFlaggedVocab = useVocabEditStore((state: any) => state.addFlaggedVocab);
   const removeFlaggedVocab = useVocabEditStore((state: any) => state.removeFlaggedVocab);
+  const user = useAuthStore((state: any) => state.user) as any;
+  const currentUserId = user?._id;
 
   const currentId = currentQ?.vocab_id || currentQ?._id || currentQ?.id;
-  const isFlagged = Array.isArray(flaggedVocabs) && flaggedVocabs.some(v => v._id === currentId);
+  const isFlagged = Array.isArray(flaggedVocabs) && flaggedVocabs.some(v => v._id === currentId && v.user_id === currentUserId);
 
   const handleToggleFlag = () => {
     if (!currentId) return;
     if (isFlagged) {
-      removeFlaggedVocab(currentId);
+      removeFlaggedVocab(currentId, currentUserId);
     } else {
-      addFlaggedVocab(currentQ);
+      addFlaggedVocab(currentQ, currentUserId);
     }
   };
 

@@ -1016,9 +1016,7 @@ export const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 4,
   },
   synonymGridCardSelected: {
-    borderColor: Colors.primary,
-    backgroundColor: Colors.primary + '10',
-    borderWidth: 2,
+    backgroundColor: Colors.primary + '15',
   },
   synonymGridCardCorrect: {
     backgroundColor: '#10B981',

@@ -1,7 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, Image, StyleSheet, TouchableOpacity, Platform, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, KeyboardAvoidingView, ScrollView, StatusBar, Animated } from 'react-native';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { SocialButton } from '../../components/common/SocialButton';
@@ -14,7 +14,7 @@ import { useLoading } from '../../contexts/LoadingContext';
 
 export const RegisterScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
-  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+  const styles = useMemo(() => getStyles(Colors), [Colors]);
 
   const { showAlert } = useAlert();
   const { setIsLoading } = useLoading();
@@ -24,9 +24,34 @@ export const RegisterScreen = ({ navigation }: any) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Animation for decorative shapes
+  const floatAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, { toValue: 1, duration: 5000, useNativeDriver: true }),
+        Animated.timing(floatAnim, { toValue: 0, duration: 5000, useNativeDriver: true }),
+      ])
+    ).start();
+  }, []);
+
+  const translateY = floatAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -20],
+  });
+
+  const scale = floatAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.1],
+  });
+
   const handleRegister = async () => {
+    if (!name || !email || !password || !confirmPassword) {
+      return showAlert('Lỗi', 'Vui lòng nhập đầy đủ thông tin', 'error');
+    }
     if (password !== confirmPassword) {
-      return showAlert('Lỗi', 'Passwords do not match', 'error');
+      return showAlert('Lỗi', 'Mật khẩu xác nhận không khớp', 'error');
     }
 
     setLoading(true);
@@ -39,24 +64,57 @@ export const RegisterScreen = ({ navigation }: any) => {
       });
 
       if (response.data.success) {
-        showAlert('Thành công', 'Account created! Please login.', 'success', () => {
+        showAlert('Thành công', 'Tài khoản đã được tạo! Vui lòng đăng nhập.', 'success', () => {
           navigation.navigate('Login');
         });
       }
     } catch (error: any) {
-      const message = error.response?.data?.message || 'Registration failed';
+      const message = error.response?.data?.message || 'Đăng ký thất bại';
       showAlert('Lỗi', message, 'error');
     } finally {
       setLoading(false);
       setIsLoading(false);
     }
   };
+
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" />
+
+      {/* Yellow Top Section */}
+      <View style={styles.yellowHeader}>
+        <View style={styles.headerRow}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+        <View style={styles.headerContentRow}>
+          <View style={styles.headerTextContainer}>
+            <Text 
+              style={styles.mainTitle} 
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+            >
+              Tham gia
+            </Text>
+            <Text style={styles.subTitle}>Tạo tài khoản miễn phí</Text>
+          </View>
+
+          {/* Decorative Shape Right */}
+          <Animated.View style={[
+            styles.decorativeShape, 
+            { transform: [{ translateY }, { scale }] }
+          ]}>
+            <View style={styles.blobSquare} />
+            <Ionicons name="rocket-outline" size={80} color="rgba(255,255,255,0.2)" style={styles.decorIcon} />
+          </Animated.View>
+        </View>
+      </View>
+
       <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
-        style={{ flex: 1 }}
+        style={{ flex: 1, marginTop: -60 }}
       >
         <ScrollView
           style={{ flex: 1 }}
@@ -64,158 +122,235 @@ export const RegisterScreen = ({ navigation }: any) => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-              <Text style={styles.backIcon}>‹</Text>
-            </TouchableOpacity>
-          </View>
+          {/* White Content Card */}
+          <View style={styles.contentCard}>
+            <Text style={styles.cardTitle}>Thông tin cá nhân</Text>
+            <Text style={styles.cardDesc}>Điền đầy đủ thông tin bên dưới để bắt đầu học tập cùng cộng đồng.</Text>
 
-          {/* Logo Area */}
-          <View style={styles.logoContainer}>
-            <Ionicons name="flower" size={80} color="#FFA000" />
-            <Text style={{ fontSize: 24, color: Colors.text, fontWeight: '800', marginTop: 15 }}>SunFlower</Text>
-            <Text style={{ fontSize: 16, color: Colors.textSecondary }}>Học & Kết nối</Text>
-          </View>
-
-
-
-          {/* Form */}
-          <View style={styles.formContainer}>
-            <Input
-              icon="person-outline"
-              placeholder="Name"
-              value={name}
-              onChangeText={setName}
-            />
-
-            <Input
-              icon="mail-outline"
-              placeholder="Email address"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-            
-            <Input
-              icon="lock-closed-outline"
-              placeholder="Password"
-              value={password}
-              onChangeText={setPassword}
-              isPassword
-            />
-
-            <Input
-              icon="lock-closed-outline"
-              placeholder="Confirm Password"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              isPassword
-            />
-
-           <Button
-            title={loading ? "Creating..." : "Create Account"}
-            onPress={handleRegister}
-            disabled={loading}
-            style={styles.registerButton}
-          />
-
-            <View style={styles.signinContainer}>
-              <Text style={styles.signinText}>Already have an account? </Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-                <Text style={styles.signinLink}>Sign In here</Text>
-              </TouchableOpacity>
+            <View style={styles.formGroup}>
+              <Text style={styles.inputLabel}>Họ và tên</Text>
+              <Input
+                icon="person-outline"
+                placeholder="Nhập họ và tên của bạn"
+                value={name}
+                onChangeText={setName}
+                containerStyle={styles.inputCustom}
+              />
             </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.inputLabel}>Địa chỉ Email</Text>
+              <Input
+                icon="mail-outline"
+                placeholder="Nhập email của bạn"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                containerStyle={styles.inputCustom}
+              />
+            </View>
+            
+            <View style={styles.formGroup}>
+              <Text style={styles.inputLabel}>Mật khẩu</Text>
+              <Input
+                icon="lock-closed-outline"
+                placeholder="********"
+                value={password}
+                onChangeText={setPassword}
+                isPassword
+                containerStyle={styles.inputCustom}
+              />
+            </View>
+
+            <View style={styles.formGroup}>
+              <Text style={styles.inputLabel}>Xác nhận mật khẩu</Text>
+              <Input
+                icon="shield-checkmark-outline"
+                placeholder="********"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                isPassword
+                containerStyle={styles.inputCustom}
+              />
+            </View>
+
+            <Button
+              title={loading ? "Đang tạo..." : "Đăng ký ngay"}
+              onPress={handleRegister}
+              disabled={loading}
+              style={styles.registerButton}
+              textStyle={styles.registerButtonText}
+            />
+
+            <TouchableOpacity 
+              style={styles.backLoginBtn}
+              onPress={() => navigation.navigate('Login')}
+            >
+              <Text style={styles.backLoginText}>Quay lại Đăng nhập</Text>
+            </TouchableOpacity>
+
+            <View style={styles.dividerContainer}>
+              <View style={styles.line} />
+              <Text style={styles.dividerText}>Hoặc</Text>
+              <View style={styles.line} />
+            </View>
+
+            <SocialButton />
           </View>
-
-          <View style={styles.divider} />
-
-          <SocialButton />
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#F8F9FA',
   },
-  scrollContent: {
-    flexGrow: 1,
+  yellowHeader: {
+    height: 300,
+    backgroundColor: Colors.primary,
     paddingHorizontal: 24,
-    paddingBottom: 24,
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
   },
-  header: {
-    marginTop: 20,
+  headerRow: {
     marginBottom: 10,
   },
-  logoContainer: {
+  headerContentRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    marginVertical: 30,
+    paddingHorizontal: 8,
   },
-  logo: {
-    width: 120,
-    height: 120,
+  decorativeShape: {
+    position: 'absolute',
+    right: -10,
+    top: -20,
+    width: 100,
+    height: 100,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  blobSquare: {
+    position: 'absolute',
+    width: 100,
+    height: 100,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    transform: [{ rotate: '15deg' }],
+  },
+  decorIcon: {
+    zIndex: 1,
   },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: Colors.surface,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(255,255,255,0.3)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  backIcon: {
+  headerTextContainer: {
+    flex: 3,
+  },
+  mainTitle: {
+    fontSize: 48,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  subTitle: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.8)',
+  },
+  scrollContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
+  },
+  contentCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 32,
+    padding: 32,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  cardTitle: {
     fontSize: 24,
-    color: Colors.text,
-    lineHeight: 24,
-    marginLeft: -2,
-  },
-  titleContainer: {
-    marginBottom: 40,
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 32,
     fontWeight: '800',
-    color: Colors.text,
-    marginBottom: 12,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: Colors.textSecondary,
+    color: '#1A1A1A',
     textAlign: 'center',
-    lineHeight: 22,
+    marginBottom: 8,
+  },
+  cardDesc: {
+    fontSize: 13,
+    color: '#777',
+    textAlign: 'center',
+    lineHeight: 18,
+    marginBottom: 32,
     paddingHorizontal: 10,
   },
-  formContainer: {
-    width: '100%',
+  formGroup: {
+    marginBottom: 20,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#1A1A1A',
+    marginBottom: 10,
+  },
+  inputCustom: {
+    backgroundColor: '#F8F9FA',
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+    borderRadius: 16,
+    height: 56,
   },
   registerButton: {
-    marginTop: 24,
-    marginBottom: 24,
+    backgroundColor: Colors.secondary,
+    height: 60,
+    borderRadius: 20,
+    marginTop: 10,
+    marginBottom: 16,
+    shadowColor: Colors.secondary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    elevation: 8,
   },
-  signinContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  registerButtonText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#1A1A1A',
+  },
+  backLoginBtn: {
     alignItems: 'center',
+    paddingVertical: 10,
   },
-  signinText: {
-    color: Colors.textSecondary,
+  backLoginText: {
     fontSize: 14,
+    fontWeight: '800',
+    color: '#1A1A1A',
   },
-  signinLink: {
-    color: Colors.primaryDark,
-    fontSize: 14,
-    fontWeight: '700',
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 20,
   },
-  divider: {
+  line: {
+    flex: 1,
     height: 1,
-    backgroundColor: Colors.border,
-    marginVertical: 16,
-    marginHorizontal: 32,
+    backgroundColor: '#F0F0F0',
+  },
+  dividerText: {
+    marginHorizontal: 15,
+    color: '#999',
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

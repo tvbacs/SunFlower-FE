@@ -11,11 +11,18 @@ import { Text } from '../../components/common/CustomText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useVocabEditStore } from '../../store/vocabEditStore';
+import { useAuthStore } from '../../store/authStore';
 import { Colors } from '../../constants/colors';
 import { HeaderButton } from '../../components/common/HeaderButton';
 
 export const FlaggedVocabListScreen = ({ navigation }: any) => {
   const { flaggedVocabs, removeFlaggedVocab, clearAll } = useVocabEditStore();
+  const currentUser = useAuthStore(state => state.user) as any;
+  const currentUserId = currentUser?._id;
+
+  const userFlaggedVocabs = React.useMemo(() => {
+    return flaggedVocabs.filter(v => v.user_id === currentUserId);
+  }, [flaggedVocabs, currentUserId]);
 
   const handleEdit = (vocab: any) => {
     navigation.navigate('Main', {
@@ -23,22 +30,22 @@ export const FlaggedVocabListScreen = ({ navigation }: any) => {
       params: {
         screen: 'EditVocab',
         params: {
-      vocabId: vocab._id,
-      topicId: vocab.topic_id,
-      initialData: {
-        targetWord: vocab.target_word,
-        nativeMeaning: vocab.native_meaning,
-        type: vocab.type,
-        pronunciation: vocab.pronunciation,
-        exampleTarget: vocab.example_target,
-        exampleNative: vocab.example_native,
-        imageUrl: vocab.image_url,
-        description: vocab.description,
+          vocabId: vocab._id,
+          topicId: vocab.topic_id,
+          initialData: {
+            targetWord: vocab.target_word,
+            nativeMeaning: vocab.native_meaning,
+            type: vocab.type,
+            pronunciation: vocab.pronunciation,
+            exampleTarget: vocab.example_target,
+            exampleNative: vocab.example_native,
+            imageUrl: vocab.image_url,
+            description: vocab.description,
+          },
+        },
       },
-    },
-  },
-});
-};
+    });
+  };
 
   const renderItem = ({ item }: { item: any }) => (
     <View style={styles.card}>
@@ -49,7 +56,7 @@ export const FlaggedVocabListScreen = ({ navigation }: any) => {
         </View>
         <TouchableOpacity 
           style={styles.removeBtn}
-          onPress={() => removeFlaggedVocab(item._id)}
+          onPress={() => removeFlaggedVocab(item._id, currentUserId)}
         >
           <Ionicons name="close-circle" size={24} color="#FF4B4B" />
         </TouchableOpacity>
@@ -84,8 +91,8 @@ export const FlaggedVocabListScreen = ({ navigation }: any) => {
       <View style={styles.header}>
         <HeaderButton type="back" onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>Trung tâm thông báo</Text>
-        {flaggedVocabs.length > 0 ? (
-          <TouchableOpacity onPress={clearAll}>
+        {userFlaggedVocabs.length > 0 ? (
+          <TouchableOpacity onPress={() => clearAll(currentUserId)}>
             <Text style={styles.clearAllText}>Xoá hết</Text>
           </TouchableOpacity>
         ) : (
@@ -94,7 +101,7 @@ export const FlaggedVocabListScreen = ({ navigation }: any) => {
       </View>
 
       <FlatList
-        data={flaggedVocabs}
+        data={userFlaggedVocabs}
         keyExtractor={(item) => item._id}
         renderItem={renderItem}
         contentContainerStyle={styles.listContent}

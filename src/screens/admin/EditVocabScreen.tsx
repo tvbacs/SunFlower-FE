@@ -13,7 +13,7 @@ import { ENDPOINTS } from '../../constants/endpoints';
 export const EditVocabScreen = ({ route, navigation }: any) => {
   const { Colors } = useTheme();
   const { showAlert } = useAlert();
-  const { token } = useAuthStore();
+  const { token, user } = useAuthStore();
   const removeFlaggedVocab = useVocabEditStore((state: any) => state.removeFlaggedVocab);
   const { vocabId, initialData, topicId } = route.params;
 
@@ -104,7 +104,7 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
       });
 
       if (res.data.success) {
-        removeFlaggedVocab(vocabId);
+        removeFlaggedVocab(vocabId, user?._id);
         showAlert('Thành công', 'Đã cập nhật từ vựng!', 'success', () => {
           navigation.goBack();
         });

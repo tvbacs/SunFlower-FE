@@ -40,7 +40,8 @@ export const ProfileScreen = () => {
   const [isAboutModalVisible, setAboutModalVisible] = useState(false);
   const [isVoiceSettingsVisible, setVoiceSettingsVisible] = useState(false);
 
-  const { voice, updateVoice, learningLanguage } = useSettingsStore();
+  const { voice, updateVoice, learningLanguage, quizLimit, setQuizLimit } = useSettingsStore();
+
 
   const [selectedPostOptions, setSelectedPostOptions] = useState<any>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -213,6 +214,19 @@ export const ProfileScreen = () => {
     );
   };
 
+  const handleOpenQuizLimitSettings = () => {
+    Alert.alert(
+      'Số từ học mỗi phiên',
+      'Chọn số lượng từ mới bạn muốn học trong mỗi phiên Quiz.',
+      [
+        { text: '3 từ', onPress: () => setQuizLimit(3) },
+        { text: '5 từ (Chuẩn)', onPress: () => setQuizLimit(5) },
+        { text: '10 từ (Nhiều)', onPress: () => setQuizLimit(10) },
+        { text: 'Hủy', style: 'cancel' }
+      ]
+    );
+  };
+
   const renderHeader = () => (
     <View style={styles.header}>
       <TouchableOpacity
@@ -333,12 +347,22 @@ export const ProfileScreen = () => {
           <Ionicons name="chevron-forward" size={20} color="#CCC" />
         </TouchableOpacity>
 
+        <TouchableOpacity style={styles.menuItem} onPress={handleOpenQuizLimitSettings}>
+          <View style={[styles.iconWrapper, { backgroundColor: '#E0F2F1' }]}>
+            <Ionicons name="list-outline" size={20} color="#009688" />
+          </View>
+          <Text style={styles.menuText}>Số từ học mỗi phiên</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ marginRight: 4, fontWeight: '700', color: Colors.primary }}>{quizLimit} từ</Text>
+            <Ionicons name="chevron-forward" size={20} color="#CCC" />
+          </View>
+        </TouchableOpacity>
+
         <TouchableOpacity style={styles.menuItem} onPress={() => setVoiceSettingsVisible(true)}>
           <View style={[styles.iconWrapper, { backgroundColor: '#FFF8E1' }]}>
             <Ionicons name="mic" size={20} color="#FFA000" />
           </View>
           <Text style={styles.menuText}>Chọn giọng đọc</Text>
-
           <Ionicons name="chevron-forward" size={20} color="#CCC" />
         </TouchableOpacity>
 

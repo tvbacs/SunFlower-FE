@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export interface FlaggedVocab {
   _id: string; // The backend vocabulary ID
+  user_id: string; // The owner of this notification
   target_word: string;
   native_meaning: string;
   topic_id?: string;
@@ -18,22 +19,25 @@ export interface FlaggedVocab {
 
 interface VocabEditState {
   flaggedVocabs: FlaggedVocab[];
-  addFlaggedVocab: (vocab: any) => void;
-  removeFlaggedVocab: (id: string) => void;
-  clearAll: () => void;
+  addFlaggedVocab: (vocab: any, userId: string) => void;
+  removeFlaggedVocab: (id: string, userId: string) => void;
+  clearAll: (userId: string) => void;
 }
 
 export const useVocabEditStore = create<VocabEditState>()(
   persist(
     (set) => ({
       flaggedVocabs: [],
-      addFlaggedVocab: (vocab) => set((state) => {
-        // Prevent duplicates
+      addFlaggedVocab: (vocab, userId) => set((state) => {
+        if (!userId) return state;
+        
+        // Prevent duplicates for this user
         const id = vocab._id || vocab.vocab_id || vocab.id;
-        if (state.flaggedVocabs.some(v => v._id === id)) return state;
+        if (state.flaggedVocabs.some(v => v._id === id && v.user_id === userId)) return state;
 
         const newVocab: FlaggedVocab = {
           _id: id,
+          user_id: userId,
           target_word: vocab.target_word || vocab.root_word || '',
           native_meaning: vocab.native_meaning || '',
           topic_id: vocab.topic_id || '',
@@ -47,10 +51,12 @@ export const useVocabEditStore = create<VocabEditState>()(
         };
         return { flaggedVocabs: [newVocab, ...state.flaggedVocabs] };
       }),
-      removeFlaggedVocab: (id) => set((state) => ({
-        flaggedVocabs: state.flaggedVocabs.filter((v) => v._id !== id),
+      removeFlaggedVocab: (id, userId) => set((state) => ({
+        flaggedVocabs: state.flaggedVocabs.filter((v) => !(v._id === id && v.user_id === userId)),
       })),
-      clearAll: () => set({ flaggedVocabs: [] }),
+      clearAll: (userId) => set((state) => ({
+        flaggedVocabs: state.flaggedVocabs.filter((v) => v.user_id !== userId),
+      })),
     }),
     {
       name: 'sunflower-vocab-edit-notifications',
