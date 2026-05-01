@@ -301,12 +301,17 @@ export const QuizScreen = ({ route, navigation }: any) => {
           const memA = a.memory_level || 0;
           const memB = b.memory_level || 0;
           
-          return memA - memB; 
+          if (memA !== memB) return memA - memB;
+
+          // Stable tie-breaker: sort by vocab_id string to keep word order consistent
+          const idA = (a.vocab_id || '').toString();
+          const idB = (b.vocab_id || '').toString();
+          return idA.localeCompare(idB);
         });
 
         const seen = new Set();
         const unique: any[] = [];
-        data.data.forEach((q: any) => {
+        sessionQuestions.forEach((q: any) => {
           if (q.vocab_id && !seen.has(q.vocab_id)) {
             seen.add(q.vocab_id);
             const rawSynonyms = q.synonym ? q.synonym.split(/[=/;,]+/) : (q.target_word?.includes('=') ? q.target_word.split('=').slice(1) : []);
@@ -322,7 +327,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
           }
         });
 
-        const uniqueSliced = unique.slice(0, 10);
+        const uniqueSliced = unique.slice(0, 50); // Increased limit to ensure all session words are shown
         setUniqueVocabs(uniqueSliced);
 
         if (isReviewSession && uniqueSliced.length > 0) {
