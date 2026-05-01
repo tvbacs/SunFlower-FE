@@ -36,40 +36,12 @@ import { SurveyModal } from './components/SurveyModal';
 import { useVocabEditStore } from '../../../store/vocabEditStore';
 import { useSettingsStore } from '../../../store/settingsStore';
 
+import stringSimilarity from 'string-similarity';
+
 // --- FUZZY MATCHING HELPERS ---
 const getSimilarity = (s1: string, s2: string) => {
-  let longer = s1;
-  let shorter = s2;
-  if (s1.length < s2.length) {
-    longer = s2;
-    shorter = s1;
-  }
-  const longerLength = longer.length;
-  if (longerLength === 0) return 1.0;
-  return (longerLength - editDistance(longer, shorter)) / parseFloat(longerLength.toString());
-};
-
-const editDistance = (s1: string, s2: string) => {
-  s1 = s1.toLowerCase();
-  s2 = s2.toLowerCase();
-  const costs = new Array();
-  for (let i = 0; i <= s1.length; i++) {
-    let lastValue = i;
-    for (let j = 0; j <= s2.length; j++) {
-      if (i === 0) costs[j] = j;
-      else {
-        if (j > 0) {
-          let newValue = costs[j - 1];
-          if (s1.charAt(i - 1) !== s2.charAt(j - 1))
-            newValue = Math.min(Math.min(newValue, lastValue), costs[j]) + 1;
-          costs[j - 1] = lastValue;
-          lastValue = newValue;
-        }
-      }
-    }
-    if (i > 0) costs[s2.length] = lastValue;
-  }
-  return costs[s2.length];
+  if (!s1 || !s2) return 0;
+  return stringSimilarity.compareTwoStrings(s1, s2);
 };
 
 export const QuizScreen = ({ route, navigation }: any) => {
@@ -668,25 +640,47 @@ export const QuizScreen = ({ route, navigation }: any) => {
     let isCorrect = false;
 
     if (q.question_type === 'meaning_typing') {
-      // LOGIC CHO TIẾNG VIỆT: Vẫn cho phép châm chước (fuzzy/keyword)
+      // LOGIC CHO TIẾNG VIỆT: Thêm xử lý linh hoạt hơn
       const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/\u00A0/g, ' ').replace(/[.,?!]/g, ' ').replace(/\s+/g, ' ').trim();
+      const removeAccents = (str: string) => str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+      
       const userClean = normalize(typedAnswer);
+      const userNoTone = removeAccents(userClean);
       
       const allPossibleAnswers = q.all_meanings || (q.answer || '').split(/[=,;]+/).map((p: string) => p.trim()).filter(Boolean);
       
       isCorrect = allPossibleAnswers.some((ans: string) => {
         const ansClean = normalize(ans);
-        if (userClean === ansClean || ansClean.includes(userClean) || userClean.includes(ansClean)) return true;
-        
-        // Fuzzy match (80% similarity)
+        const ansNoTone = removeAccents(ansClean);
+
+        // 1. Khớp hoàn toàn (hoặc không dấu)
+        if (userClean === ansClean || userNoTone === ansNoTone) return true;
+
+        // 2. Một cái chứa cái kia (ví dụ "hỏng" vs "bị hỏng")
+        // Chỉ áp dụng nếu chuỗi đủ dài để tránh khớp nhầm các từ cực ngắn
+        if (ansClean.length > 2 && userClean.length > 2) {
+          if (ansClean.includes(userClean) || userClean.includes(ansClean) || 
+              ansNoTone.includes(userNoTone) || userNoTone.includes(ansNoTone)) return true;
+        }
+
+        // 3. Fuzzy match (80% similarity)
         const sim = getSimilarity(userClean, ansClean);
         if (sim >= 0.8) return true;
 
-        // Keyword based check: if >= 75% of words in the correct answer exist in user's answer
-        const ansWords = ansClean.split(' ').filter(w => w.length > 1 && !['về', 'của', 'là', 'một', 'những', 'các'].includes(w));
-        if (ansWords.length > 0) {
-          const matchedWords = ansWords.filter(w => userClean.includes(w));
-          if (matchedWords.length / ansWords.length >= 0.75) return true;
+        // 4. Keyword based check: nếu khớp >= 65% số từ quan trọng (giảm từ 70% xuống 65%)
+        const ansWords = ansClean.split(' ').filter(w => w.length > 1 && !['về', 'của', 'là', 'một', 'những', 'các', 'bị', 'được', 'lên', 'xuống', 'trong', 'ngoài'].includes(w));
+        const userWords = userClean.split(' ').filter(w => w.length > 1);
+        
+        if (ansWords.length > 0 && userWords.length > 0) {
+          const matchedWords = ansWords.filter(aw => userWords.some(uw => aw === uw || removeAccents(aw) === removeAccents(uw)));
+          
+          // Nếu user gõ ít từ nhưng khớp được từ khóa chính của 1 câu dài (ví dụ "chồng" trong "đặt chồng lên nhau")
+          if (userWords.length <= 2 && matchedWords.length >= 1 && ansWords.length >= 3) {
+             // Kiểm tra xem từ khớp có phải là từ quan trọng không (độ dài > 3 hoặc không phải hư từ)
+             if (matchedWords.some(mw => mw.length >= 4)) return true;
+          }
+
+          if (matchedWords.length / ansWords.length >= 0.65) return true;
         }
         
         return false;
@@ -1487,12 +1481,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
           ) : null}
 
            {currentQ.question_type === 'synonym_recognition_grid' ? (
-             <View style={[styles.mcqHeader, { paddingVertical: 15, paddingHorizontal: 20, backgroundColor: Colors.primary + '05', borderRadius: 24, borderBottomWidth: 1, borderBottomColor: Colors.primary + '10' }]}>
-                <Text style={{ fontSize: 13, fontWeight: '800', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12, opacity: 0.6 }}>Tìm các từ đồng nghĩa của:</Text>
-                <Text style={{ fontSize: 32, fontWeight: '900', color: Colors.primary, textAlign: 'center', marginBottom: 4 }}>
-                  {currentQ.target_word.split('=')[0].trim()}
+             <View style={[styles.mcqHeader, { paddingVertical: 20, paddingHorizontal: 20, backgroundColor: Colors.primary + '08', borderRadius: 24, borderBottomWidth: 1, borderBottomColor: Colors.primary + '15', marginBottom: 10 }]}>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 10, opacity: 0.7, textAlign: 'center' }}>Chọn các từ đúng với hình ảnh và nghĩa:</Text>
+                <Text style={{ fontSize: 20, fontWeight: '800', color: '#1E293B', textAlign: 'center', marginBottom: 4, lineHeight: 28 }}>
+                  {currentQ.native_meaning}
                 </Text>
-                <Text style={{ fontSize: 16, fontWeight: '600', color: '#64748B', textAlign: 'center', marginBottom: 4 }}>({currentQ.native_meaning})</Text>
              </View>
            ) : null}
 
