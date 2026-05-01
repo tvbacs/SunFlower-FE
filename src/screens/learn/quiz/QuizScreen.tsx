@@ -1482,7 +1482,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
            {currentQ.question_type === 'synonym_recognition_grid' ? (
              <View style={[styles.mcqHeader, { paddingVertical: 20, paddingHorizontal: 20, backgroundColor: Colors.primary + '08', borderRadius: 24, borderBottomWidth: 1, borderBottomColor: Colors.primary + '15', marginBottom: 10 }]}>
-                <Text style={{ fontSize: 12, fontWeight: '800', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 10, opacity: 0.7, textAlign: 'center' }}>Chọn các từ đúng với hình ảnh và nghĩa:</Text>
+                <Text style={{ fontSize: 12, fontWeight: '800', color: Colors.primary, textTransform: 'uppercase', letterSpacing: 1.5, marginBottom: 10, opacity: 0.7, textAlign: 'center' }}>Chọn các từ phù hợp với nghĩa:</Text>
                 <Text style={{ fontSize: 20, fontWeight: '800', color: '#1E293B', textAlign: 'center', marginBottom: 4, lineHeight: 28 }}>
                   {currentQ.native_meaning}
                 </Text>
