@@ -588,9 +588,21 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                             vocabId: item._id,
                             topicId: topicId,
                             initialData: {
-                              targetWord: item.synonym 
-                                ? `${item.target_word} = ${item.synonym.replace(/, /g, ' = ')}` 
-                                : item.target_word,
+                              targetWord: (() => {
+                                // Lấy phần base (trước dấu = đầu tiên trong target_word)
+                                const base = item.target_word?.split('=')?.[0]?.trim() || '';
+                                // Lấy phần đồng nghĩa từ target_word (sau dấu =)
+                                const fromTargetWord = item.target_word?.includes('=')
+                                  ? item.target_word.split('=').slice(1).map((s: string) => s.trim()).filter(Boolean)
+                                  : [];
+                                // Lấy phần đồng nghĩa từ trường synonym
+                                const fromSynonym = item.synonym
+                                  ? item.synonym.split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean)
+                                  : [];
+                                // Gộp và loại trùng
+                                const allSynonyms = [...new Set([...fromTargetWord, ...fromSynonym])];
+                                return allSynonyms.length > 0 ? `${base} = ${allSynonyms.join(' = ')}` : base;
+                              })(),
                               nativeMeaning: item.native_meaning,
                               type: item.type,
                               pronunciation: item.pronunciation,
@@ -858,9 +870,17 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
                     vocabId: item._id,
                     topicId: topicId,
                     initialData: {
-                      targetWord: item.synonym 
-                        ? `${item.target_word} = ${item.synonym.replace(/, /g, ' = ')}` 
-                        : item.target_word,
+                      targetWord: (() => {
+                        const base = item.target_word?.split('=')?.[0]?.trim() || '';
+                        const fromTargetWord = item.target_word?.includes('=')
+                          ? item.target_word.split('=').slice(1).map((s: string) => s.trim()).filter(Boolean)
+                          : [];
+                        const fromSynonym = item.synonym
+                          ? item.synonym.split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean)
+                          : [];
+                        const allSynonyms = [...new Set([...fromTargetWord, ...fromSynonym])];
+                        return allSynonyms.length > 0 ? `${base} = ${allSynonyms.join(' = ')}` : base;
+                      })(),
                       nativeMeaning: item.native_meaning,
                       type: item.type,
                       pronunciation: item.pronunciation,

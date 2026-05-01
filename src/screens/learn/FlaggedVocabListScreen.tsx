@@ -25,6 +25,17 @@ export const FlaggedVocabListScreen = ({ navigation }: any) => {
   }, [flaggedVocabs, currentUserId]);
 
   const handleEdit = (vocab: any) => {
+    // Gộp từ đồng nghĩa từ cả target_word (sau =) và trường synonym
+    const base = vocab.target_word?.split('=')?.[0]?.trim() || '';
+    const fromTargetWord = vocab.target_word?.includes('=')
+      ? vocab.target_word.split('=').slice(1).map((s: string) => s.trim()).filter(Boolean)
+      : [];
+    const fromSynonym = vocab.synonym
+      ? vocab.synonym.split(/[,;]+/).map((s: string) => s.trim()).filter(Boolean)
+      : [];
+    const allSynonyms = [...new Set([...fromTargetWord, ...fromSynonym])];
+    const mergedTargetWord = allSynonyms.length > 0 ? `${base} = ${allSynonyms.join(' = ')}` : base;
+
     navigation.navigate('Main', {
       screen: 'Learn',
       params: {
@@ -33,7 +44,7 @@ export const FlaggedVocabListScreen = ({ navigation }: any) => {
           vocabId: vocab._id,
           topicId: vocab.topic_id,
           initialData: {
-            targetWord: vocab.target_word,
+            targetWord: mergedTargetWord,
             nativeMeaning: vocab.native_meaning,
             type: vocab.type,
             pronunciation: vocab.pronunciation,

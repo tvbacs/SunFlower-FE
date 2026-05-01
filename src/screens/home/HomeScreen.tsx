@@ -702,7 +702,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
                         return (
                           <TouchableOpacity
                             key={`folder-${idx}`}
-                            style={[styles.communityCard, { backgroundColor: '#F0F9FF' }]}
+                            style={[styles.communityCard, { backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: 1, borderColor: '#F1F5F9' }]}
                             activeOpacity={0.8}
                             onPress={() => {
                               showAlert(
@@ -712,22 +712,48 @@ export const HomeScreen = ({ navigation, route }: any) => {
                               );
                             }}
                           >
+
+
+                            {/* Các ô tròn/vuông nhỏ chuyển động tông Nhẹ nhàng */}
+                            <Animated.View style={{
+                              position: 'absolute',
+                              width: 40, height: 40, borderRadius: 8,
+                              backgroundColor: Colors.primary + '10',
+                              top: 20, right: 40,
+                              transform: [{ rotate: spinInterpolation }, { scale: scaleInterpolation }]
+                            }} />
+                            <Animated.View style={{
+                              position: 'absolute',
+                              width: 25, height: 25, borderRadius: 12.5,
+                              backgroundColor: Colors.secondary + '15',
+                              bottom: 40, right: 60,
+                              transform: [{ translateY: moveInterpolation }]
+                            }} />
+                            <Animated.View style={{
+                              position: 'absolute',
+                              width: 15, height: 15, borderRadius: 3,
+                              backgroundColor: Colors.primary + '20',
+                              top: 60, right: 20,
+                              transform: [{ rotate: spinInterpolation }]
+                            }} />
+                            
+
                             {((item.creator_id?._id || item.creator_id) === currentUserId) && (
-                              <View style={[styles.communityCardBadge, styles.badgeMine]}>
+                              <View style={[styles.communityCardBadge, styles.badgeMine, { zIndex: 10 }]}>
                                 <Ionicons name="person" size={12} color="#C2410C" />
                                 <Text style={[styles.communityCardBadgeText, { color: '#C2410C' }]}>Của bạn</Text>
                               </View>
                             )}
                             {(!isMine && item.is_cloned) && (
-                              <View style={[styles.communityCardBadge, styles.badgeSaved]}>
+                              <View style={[styles.communityCardBadge, styles.badgeSaved, { zIndex: 10 }]}>
                                 <Ionicons name="bookmark" size={12} color="#047857" />
                                 <Text style={[styles.communityCardBadgeText, { color: '#047857' }]}>Đã lưu</Text>
                               </View>
                             )}
-                            <View style={[styles.communityCardImg, { backgroundColor: Colors.primary + '15', justifyContent: 'center', alignItems: 'center' }]}>
+                            <View style={[styles.communityCardImg, { backgroundColor: Colors.primary + '15', justifyContent: 'center', alignItems: 'center', zIndex: 5 }]}>
                               <Ionicons name="folder-open" size={48} color={Colors.primary} />
                             </View>
-                            <View style={styles.communityCardBody}>
+                            <View style={[styles.communityCardBody, { zIndex: 5 }]}>
                               <View style={{ flex: 1 }}>
                                 <Text style={styles.communityCardName} numberOfLines={1}>{item.name}</Text>
                                 <Text style={[styles.communityCardCount, { color: Colors.primary, fontWeight: '700' }]}>
