@@ -1,16 +1,21 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
-import React, { useState } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, StyleSheet, TouchableOpacity, Platform, Alert, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, KeyboardAvoidingView, ScrollView, StatusBar, Animated } from 'react-native';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
+import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useAlert } from '../../contexts/AlertContext';
+import { useLoading } from '../../contexts/LoadingContext';
 
 export const ForgotPasswordScreen = ({ navigation }: any) => {
   const { Colors } = useTheme();
-  const styles = React.useMemo(() => getStyles(Colors), [Colors]);
+  const styles = useMemo(() => getStyles(Colors), [Colors]);
+  const { showAlert } = useAlert();
+  const { setIsLoading } = useLoading();
 
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
@@ -19,35 +24,57 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Animation for decorative shapes
+  const floatAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(floatAnim, { toValue: 1, duration: 4000, useNativeDriver: true }),
+        Animated.timing(floatAnim, { toValue: 0, duration: 4000, useNativeDriver: true }),
+      ])
+    ).start();
+  }, []);
+
+  const translateY = floatAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, -15],
+  });
+
+  const rotate = floatAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '15deg'],
+  });
+
   const handleSendOTP = async () => {
     if (!email) {
-      Alert.alert('Lỗi', 'Vui lòng nhập email');
-      return;
+      return showAlert('Lỗi', 'Vui lòng nhập email của bạn', 'error');
     }
     setLoading(true);
+    setIsLoading(true);
     try {
       const { data } = await axios.post(`${ENDPOINTS.API_URL}/auth/forgot-password`, { email: email.toLowerCase() });
       if (data.success) {
-        Alert.alert('Thành công', data.message);
+        showAlert('Thành công', data.message, 'success');
         setStep(2);
       }
     } catch (error: any) {
-      Alert.alert('Lỗi', error.response?.data?.message || 'Không thể gửi yêu cầu');
+      showAlert('Lỗi', error.response?.data?.message || 'Không thể gửi yêu cầu', 'error');
     } finally {
       setLoading(false);
+      setIsLoading(false);
     }
   };
 
   const handleResetPassword = async () => {
     if (!otp || !newPassword || !confirmPassword) {
-      Alert.alert('Lỗi', 'Vui lòng điền đầy đủ thông tin');
-      return;
+      return showAlert('Lỗi', 'Vui lòng điền đầy đủ thông tin', 'error');
     }
     if (newPassword !== confirmPassword) {
-      Alert.alert('Lỗi', 'Mật khẩu xác nhận không khớp');
-      return;
+      return showAlert('Lỗi', 'Mật khẩu xác nhận không khớp', 'error');
     }
     setLoading(true);
+    setIsLoading(true);
     try {
       const { data } = await axios.post(`${ENDPOINTS.API_URL}/auth/reset-password`, { 
         email: email.toLowerCase(), 
@@ -55,23 +82,58 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
         newPassword 
       });
       if (data.success) {
-        Alert.alert('Thành công', data.message, [
-          { text: 'Đăng nhập ngay', onPress: () => navigation.navigate('Login') }
-        ]);
+        showAlert('Thành công', data.message, 'success');
+        navigation.navigate('Login');
       }
     } catch (error: any) {
-      Alert.alert('Lỗi', error.response?.data?.message || 'Mã OTP không đúng hoặc đã hết hạn');
+      showAlert('Lỗi', error.response?.data?.message || 'Mã OTP không đúng hoặc đã hết hạn', 'error');
     } finally {
       setLoading(false);
+      setIsLoading(false);
     }
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+      <StatusBar barStyle="light-content" />
+      
+      {/* Yellow Top Section */}
+      <View style={styles.yellowHeader}>
+        <TouchableOpacity 
+          style={styles.backButton}
+          onPress={() => step === 2 ? setStep(1) : navigation.goBack()}
+        >
+          <Ionicons name="chevron-back" size={24} color="#FFF" />
+        </TouchableOpacity>
+
+        <View style={styles.headerContentRow}>
+          <View style={styles.headerTextContainer}>
+            <Text 
+              style={styles.mainTitle} 
+              numberOfLines={1} 
+              adjustsFontSizeToFit
+            >
+              Quên mật khẩu
+            </Text>
+            <Text style={styles.subTitle}>
+              {step === 1 ? 'Khôi phục lại tài khoản của bạn' : 'Xác thực tài khoản của bạn'}
+            </Text>
+          </View>
+
+          {/* Decorative Shape Right */}
+          <Animated.View style={[
+            styles.decorativeShape, 
+            { transform: [{ translateY }, { rotate }] }
+          ]}>
+            <View style={styles.blobCircle} />
+            <Ionicons name="key-outline" size={80} color="rgba(255,255,255,0.25)" style={styles.flowerBgIcon} />
+          </Animated.View>
+        </View>
+      </View>
+
       <KeyboardAvoidingView 
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
-        style={{ flex: 1 }}
+        style={{ flex: 1, marginTop: -60 }}
       >
         <ScrollView
           style={{ flex: 1 }}
@@ -79,128 +141,232 @@ export const ForgotPasswordScreen = ({ navigation }: any) => {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Header */}
-          <View style={styles.header}>
-            <TouchableOpacity onPress={() => step === 2 ? setStep(1) : navigation.goBack()} style={styles.backButton}>
-              <Text style={styles.backIcon}>‹</Text>
-            </TouchableOpacity>
-          </View>
-
-          <View style={styles.titleContainer}>
-            <Text style={styles.title}>Quên mật khẩu</Text>
-            <Text style={styles.subtitle}>
+          {/* White Content Card */}
+          <View style={styles.contentCard}>
+            <Text style={styles.cardTitle}>{step === 1 ? 'Nhập Email' : 'Đặt mật khẩu mới'}</Text>
+            <Text style={styles.cardDesc}>
               {step === 1 
-                ? 'Nhập địa chỉ email của bạn để nhận mã OTP khôi phục mật khẩu.' 
-                : 'Mã xác nhận gồm 6 chữ số đã được gửi tới email của bạn.'}
+                ? 'Nhập địa chỉ email đã đăng ký. Chúng tôi sẽ gửi mã OTP gồm 6 chữ số để bạn đặt lại mật khẩu.' 
+                : 'Vui lòng nhập mã OTP đã nhận được qua email và mật khẩu mới bạn muốn sử dụng.'}
             </Text>
-          </View>
 
-          {/* Form */}
-          <View style={styles.formContainer}>
             {step === 1 ? (
-              <>
-                <Input
-                  icon="mail-outline"
-                  placeholder="Địa chỉ Email"
-                  value={email}
-                  onChangeText={setEmail}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  style={{ marginBottom: 24 }}
-                />
+              <View style={styles.formContainer}>
+                <View style={styles.formGroup}>
+                  <Text style={styles.inputLabel}>Địa chỉ Email</Text>
+                  <Input
+                    icon="mail-outline"
+                    placeholder="Nhập email của bạn"
+                    value={email}
+                    onChangeText={setEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    containerStyle={styles.inputCustom}
+                  />
+                </View>
+
                 <Button
-                  title={loading ? "Đang gửi..." : "Tiếp tục"}
+                  title={loading ? "Đang gửi..." : "Gửi mã xác nhận"}
                   onPress={handleSendOTP}
                   disabled={loading}
+                  style={styles.actionButton}
+                  textStyle={styles.actionButtonText}
                 />
-              </>
+              </View>
             ) : (
-              <>
-                <Input
-                  icon="key-outline"
-                  placeholder="Mã OTP (6 chữ số)"
-                  value={otp}
-                  onChangeText={setOtp}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                />
-                <Input
-                  icon="lock-closed-outline"
-                  placeholder="Mật khẩu mới"
-                  value={newPassword}
-                  onChangeText={setNewPassword}
-                  isPassword
-                />
-                <Input
-                  icon="lock-closed-outline"
-                  placeholder="Xác nhận mật khẩu mới"
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  isPassword
-                  style={{ marginBottom: 24 }}
-                />
+              <View style={styles.formContainer}>
+                <View style={styles.formGroup}>
+                  <Text style={styles.inputLabel}>Mã OTP</Text>
+                  <Input
+                    icon="key-outline"
+                    placeholder="Nhập mã 6 chữ số"
+                    value={otp}
+                    onChangeText={setOtp}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    containerStyle={styles.inputCustom}
+                  />
+                </View>
+
+                <View style={styles.formGroup}>
+                  <Text style={styles.inputLabel}>Mật khẩu mới</Text>
+                  <Input
+                    icon="lock-closed-outline"
+                    placeholder="********"
+                    value={newPassword}
+                    onChangeText={setNewPassword}
+                    isPassword
+                    containerStyle={styles.inputCustom}
+                  />
+                </View>
+
+                <View style={styles.formGroup}>
+                  <Text style={styles.inputLabel}>Xác nhận mật khẩu mới</Text>
+                  <Input
+                    icon="lock-closed-outline"
+                    placeholder="********"
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    isPassword
+                    containerStyle={styles.inputCustom}
+                  />
+                </View>
+
                 <Button
-                  title={loading ? "Đang đổi mật khẩu..." : "Đổi mật khẩu"}
+                  title={loading ? "Đang xử lý..." : "Cập nhật mật khẩu"}
                   onPress={handleResetPassword}
                   disabled={loading}
+                  style={styles.actionButton}
+                  textStyle={styles.actionButtonText}
                 />
-              </>
+              </View>
             )}
+
+            <TouchableOpacity 
+              style={styles.backToLoginBtn}
+              onPress={() => navigation.navigate('Login')}
+            >
+              <Text style={styles.backToLoginText}>Quay lại Đăng nhập</Text>
+            </TouchableOpacity>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const getStyles = (Colors: any) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: Colors.background,
+    backgroundColor: '#F8F9FA',
   },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  header: {
-    marginTop: 20,
-    marginBottom: 40,
+  yellowHeader: {
+    height: 280,
+    backgroundColor: Colors.primary,
+    paddingHorizontal: 32,
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
   },
   backButton: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  headerContentRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  headerTextContainer: {
+    flex: 3,
+  },
+  mainTitle: {
+    fontSize: 32,
+    fontWeight: '900',
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  subTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.8)',
+  },
+  decorativeShape: {
+    position: 'absolute',
+    right: -20,
+    top: 0,
+    width: 100,
+    height: 100,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  backIcon: {
-    fontSize: 24,
-    color: Colors.text,
-    lineHeight: 24,
-    marginLeft: -2,
+  blobCircle: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    zIndex: 0,
   },
-  titleContainer: {
-    marginBottom: 40,
-    alignItems: 'center',
+  flowerBgIcon: {
+    zIndex: 1,
   },
-  title: {
-    fontSize: 32,
+  scrollContent: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
+  },
+  contentCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 32,
+    padding: 32,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  cardTitle: {
+    fontSize: 22,
     fontWeight: '800',
-    color: Colors.text,
-    marginBottom: 12,
+    color: '#1A1A1A',
     textAlign: 'center',
+    marginBottom: 8,
   },
-  subtitle: {
-    fontSize: 15,
-    color: Colors.textSecondary,
+  cardDesc: {
+    fontSize: 13,
+    color: '#777',
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 18,
+    marginBottom: 32,
     paddingHorizontal: 10,
   },
   formContainer: {
     width: '100%',
+  },
+  formGroup: {
+    marginBottom: 20,
+  },
+  inputLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#1A1A1A',
+    marginBottom: 10,
+  },
+  inputCustom: {
+    backgroundColor: '#F8F9FA',
+    borderWidth: 1,
+    borderColor: '#EAEAEA',
+    borderRadius: 16,
+    height: 56,
+  },
+  actionButton: {
+    backgroundColor: Colors.secondary,
+    height: 60,
+    borderRadius: 20,
     marginTop: 10,
+    marginBottom: 20,
+    shadowColor: Colors.secondary,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
+    elevation: 8,
+  },
+  actionButtonText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: '#1A1A1A',
+  },
+  backToLoginBtn: {
+    alignItems: 'center',
+    paddingVertical: 10,
+  },
+  backToLoginText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#1A1A1A',
+    textDecorationLine: 'underline',
   },
 });

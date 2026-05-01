@@ -103,6 +103,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
   const [communityTopics, setCommunityTopics] = useState<any[]>([]);
   const [isLoadingCommunity, setIsLoadingCommunity] = useState(false);
   const [isCloningFolder, setIsCloningFolder] = useState<string | null>(null);
+  const [isCloningTopic, setIsCloningTopic] = useState<string | null>(null);
   const hasFetchedAi = useRef(false);
   const hasFetchedCommunity = useRef(false);
   const hasFetchedInitial = useRef(false);
@@ -712,9 +713,15 @@ export const HomeScreen = ({ navigation, route }: any) => {
                             }}
                           >
                             {((item.creator_id?._id || item.creator_id) === currentUserId) && (
-                              <View style={styles.communityCardBadge}>
-                                <Ionicons name="person" size={12} color="#D97706" />
-                                <Text style={[styles.communityCardBadgeText, { color: '#D97706' }]}>Của bạn</Text>
+                              <View style={[styles.communityCardBadge, styles.badgeMine]}>
+                                <Ionicons name="person" size={12} color="#C2410C" />
+                                <Text style={[styles.communityCardBadgeText, { color: '#C2410C' }]}>Của bạn</Text>
+                              </View>
+                            )}
+                            {(!isMine && item.is_cloned) && (
+                              <View style={[styles.communityCardBadge, styles.badgeSaved]}>
+                                <Ionicons name="bookmark" size={12} color="#047857" />
+                                <Text style={[styles.communityCardBadgeText, { color: '#047857' }]}>Đã lưu</Text>
                               </View>
                             )}
                             <View style={[styles.communityCardImg, { backgroundColor: Colors.primary + '15', justifyContent: 'center', alignItems: 'center' }]}>
@@ -768,15 +775,15 @@ export const HomeScreen = ({ navigation, route }: any) => {
                           }}
                         >
                           {isMine && (
-                            <View style={styles.communityCardBadge}>
-                              <Ionicons name="person" size={12} color="#D97706" />
-                              <Text style={[styles.communityCardBadgeText, { color: '#D97706' }]}>Của bạn</Text>
+                            <View style={[styles.communityCardBadge, styles.badgeMine]}>
+                              <Ionicons name="person" size={12} color="#C2410C" />
+                              <Text style={[styles.communityCardBadgeText, { color: '#C2410C' }]}>Của bạn</Text>
                             </View>
                           )}
                           {!isMine && topic.is_cloned && (
-                            <View style={styles.communityCardBadge}>
-                              <Ionicons name="bookmark" size={12} color={Colors.primary} />
-                              <Text style={styles.communityCardBadgeText}>Đã lưu</Text>
+                            <View style={[styles.communityCardBadge, styles.badgeSaved]}>
+                              <Ionicons name="bookmark" size={12} color="#047857" />
+                              <Text style={[styles.communityCardBadgeText, { color: '#047857' }]}>Đã lưu</Text>
                             </View>
                           )}
 
@@ -802,6 +809,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
                                   showAlert('Thông tin', 'Bạn đã sở hữu topic này!', 'success');
                                   return;
                                 }
+                                setIsCloningTopic(topic._id);
                                 try {
                                   const res = await axios.post(`${ENDPOINTS.API_URL}/topics/clone`, { topic_id: topic._id }, {
                                     headers: { Authorization: `Bearer ${token}` }
@@ -812,10 +820,17 @@ export const HomeScreen = ({ navigation, route }: any) => {
                                   }
                                 } catch (err: any) {
                                   showAlert('Lỗi', err.response?.data?.message || 'Không thể lưu', 'error');
+                                } finally {
+                                  setIsCloningTopic(null);
                                 }
                               }}
+                              disabled={!!isCloningTopic}
                             >
-                              <Ionicons name="cloud-download-outline" size={24} color={Colors.primary} />
+                              {isCloningTopic === topic._id ? (
+                                <ActivityIndicator size="small" color={Colors.primary} />
+                              ) : (
+                                <Ionicons name="cloud-download-outline" size={24} color={Colors.primary} />
+                              )}
                             </TouchableOpacity>
                           </View>
                         </TouchableOpacity>
@@ -910,7 +925,10 @@ export const HomeScreen = ({ navigation, route }: any) => {
               <View style={styles.aiFlashcardContainer}>
                 <View style={styles.aiHeader}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={styles.aiTitle}>Gợi ý từ vựng</Text>
+                    <View>
+                      <Text style={styles.aiTitle}>Gợi ý từ vựng</Text>
+                      <Text style={{ fontSize: 10, color: Colors.textSecondary, marginTop: 1, fontWeight: '500' }}>(Nghĩa có thể k chính xác)</Text>
+                    </View>
                   </View>
                   <TouchableOpacity
                     onPress={() => fetchAiFlashcards(true)}
@@ -1506,6 +1524,16 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontFamily: 'NotoSans_700Bold',
     fontSize: 11,
     color: Colors.primary,
+  },
+  badgeMine: {
+    backgroundColor: '#FFF7ED',
+    borderColor: '#FFEDD5',
+    borderWidth: 1,
+  },
+  badgeSaved: {
+    backgroundColor: '#ECFDF5',
+    borderColor: '#D1FAE5',
+    borderWidth: 1,
   },
   communityEmpty: {
     marginHorizontal: 16,
