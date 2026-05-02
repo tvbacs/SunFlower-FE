@@ -16,7 +16,7 @@ export const lightColors = {
   white: '#FFFFFF',
   black: '#000000',
   socialBackground: '#F7F7F7',
-  secondary: '#FFB74D',
+  secondary: '#FFD600',
 };
 
 export const darkColors = {
@@ -33,7 +33,7 @@ export const darkColors = {
   white: '#121212', // logical white maps to dark bg
   black: '#FFFFFF', // logical black maps to white text
   socialBackground: '#1E1E1E',
-  secondary: '#FFB74D',
+  secondary: '#FFD600',
 };
 
 type ThemeContextType = {

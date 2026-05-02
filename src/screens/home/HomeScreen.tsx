@@ -942,13 +942,17 @@ export const HomeScreen = ({ navigation, route }: any) => {
                       }
                     }}
                   >
-                    <Ionicons name={goldenTimeCount > 0 ? "flash" : "flash-outline"} size={44} color={goldenTimeCount > 0 ? "#F43F5E" : "#94A3B8"} />
-                    <Text style={[styles.goldButtonText, goldenTimeCount > 0 && { color: '#E11D48' }]}>
+                    <Ionicons 
+                      name={goldenTimeCount > 0 ? "flash" : (vocabStats?.learnedCount > 0 ? "flash" : "flash-outline")} 
+                      size={44} 
+                      color="#FFD600" 
+                    />
+                    <Text style={[styles.goldButtonText, (goldenTimeCount > 0 || vocabStats?.learnedCount > 0) && { color: '#000000' }]}>
                       {goldenTimeCount > 0
                         ? `${goldenTimeCount} từ`
                         : (vocabStats?.learnedCount > 0 ? 'Đã ôn tập' : 'Chưa có từ')}
                     </Text>
-                    <Text style={[styles.goldButtonSub, goldenTimeCount > 0 && { color: '#FB7185' }]}>
+                    <Text style={[styles.goldButtonSub, (goldenTimeCount > 0 || vocabStats?.learnedCount > 0) && { color: '#000000' }]}>
                       {goldenTimeCount > 0
                         ? 'Đến lúc ôn tập!'
                         : (vocabStats?.learnedCount > 0
@@ -1434,9 +1438,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     ...Shadows.standard,
   },
   goldButtonActive: {
-    backgroundColor: '#FFF1F2',
-    borderColor: '#FECDD3',
-    shadowColor: '#F43F5E',
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FEF3C7',
+    shadowColor: '#F59E0B',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
     shadowRadius: 8,

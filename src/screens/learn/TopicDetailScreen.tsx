@@ -491,10 +491,16 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
     );
   }
 
-  const filteredVocabs = vocabs.filter(v => 
-    v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    v.native_meaning.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredVocabs = vocabs
+    .filter(v => 
+      v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      v.native_meaning.toLowerCase().includes(searchQuery.toLowerCase())
+    )
+    .sort((a, b) => {
+      const wordA = a.target_word.replace(/[{}]/g, '').toLowerCase();
+      const wordB = b.target_word.replace(/[{}]/g, '').toLowerCase();
+      return wordA.localeCompare(wordB);
+    });
 
   return (
     <View style={styles.mainWrapper}>

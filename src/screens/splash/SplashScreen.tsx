@@ -91,7 +91,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   iconContainer: {
-    backgroundColor: '#FFF7E6',
+    backgroundColor: '#FFFFFF',
     width: 170,
     height: 170,
     borderRadius: 85,
