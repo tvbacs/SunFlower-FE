@@ -69,7 +69,7 @@ export const Button: React.FC<ButtonProps> = ({
       {...props}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? '#FFF' : Colors.primary} />
+        <ActivityIndicator color={variant === 'primary' ? '#000' : Colors.primary} />
       ) : (
         <Text style={[styles.text, getTextStyle(), textStyle]}>{title}</Text>
       )}
@@ -93,7 +93,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 3,
   },
   primaryContainer: {
-    backgroundColor: Colors.primary,
+    backgroundColor: '#FFD700',
   },
   outlineContainer: {
     backgroundColor: 'transparent',
@@ -121,6 +121,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.text,
   },
   textLight: {
-    color: '#FFF',
+    color: '#000',
   },
 });

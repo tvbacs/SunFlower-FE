@@ -126,9 +126,7 @@ export const EditVocabScreen = ({ route, navigation }: any) => {
           <Ionicons name="arrow-back" size={26} color={Colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Sửa từ vựng</Text>
-        <TouchableOpacity style={styles.saveHeaderBtn} onPress={handleSave} disabled={isSaving}>
-            {isSaving ? <ActivityIndicator size="small" color={Colors.primary} /> : <Text style={[styles.saveHeaderText, { color: Colors.primary }]}>Lưu</Text>}
-        </TouchableOpacity>
+        <View style={{ width: 40 }} /> 
       </View>
 
       <KeyboardAvoidingView 

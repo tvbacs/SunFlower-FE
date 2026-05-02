@@ -30,6 +30,7 @@ import { AnimatedFrame } from '../../components/common/AnimatedFrame';
 import { useVocabEditStore } from '../../store/vocabEditStore';
 import * as DocumentPicker from 'expo-document-picker';
 import { speak } from '../../utils/speech';
+import { Shadows } from '../../constants/designTokens';
 
 const AXIOS_TIMEOUT = 10000;
 
@@ -55,6 +56,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
   // Animated Decor Blobs Logic
   const blob1Anim = useRef(new Animated.Value(0)).current;
   const blob2Anim = useRef(new Animated.Value(0)).current;
+  const pulseAnim = useRef(new Animated.Value(1)).current;
 
   React.useEffect(() => {
     const startFloatingAnim = (anim: Animated.Value, duration: number) => {
@@ -65,8 +67,19 @@ export const HomeScreen = ({ navigation, route }: any) => {
         ])
       ).start();
     };
+    
+    const startPulseAnim = () => {
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(pulseAnim, { toValue: 1.05, duration: 1000, useNativeDriver: true }),
+            Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+          ])
+        ).start();
+    };
+
     startFloatingAnim(blob1Anim, 6000);
     startFloatingAnim(blob2Anim, 8000);
+    startPulseAnim();
   }, []);
 
   const { showAlert } = useAlert();
@@ -740,8 +753,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
 
                             {((item.creator_id?._id || item.creator_id) === currentUserId) && (
                               <View style={[styles.communityCardBadge, styles.badgeMine, { zIndex: 10 }]}>
-                                <Ionicons name="person" size={12} color="#C2410C" />
-                                <Text style={[styles.communityCardBadgeText, { color: '#C2410C' }]}>Của bạn</Text>
+                                <Ionicons name="person" size={12} color="#000" />
+                                <Text style={[styles.communityCardBadgeText, { color: '#000' }]}>Của bạn</Text>
                               </View>
                             )}
                             {(!isMine && item.is_cloned) && (
@@ -802,8 +815,8 @@ export const HomeScreen = ({ navigation, route }: any) => {
                         >
                           {isMine && (
                             <View style={[styles.communityCardBadge, styles.badgeMine]}>
-                              <Ionicons name="person" size={12} color="#C2410C" />
-                              <Text style={[styles.communityCardBadgeText, { color: '#C2410C' }]}>Của bạn</Text>
+                              <Ionicons name="person" size={12} color="#000" />
+                              <Text style={[styles.communityCardBadgeText, { color: '#000' }]}>Của bạn</Text>
                             </View>
                           )}
                           {!isMine && topic.is_cloned && (
@@ -903,7 +916,19 @@ export const HomeScreen = ({ navigation, route }: any) => {
                   </TouchableOpacity>
                 </View>
 
-                <Animated.View style={[styles.goldButton, { padding: 0, transform: [{ scale: goldenTimeScale }] }]}>
+                <Animated.View 
+                    style={[
+                        styles.goldButton, 
+                        goldenTimeCount > 0 && styles.goldButtonActive,
+                        { 
+                            padding: 0, 
+                            transform: [
+                                { scale: goldenTimeScale },
+                                { scale: goldenTimeCount > 0 ? pulseAnim : 1 }
+                            ] 
+                        }
+                    ]}
+                >
                   <TouchableOpacity
                     style={{ flex: 1, width: '100%', justifyContent: 'center', alignItems: 'center', padding: 24 }}
                     activeOpacity={0.8}
@@ -917,25 +942,15 @@ export const HomeScreen = ({ navigation, route }: any) => {
                       }
                     }}
                   >
-                    {goldenTimeCount > 0 && (
-                      <View style={{
-                        position: 'absolute', top: -10, right: -5,
-                        backgroundColor: '#EF4444', paddingHorizontal: 20, paddingVertical: 6,
-                        borderRadius: 16, borderWidth: 2, borderColor: '#FFF', zIndex: 10,
-                        shadowColor: '#EF4444', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 6
-                      }}>
-                        <Text style={{ color: '#FFF', fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.5 }}>🔥 Khẩn Cấp!</Text>
-                      </View>
-                    )}
-                    <Ionicons name="flash" size={44} color={goldenTimeCount > 0 ? "#EF4444" : "#000"} />
-                    <Text style={[styles.goldButtonText, goldenTimeCount > 0 && { color: '#EF4444' }]}>
+                    <Ionicons name={goldenTimeCount > 0 ? "flash" : "flash-outline"} size={44} color={goldenTimeCount > 0 ? "#F43F5E" : "#94A3B8"} />
+                    <Text style={[styles.goldButtonText, goldenTimeCount > 0 && { color: '#E11D48' }]}>
                       {goldenTimeCount > 0
                         ? `${goldenTimeCount} từ`
                         : (vocabStats?.learnedCount > 0 ? 'Đã ôn tập' : 'Chưa có từ')}
                     </Text>
-                    <Text style={styles.goldButtonSub}>
+                    <Text style={[styles.goldButtonSub, goldenTimeCount > 0 && { color: '#FB7185' }]}>
                       {goldenTimeCount > 0
-                        ? 'Não bộ sắp quên từ này!'
+                        ? 'Đến lúc ôn tập!'
                         : (vocabStats?.learnedCount > 0
                           ? (vocabStats?.next_golden_time
                             ? `Lần tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}`
@@ -1410,30 +1425,37 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   goldButton: {
     flex: 1.3,
-    backgroundColor: '#FFD700',
+    backgroundColor: '#FFFFFF',
     borderRadius: 40,
-    padding: 24,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: '#FFD700',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    elevation: 10,
+    borderWidth: 1,
+    borderColor: '#F1F5F9',
+    ...Shadows.standard,
+  },
+  goldButtonActive: {
+    backgroundColor: '#FFF1F2',
+    borderColor: '#FECDD3',
+    shadowColor: '#F43F5E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
   },
   goldButtonText: {
     fontFamily: 'NotoSans_900Black',
-    fontSize: 24,
+    fontSize: 26,
     marginTop: 8,
-    color: '#000',
+    color: '#1E293B',
+    letterSpacing: -0.5,
   },
   goldButtonSub: {
     fontFamily: 'NotoSans_700Bold',
-    fontSize: 12,
-    opacity: 0.5,
+    fontSize: 11,
+    color: '#64748B',
     marginTop: 2,
     textTransform: 'uppercase',
-    color: '#000',
+    letterSpacing: 0.5,
   },
   actionButton: {
     backgroundColor: '#FFFFFF',
@@ -1552,9 +1574,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.primary,
   },
   badgeMine: {
-    backgroundColor: '#FFF7ED',
-    borderColor: '#FFEDD5',
-    borderWidth: 1,
+    backgroundColor: '#FFD700',
+    borderWidth: 0,
   },
   badgeSaved: {
     backgroundColor: '#ECFDF5',

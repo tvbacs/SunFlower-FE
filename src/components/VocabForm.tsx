@@ -183,6 +183,14 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         if (aiData.related_forms_list) setRelatedFormsSuggestions(aiData.related_forms_list);
         
         if (aiData.image_url && !data.imageUri) onChange('imageUri', aiData.image_url);
+
+        // Fill description if empty
+        if (!data.description?.trim()) {
+          const descParts = [];
+          if (aiData.mnemonic) descParts.push(`Mẹo nhớ: ${aiData.mnemonic}`);
+          if (aiData.usage_tip) descParts.push(`Lưu ý: ${aiData.usage_tip}`);
+          if (descParts.length > 0) onChange('description', descParts.join('\n'));
+        }
       }
     } catch (err) {
       setSpellingWarning('Không tìm thấy từ này. Vui lòng kiểm tra lại chính tả.');
@@ -238,7 +246,10 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         <Ionicons name="bulb-outline" size={18} color="#D97706" />
         <View style={{ flex: 1 }}>
           <Text style={styles.instructionText}>
-            • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>=</Text> hoặc <Text style={{ fontWeight: 'bold', color: Colors.primary }}>/</Text> cho từ đồng nghĩa (car = auto)
+            • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>=</Text> cho từ đồng nghĩa (VD: car = auto)
+          </Text>
+          <Text style={styles.instructionText}>
+            • Nhập từ và nghĩa rồi nhấn <Text style={{ fontWeight: 'bold', color: Colors.primary }}>Điền tự động</Text> nhé
           </Text>
         </View>
       </View>
@@ -317,15 +328,6 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
 
 
 
-      <TouchableOpacity
-        style={[styles.aiBtn, (!data.targetWord.trim() || !!synonymError) && { opacity: 0.5 }]}
-        onPress={handleAIGenerate}
-        disabled={isGeneratingAI || !data.targetWord.trim() || !!synonymError}
-      >
-        {isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
-          <Text style={styles.aiBtnText}>Điền tự động</Text>
-        )}
-      </TouchableOpacity>
 
       <View style={styles.row}>
         <View style={{ flex: 3, paddingRight: 6 }}>
@@ -349,6 +351,16 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
           />
         </View>
       </View>
+
+      <TouchableOpacity
+        style={[styles.aiBtn, (!data.targetWord.trim() || !!synonymError) && { opacity: 0.5 }]}
+        onPress={handleAIGenerate}
+        disabled={isGeneratingAI || !data.targetWord.trim() || !!synonymError}
+      >
+        {isGeneratingAI ? <ActivityIndicator color="#fff" size="small" /> : (
+          <Text style={styles.aiBtnText}>Điền tự động</Text>
+        )}
+      </TouchableOpacity>
 
       <Text style={styles.label}>Cách đọc (Pronunciation)</Text>
       <TextInput
@@ -401,6 +413,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
           {renderImageArea()}
         </TouchableOpacity>
       </View>
+
 
       {showSaveButton && onSave && (
         <View style={onDelete ? styles.buttonRow : null}>
