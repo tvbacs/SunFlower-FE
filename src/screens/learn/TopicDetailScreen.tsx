@@ -69,6 +69,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   const [isSearchModalVisible, setSearchModalVisible] = useState(false);
   const [modalSearchQuery, setModalSearchQuery] = useState('');
 
+  const [filterType, setFilterType] = useState<'all'|'missing_image'|'missing_example'>('all');
+
 
 
   const [isEditOptionsVisible, setEditOptionsVisible] = useState(false);
@@ -449,9 +451,29 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
           <Text style={{ flex: 1, fontSize: 15, color: '#64748B', fontWeight: '600' }}>Tìm kiếm từ vựng...</Text>
           <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
         </TouchableOpacity>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 12, marginBottom: 4 }} contentContainerStyle={{ gap: 8 }}>
+          <TouchableOpacity 
+            onPress={() => setFilterType('all')}
+            style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: filterType === 'all' ? Colors.primary : '#F1F5F9', borderWidth: 1, borderColor: filterType === 'all' ? Colors.primary : '#E2E8F0' }}
+          >
+            <Text style={{ color: filterType === 'all' ? '#FFF' : '#64748B', fontWeight: '600', fontSize: 13 }}>Tất cả</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            onPress={() => setFilterType('missing_image')}
+            style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: filterType === 'missing_image' ? Colors.primary : '#F1F5F9', borderWidth: 1, borderColor: filterType === 'missing_image' ? Colors.primary : '#E2E8F0' }}
+          >
+            <Text style={{ color: filterType === 'missing_image' ? '#FFF' : '#64748B', fontWeight: '600', fontSize: 13 }}>Thiếu ảnh</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            onPress={() => setFilterType('missing_example')}
+            style={{ paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: filterType === 'missing_example' ? Colors.primary : '#F1F5F9', borderWidth: 1, borderColor: filterType === 'missing_example' ? Colors.primary : '#E2E8F0' }}
+          >
+            <Text style={{ color: filterType === 'missing_example' ? '#FFF' : '#64748B', fontWeight: '600', fontSize: 13 }}>Thiếu ví dụ</Text>
+          </TouchableOpacity>
+        </ScrollView>
       </View>
     );
-  }, [vocabs, Colors, displayTitle, displayDesc, styles]);
+  }, [vocabs, Colors, displayTitle, displayDesc, styles, filterType]);
 
   if (loading) {
     return (
@@ -492,10 +514,16 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
   }
 
   const filteredVocabs = vocabs
-    .filter(v => 
-      v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      v.native_meaning.toLowerCase().includes(searchQuery.toLowerCase())
-    )
+    .filter(v => {
+      const matchesSearch = v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            v.native_meaning.toLowerCase().includes(searchQuery.toLowerCase());
+      if (!matchesSearch) return false;
+
+      if (filterType === 'missing_image') return !v.image_url;
+      if (filterType === 'missing_example') return !v.example_target || !v.example_native;
+      
+      return true;
+    })
     .sort((a, b) => {
       const wordA = a.target_word.replace(/[{}]/g, '').toLowerCase();
       const wordB = b.target_word.replace(/[{}]/g, '').toLowerCase();

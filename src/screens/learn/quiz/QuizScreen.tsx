@@ -482,20 +482,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
 
 
-  const injectSmartRepetition = (failedQ: any) => {
-    setQuestions(prev => {
-      const newQuestions = [...prev];
-
-      // Chèn lại câu hỏi gốc vào cuối danh sách (Kiểm tra lại lần cuối)
-      // Thay vì chèn cả ở giữa (3-4 câu sau) và cuối, ta chỉ chèn ở cuối để tránh cảm giác bị lặp quá nhiều
-      newQuestions.push({ ...failedQ, isReinforcement: true });
-
-      return newQuestions;
-    });
-  };
-
-
-
   const handleSelectOption = async (index: number) => {
     if (isAnswering || selectedOption !== null) return;
     setIsAnswering(true);
@@ -547,7 +533,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
       playFailSound();
       triggerShake();
       setStreakCount(0);
-      injectSmartRepetition(q);
       if (q.vocab_id) {
         setWrongCountMap(prev => ({ ...prev, [q.vocab_id]: (prev[q.vocab_id] || 0) + 1 }));
       }
@@ -624,7 +609,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
       playFailSound();
       triggerShake();
       setStreakCount(0);
-      injectSmartRepetition(q);
       if (q.vocab_id) {
         setWrongCountMap(prev => ({ ...prev, [q.vocab_id]: (prev[q.vocab_id] || 0) + 1 }));
       }
@@ -730,7 +714,6 @@ export const QuizScreen = ({ route, navigation }: any) => {
       playFailSound();
       triggerShake();
       setStreakCount(0);
-      injectSmartRepetition(q);
       if (q.vocab_id) {
         setWrongCountMap(prev => ({ ...prev, [q.vocab_id]: (prev[q.vocab_id] || 0) + 1 }));
       }
