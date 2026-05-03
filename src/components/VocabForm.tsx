@@ -184,13 +184,6 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
         
         if (aiData.image_url && !data.imageUri) onChange('imageUri', aiData.image_url);
 
-        // Fill description if empty
-        if (!data.description?.trim()) {
-          const descParts = [];
-          if (aiData.mnemonic) descParts.push(`Mẹo nhớ: ${aiData.mnemonic}`);
-          if (aiData.usage_tip) descParts.push(`Lưu ý: ${aiData.usage_tip}`);
-          if (descParts.length > 0) onChange('description', descParts.join('\n'));
-        }
       }
     } catch (err) {
       setSpellingWarning('Không tìm thấy từ này. Vui lòng kiểm tra lại chính tả.');
@@ -393,10 +386,10 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
       
 
 
-      <Text style={styles.label}>Ghi chú / Mô tả</Text>
+      <Text style={styles.label}>Ghi chú / Mẹo nhớ</Text>
       <TextInput
-        style={[styles.input, { minHeight: 80 }]}
-        placeholder="VD: Nhấn trọng âm ở âm tiết 2..."
+        style={[styles.input, { minHeight: 100, textAlignVertical: 'top' }]}
+        placeholder="VD: Mẹo nhớ: Environment = En (Trong) + Viron (Vòng) -> Những thứ bao vòng quanh ta là Môi trường.&#10;Lưu ý: Dùng với giới từ 'in' (in the environment)..."
         placeholderTextColor="#B0BEC5"
         multiline
         value={data.description}
