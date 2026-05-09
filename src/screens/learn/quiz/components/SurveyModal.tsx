@@ -75,7 +75,14 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
             borderColor: '#F1F5F9',
           }}>
              <Text style={{ fontSize: 12, fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Nghĩa của từ là:</Text>
-             <Text style={{ fontSize: 20, fontWeight: '800', color: '#1E293B', textAlign: 'center' }}>{currentV.meaning}</Text>
+             <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+                <Text style={{ fontSize: 20, fontWeight: '800', color: '#1E293B', textAlign: 'center' }}>{currentV.meaning}</Text>
+                {currentV.type ? (
+                  <View style={{ backgroundColor: Colors.primary + '15', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
+                    <Text style={{ color: Colors.primary, fontSize: 14, fontWeight: '800', fontStyle: 'italic' }}>{currentV.type}</Text>
+                  </View>
+                ) : null}
+             </View>
           </View>
 
           <View style={{ width: '100%', marginTop: 30 }}>

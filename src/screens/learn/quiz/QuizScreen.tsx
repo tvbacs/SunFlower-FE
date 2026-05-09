@@ -105,6 +105,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [recoveryAnswer, setRecoveryAnswer] = useState('');
   const [recoveryTarget, setRecoveryTarget] = useState('');
   const [recoveryMeaning, setRecoveryMeaning] = useState('');
+  const [recoveryType, setRecoveryType] = useState('');
   const [recoveryCorrect, setRecoveryCorrect] = useState<boolean | null>(null);
   const recoveryShakeAnim = useRef(new Animated.Value(0)).current;
   const shakeAnim = useRef(new Animated.Value(0)).current;
@@ -806,6 +807,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
         setRecoveryTarget(target);
         setRecoveryAnswer('');
         setRecoveryMeaning(q?.native_meaning || '');
+        setRecoveryType(q?.type || '');
         setRecoveryCorrect(null);
         setShowResultPopup(false);
         setShowRecovery(true);
@@ -820,6 +822,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setShowResultPopup(false);
     setShowRecovery(false);
     setRecoveryAnswer('');
+    setRecoveryMeaning('');
+    setRecoveryType('');
     setRecoveryCorrect(null);
     setQuizHint('');
     setIsAnswering(false);
@@ -1158,9 +1162,16 @@ export const QuizScreen = ({ route, navigation }: any) => {
           }}>
             <Text style={{ fontSize: 12, color: '#94A3B8', fontWeight: '800', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12 }}>Từ cần gõ lại</Text>
             <Text style={{ fontSize: 36, fontWeight: '900', color: Colors.primary, letterSpacing: 1 }}>{recoveryTarget}</Text>
-            {recoveryMeaning ? (
-              <Text style={{ fontSize: 16, color: '#64748B', fontWeight: '600', marginTop: 8 }}>({recoveryMeaning})</Text>
-            ) : null}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
+              {recoveryMeaning ? (
+                <Text style={{ fontSize: 16, color: '#64748B', fontWeight: '600' }}>{recoveryMeaning}</Text>
+              ) : null}
+              {recoveryType ? (
+                <View style={{ backgroundColor: Colors.primary + '15', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
+                  <Text style={{ color: Colors.primary, fontSize: 13, fontWeight: '800', fontStyle: 'italic' }}>{recoveryType}</Text>
+                </View>
+              ) : null}
+            </View>
           </View>
 
           <Animated.View style={{ transform: [{ translateX: recoveryShakeAnim }] }}>
@@ -1404,6 +1415,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <Text style={{ fontSize: 26, fontWeight: '900', color: Colors.primary }}>{currentQ.target_word}</Text>
+                      {currentQ.type ? (
+                        <View style={{ backgroundColor: Colors.primary + '15', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 }}>
+                          <Text style={{ color: Colors.primary, fontSize: 13, fontWeight: '800', fontStyle: 'italic' }}>{currentQ.type}</Text>
+                        </View>
+                      ) : null}
                       <TouchableOpacity onPress={() => speak(currentQ.target_word)}>
                         <Ionicons name="volume-high" size={20} color={Colors.primary} />
                       </TouchableOpacity>
