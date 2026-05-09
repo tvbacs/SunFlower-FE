@@ -1695,12 +1695,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
                         ]}
                       >
                         <View style={{ borderRadius: 24, overflow: 'hidden', flex: 1, backgroundColor: isCorrectOpt ? Colors.primary : isWrongOpt ? '#DC2626' : '#FFFFFF' }}>
-                          {optImg && optImg.startsWith('http') ? (
-                            <Image source={{ uri: optImg }} style={styles.gridOptionImg} resizeMode="cover" />
-                          ) : null}
                           <View style={[
                             styles.gridOptionBody,
-                            (!optImg || !optImg.startsWith('http')) && { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 24 }
+                            { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 24 }
                           ]}>
                             {(isCorrectOpt || isWrongOpt) && (
                               <View style={{ position: 'absolute', top: 10, right: 10, zIndex: 10 }}>
@@ -1711,7 +1708,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                               style={[
                                 styles.gridOptionText,
                                 (isWrongOpt || isCorrectOpt) ? { color: '#fff' } : { color: '#1E293B' },
-                                (!optImg || !optImg.startsWith('http')) && { fontSize: 16, textAlign: 'center', fontWeight: '800' }
+                                { fontSize: 16, textAlign: 'center', fontWeight: '800' }
                               ]}
                               numberOfLines={4}
                             >
@@ -1860,19 +1857,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
                           return (
                             <TouchableOpacity
                               key={idx}
-                              style={[btnStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}
+                              style={[btnStyle, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 20 }]}
                               activeOpacity={0.7}
                               onPress={() => isSynonymModeLocal ? handleSelectMultiOption(idx) : handleSelectOption(idx)}
                               disabled={isAnswering || selectedOption !== null}
                             >
-                              <Text style={[textStyle, { flex: 1, textAlign: 'left' }]}>{optText.split('=')[0].trim()}</Text>
-                              {optImg && optImg.startsWith('http') ? (
-                                <Image
-                                  source={{ uri: optImg }}
-                                  style={[styles.optionImg, { marginLeft: 12 }]}
-                                  resizeMode="cover"
-                                />
-                              ) : null}
+                              <Text style={[textStyle, { flex: 1, textAlign: 'center', fontWeight: '700' }]}>{optText.split('=')[0].trim()}</Text>
                             </TouchableOpacity>
                           );
                         })}
