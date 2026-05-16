@@ -12,4 +12,5 @@ export const Colors = {
   white: '#FFFFFF',
   black: '#000000',
   socialBackground: '#F7F7F7',
+  secondary: '#FFD600',
 };

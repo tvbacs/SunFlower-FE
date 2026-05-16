@@ -1,13 +1,16 @@
-import React, { useEffect ,useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Modal, View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import { Image } from 'expo-image';
 import { Text } from "./common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../contexts/ThemeContext';
 
+const MASCOT_IMAGE = require('../../assets/welcome.png');
+
 interface CustomSuccessModalProps {
   visible: boolean;
   title?: string;
-  message: string;
+  message: string | React.ReactNode;
   onConfirm: () => void;
   onCancel?: () => void;
   confirmText?: string;
@@ -58,12 +61,12 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
         <Animated.View style={[styles.alertBox, { transform: [{ scale: scaleValue }] }]}>
           <View style={[
             styles.iconContainer, 
-            { backgroundColor: type === 'success' ? '#E8F5E9' : type === 'error' ? '#FFEBEE' : '#E3F2FD' }
+            { backgroundColor: type === 'success' ? '#F0FDF4' : type === 'error' ? '#FEF2F2' : '#EFF6FF' }
           ]}>
-            <Ionicons
-              name={type === 'success' ? 'checkmark-circle' : type === 'error' ? 'close-circle' : 'information-circle'}
-              size={64}
-              color={type === 'success' ? '#4CAF50' : type === 'error' ? '#F44336' : '#2196F3'}
+            <Ionicons 
+              name={type === 'success' ? 'checkmark-circle' : type === 'error' ? 'close-circle' : 'information-circle'} 
+              size={70} 
+              color={type === 'success' ? '#22C55E' : type === 'error' ? '#EF4444' : '#3B82F6'} 
             />
           </View>
           <Text style={styles.title}>{title}</Text>
@@ -85,13 +88,13 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
                 styles.btn, 
                 { 
                   flex: 1, 
-                  backgroundColor: type === 'success' ? Colors.primary : type === 'error' ? '#F44336' : '#2196F3' 
+                  backgroundColor: type === 'success' ? Colors.secondary : type === 'error' ? '#F44336' : '#2196F3' 
                 }
               ]}
               onPress={onConfirm}
               activeOpacity={0.8}
             >
-              <Text style={styles.btnText}>{confirmText}</Text>
+              <Text style={[styles.btnText, type === 'success' && { color: '#000' }]}>{confirmText}</Text>
             </TouchableOpacity>
           </View>
         </Animated.View>
@@ -121,9 +124,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     elevation: 10,
   },
   iconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 130,
+    height: 130,
+    borderRadius: 65,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,

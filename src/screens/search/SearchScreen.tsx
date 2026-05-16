@@ -13,6 +13,7 @@ import { useAlert } from '../../contexts/AlertContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { SaveVocabModal } from '../../components/SaveVocabModal';
 import { FadeInView } from '../../components/common/FadeInView';
+import { useLoading } from '../../contexts/LoadingContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { speak } from '../../utils/speech';
 
@@ -41,7 +42,7 @@ export const SearchScreen = ({ navigation }: any) => {
   const { showAlert } = useAlert();
 
   const [query, setQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const { isLoading, setIsLoading } = useLoading();
   const [result, setResult] = useState<any>(null);
   const [isModalVisible, setModalVisible] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
@@ -78,7 +79,7 @@ export const SearchScreen = ({ navigation }: any) => {
     if (term.length < 2) return;
     setQuery(term);
     Keyboard.dismiss();
-    setIsLoading(true);
+    setIsLoading(true, 0);
     setResult(null);
 
     try {
@@ -269,14 +270,8 @@ export const SearchScreen = ({ navigation }: any) => {
         </View>
       </View>
 
-      {/* Content */}
       <View style={styles.content}>
-        {isLoading ? (
-          <View style={styles.centerBox}>
-            <SunFlowerLoading size={60} />
-            <Text style={styles.loadingText}>AI đang phân tích từ vựng...</Text>
-          </View>
-        ) : result ? (
+        {result && !isLoading ? (
           <ScrollView showsVerticalScrollIndicator={false}>
             <FadeInView key={result.targetWord} duration={500} translateY={20}>
               <View style={styles.resultCard}>

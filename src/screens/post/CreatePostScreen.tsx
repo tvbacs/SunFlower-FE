@@ -137,7 +137,7 @@ export const CreatePostScreen = ({ navigation }: any) => {
         <Ionicons
           name="remove-circle-outline"
           size={20}
-          color={activeTab === 'fill_blank' ? Colors.white : Colors.textSecondary}
+          color={activeTab === 'fill_blank' ? '#111827' : Colors.textSecondary}
         />
         <Text style={[styles.tabText, activeTab === 'fill_blank' && styles.tabTextActive]}>
           Điền chữ
@@ -151,7 +151,7 @@ export const CreatePostScreen = ({ navigation }: any) => {
         <Ionicons
           name="reorder-four-outline"
           size={20}
-          color={activeTab === 'order_words' ? Colors.white : Colors.textSecondary}
+          color={activeTab === 'order_words' ? '#111827' : Colors.textSecondary}
         />
         <Text style={[styles.tabText, activeTab === 'order_words' && styles.tabTextActive]}>
           Sắp xếp
@@ -165,7 +165,7 @@ export const CreatePostScreen = ({ navigation }: any) => {
         <Ionicons
           name="language-outline"
           size={20}
-          color={activeTab === 'translate' ? Colors.white : Colors.textSecondary}
+          color={activeTab === 'translate' ? '#111827' : Colors.textSecondary}
         />
         <Text style={[styles.tabText, activeTab === 'translate' && styles.tabTextActive]}>
           Dịch câu
@@ -179,7 +179,7 @@ export const CreatePostScreen = ({ navigation }: any) => {
         <Ionicons
           name="image-outline"
           size={20}
-          color={activeTab === 'image_guess' ? Colors.white : Colors.textSecondary}
+          color={activeTab === 'image_guess' ? '#111827' : Colors.textSecondary}
         />
         <Text style={[styles.tabText, activeTab === 'image_guess' && styles.tabTextActive]}>
           Đoán hình
@@ -399,7 +399,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     padding: 4,
   },
   postBtn: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.secondary,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 24,
@@ -408,7 +408,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
   },
   postBtnText: {
-    color: Colors.white,
+    color: '#111827',
     fontWeight: '700',
     fontSize: 15,
   },
@@ -455,8 +455,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     gap: 6,
   },
   tabActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
+    backgroundColor: Colors.secondary,
+    borderColor: Colors.secondary,
   },
   tabText: {
     fontSize: 14,
@@ -464,7 +464,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     color: Colors.textSecondary,
   },
   tabTextActive: {
-    color: Colors.white,
+    color: '#111827',
   },
   formContainer: {
     paddingBottom: 40,
@@ -517,7 +517,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: 'transparent',
   },
   radioActive: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.secondary,
   },
   optionInput: {
     flex: 1,

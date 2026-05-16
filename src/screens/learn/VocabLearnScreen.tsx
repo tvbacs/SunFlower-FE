@@ -14,6 +14,7 @@ import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Skeleton } from '../../components/common/Skeleton';
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
+import { VoiceSettingsModal } from '../../components/VoiceSettingsModal';
 import { Radius, Shadows } from '../../constants/designTokens';
 import { FadeInView } from '../../components/common/FadeInView';
 import * as DocumentPicker from 'expo-document-picker';
@@ -29,25 +30,32 @@ const AnimatedMenuCard = ({ title, subtitle, icon, color, badge, onPress, styles
       onPress={onPress}
       style={{ width: '100%' }}
     >
-      <View style={styles.cardContainer}>
-        <View style={styles.cardFrontPremium}>
-          <View style={styles.cardTopRow}>
-            <View style={[styles.premiumIconBox, { backgroundColor: color + '15' }]}>
-              <Ionicons name={icon} size={24} color={color} />
-            </View>
-            <View style={[styles.premiumBadge, { backgroundColor: color + '10' }]}>
+      <View style={styles.newPremiumCard}>
+        <View style={styles.cardTopRow}>
+          <View style={[styles.premiumIconBox, { backgroundColor: color + '10' }]}>
+            <Ionicons name={icon} size={26} color={color} />
+          </View>
+          {badge && (
+            <View style={[styles.premiumBadge, { backgroundColor: color + '08' }]}>
               <Text style={[styles.premiumBadgeText, { color: color }]}>{badge}</Text>
             </View>
-          </View>
-          
-          <Text style={styles.premiumCardTitle}>{title}</Text>
-          <Text style={styles.premiumCardDesc}>{subtitle}</Text>
-          
-          <View style={[styles.premiumButtonWrapper, { justifyContent: 'flex-end' }]}>
-             <View style={styles.premiumPillButton}>
-                <Text style={styles.premiumPillButtonText}>Bắt đầu học</Text>
-             </View>
-          </View>
+          )}
+        </View>
+        
+        <Text style={styles.premiumCardTitleLarge}>{title}</Text>
+        <Text style={styles.premiumCardDescLarge}>{subtitle}</Text>
+        
+        <View style={styles.premiumButtonWrapperLeft}>
+           <View style={[
+             styles.brandPillButton, 
+             { 
+               backgroundColor: color, 
+               borderColor: color,
+               borderBottomColor: color === '#3B82F6' ? '#2563EB' : color === '#F59E0B' ? '#D97706' : color === '#10B981' ? '#059669' : '#94A3B8'
+             }
+           ]}>
+              <Text style={styles.brandPillButtonText}>Khám phá ngay</Text>
+           </View>
         </View>
       </View>
     </TouchableOpacity>
@@ -345,10 +353,10 @@ export const VocabLearnScreen = ({ navigation }: any) => {
             <Text style={styles.topicsHeaderSub}>Cày cuốc từ vựng nào!</Text>
           </View>
           <TouchableOpacity 
-            style={styles.importTopicBtnPremium} 
+            style={[styles.importTopicBtnPremium, { backgroundColor: Colors.secondary }]} 
             onPress={() => setShowOptionsModal(true)}
           >
-            <Ionicons name="download-outline" size={22} color="#FFF" />
+            <Ionicons name="download-outline" size={22} color="#111827" />
           </TouchableOpacity>
         </View>
 
@@ -376,8 +384,8 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                       setShowImportModal(true);
                     }}
                   >
-                    <View style={[styles.menuOptionIcon, { backgroundColor: '#EEF2FF' }]}>
-                      <Ionicons name="download-outline" size={22} color="#4F46E5" />
+                    <View style={[styles.menuOptionIcon, { backgroundColor: Colors.secondary }]}>
+                      <Ionicons name="download-outline" size={22} color="#111827" />
                     </View>
                     <View>
                       <Text style={styles.menuOptionTitle}>Nhập mã chia sẻ</Text>
@@ -610,13 +618,23 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               <Ionicons name="albums-outline" size={80} color="#E5E7EB" />
               <Text style={styles.emptyTitle}>Chưa có Topic nào</Text>
               <Text style={styles.emptySub}>Hãy thêm các chủ đề học tập để bắt đầu hành trình của bạn nhé!</Text>
+              
+              <View style={{ backgroundColor: '#FFFBEB', padding: 16, borderRadius: 16, marginTop: 10, borderStyle: 'dashed', borderWidth: 1, borderColor: '#F59E0B', width: '100%' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                   <Ionicons name="bulb-outline" size={18} color="#D97706" style={{ marginRight: 6 }} />
+                   <Text style={{ fontWeight: '800', color: '#D97706', fontSize: 13 }}>Gợi ý cho bạn</Text>
+                </View>
+                <Text style={{ fontSize: 13, color: '#92400E', lineHeight: 18 }}>
+                  Bạn có thể ra <Text style={{ fontWeight: '800' }}>Trang chủ</Text> để tải về các bộ từ vựng hay được chia sẻ từ cộng đồng!
+                </Text>
+              </View>
+
               <TouchableOpacity 
                 style={styles.addBtnEmpty} 
                 onPress={() => setShowOptionsModal(true)}
               >
                 <Ionicons name="add-circle" size={20} color="#FFF" style={{ marginRight: 8 }} />
-                <Text style={styles.addBtnEmptyText}>Thêm Topic/Thư mục mới</Text>
-
+                <Text style={styles.addBtnEmptyText}>Tự tạo Topic mới</Text>
               </TouchableOpacity>
             </View>
           }
@@ -644,7 +662,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                         </View>
                       </View>
                       
-                      <View style={[styles.startBtnWrapper, { flexDirection: 'row', alignItems: 'center', gap: 8 }]}>
+                      <View style={[styles.startBtnWrapper, { flexDirection: 'row', alignItems: 'center', gap: 15, marginTop: 10 }]}>
                         <TouchableOpacity 
                           onPress={() => handleToggleFolderPublic(item)}
                           style={[
@@ -656,7 +674,8 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                               shadowOpacity: 0.2,
                               shadowRadius: 4,
                               elevation: 3,
-                              borderWidth: 0
+                              borderWidth: 0,
+                              borderBottomWidth: 0
                             }
                           ]}
                         >
@@ -677,17 +696,18 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                           style={[
                             styles.startBtnPill, 
                             { 
-                              backgroundColor: '#EF4444',
-                              shadowColor: '#EF4444',
-                              shadowOffset: { width: 0, height: 2 },
-                              shadowOpacity: 0.2,
-                              shadowRadius: 4,
-                              elevation: 3,
-                              borderWidth: 0
+                              backgroundColor: '#FEF2F2',
+                              borderWidth: 1.5,
+                              borderColor: '#FECACA',
+                              shadowOpacity: 0,
+                              elevation: 0,
+                              paddingVertical: 10,
+                              paddingHorizontal: 12,
+                              borderBottomWidth: 1.5
                             }
                           ]}
                         >
-                          <Ionicons name="trash-outline" size={14} color="#FFFFFF" />
+                          <Ionicons name="trash-outline" size={16} color="#DC2626" />
                         </TouchableOpacity>
 
                         <Ionicons name={isExpanded ? "chevron-up" : "chevron-down"} size={20} color="#666" style={{ marginLeft: 4 }} />
@@ -801,7 +821,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
 
                 <View style={styles.startBtnWrapper}>
                   <View style={styles.startBtnPill}>
-                    <Text style={styles.startBtnText}>Bắt đầu học</Text>
+                    <Text style={styles.startBtnText}>Ghé xem</Text>
                   </View>
                 </View>
               </View>
@@ -828,78 +848,16 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           <Text style={styles.headerTitleLarge}>Học Tập</Text>
           <Text style={styles.headerSubtitle}>Mài dũa ngoại ngữ mỗi ngày 🌻</Text>
         </View>
-        <TouchableOpacity style={styles.settingsIconBtn} onPress={() => setShowSettings(true)}>
-          <Ionicons name="settings" size={26} color="#FFF" />
+        <TouchableOpacity style={[styles.settingsIconBtn, { backgroundColor: Colors.secondary }]} onPress={() => setShowSettings(true)}>
+          <Ionicons name="settings" size={26} color="#111827" />
         </TouchableOpacity>
 
       </View>
 
-      {/* Voice Settings Modal */}
-      <Modal visible={showSettings} transparent animationType="slide">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { flex: 1, marginRight: 10 }]}>Chọn giọng đọc (TOEIC) 🎙️</Text>
-
-              <TouchableOpacity onPress={() => setShowSettings(false)} style={styles.closeBtn}>
-                <Ionicons name="close" size={22} color="#666" />
-              </TouchableOpacity>
-            </View>
-
-
-            <ScrollView style={{ maxHeight: 400 }} showsVerticalScrollIndicator={false}>
-              <Text style={styles.sectionLabel}>Tốc độ đọc: {voice.rate}</Text>
-              <View style={styles.row}>
-                {[0.7, 0.8, 0.9, 1.0, 1.1].map(r => (
-                  <TouchableOpacity 
-                    key={r} 
-                    style={[styles.smallBtn, voice.rate === r && styles.activeBtn]}
-                    onPress={() => updateVoice({ rate: r })}
-                  >
-                    <Text style={[styles.smallBtnText, voice.rate === r && styles.activeText]}>{r}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-
-              <Text style={styles.sectionLabel}>Chọn giọng đọc ({learningLanguage.toUpperCase()}):</Text>
-
-              {[
-                { id: 'en-US', name: 'Tiếng Anh (Mỹ)' },
-                { id: 'en-GB', name: 'Tiếng Anh (Anh)' },
-                { id: 'en-AU', name: 'Tiếng Anh (Úc)' },
-                { id: 'en-IN', name: 'Tiếng Anh (Ấn Độ)' }
-              ].map((v) => (
-                  <TouchableOpacity 
-                    key={v.id} 
-                    style={[styles.voiceItem, voice.voiceIdentifier === v.id && styles.activeVoice]}
-                    onPress={() => updateVoice({ 
-                      voiceIdentifier: v.id, 
-                      language: v.id 
-                    })}
-                  >
-                    <View style={styles.voiceIconBg}>
-                      <Ionicons name="mic-outline" size={20} color={voice.voiceIdentifier === v.id ? Colors.primary : '#9CA3AF'} />
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.voiceName, voice.voiceIdentifier === v.id && { color: Colors.primary }]}>{v.name}</Text>
-                      <Text style={styles.voiceLang}>Chất lượng cao</Text>
-                    </View>
-                    {voice.voiceIdentifier === v.id && (
-                      <Ionicons name="checkmark-circle" size={24} color={Colors.primary} />
-                    )}
-                  </TouchableOpacity>
-              ))}
-            </ScrollView>
-            
-            <TouchableOpacity style={styles.testBtnPremium} onPress={() => speak("Hello, welcome to Sun Flower. This is your new voice.")}>
-
-              <Ionicons name="volume-high" size={22} color="#FFF" style={{ marginRight: 8 }} />
-              <Text style={[styles.testBtnText, { color: '#FFF' }]}>Nghe thử giọng này</Text>
-
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <VoiceSettingsModal 
+        visible={showSettings} 
+        onClose={() => setShowSettings(false)} 
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -915,7 +873,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
       >
         <Text style={styles.sectionTitle}>Chương Trình Học</Text>
 
-        <View style={[styles.menuGridContainer, { flexDirection: 'column', gap: 16 }]}>
+        <View style={styles.menuGridContainer}>
           {/* Khối 1: Từ Vựng */}
           <FadeInView delay={100} style={{ width: '100%' }}>
             <AnimatedMenuCard 
@@ -1024,24 +982,17 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 16, // Giảm nhẹ
   },
   menuGridContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    overflow: 'visible', 
-    marginBottom: 24, // Đồng bộ với gamesGrid
+    paddingHorizontal: 0,
+    marginBottom: 24,
   },
-  // Animated Card Styles
-  cardContainer: {
-    marginBottom: 0, 
-    overflow: 'visible',
-  },
-  cardFrontPremium: {
-    backgroundColor: '#FFF',
+  newPremiumCard: {
+    backgroundColor: '#FFFFFF',
     borderRadius: 32,
     padding: 24,
-    ...Shadows.standard,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: '#F1F5F9',
+    ...Shadows.standard,
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -1050,53 +1001,50 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 20,
   },
   premiumIconBox: {
-    width: 54,
-    height: 54,
+    width: 52,
+    height: 52,
     borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
   },
   premiumBadge: {
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
   },
   premiumBadgeText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
-  premiumCardTitle: {
+  premiumCardTitleLarge: {
     fontSize: 26,
     fontWeight: '900',
-    color: '#1E293B',
+    color: '#111827',
     marginBottom: 10,
   },
-  premiumCardDesc: {
+  premiumCardDescLarge: {
     fontSize: 15,
     color: '#64748B',
-    lineHeight: 24,
+    lineHeight: 22,
     marginBottom: 24,
     fontWeight: '500',
   },
-  premiumButtonWrapper: {
+  premiumButtonWrapperLeft: {
     flexDirection: 'row',
+    justifyContent: 'flex-start',
   },
-  premiumPillButton: {
-    backgroundColor: '#1E293B',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
+  brandPillButton: {
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     borderRadius: 20,
-    ...Shadows.standard,
+    borderWidth: 1.5,
+    borderBottomWidth: 4,
   },
-  premiumPillButtonText: {
-    color: '#FFF',
-    fontSize: 14,
+  brandPillButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
     fontWeight: '800',
   },
   menuDesc: {
@@ -1222,20 +1170,16 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   startBtnPill: {
     backgroundColor: '#FFF',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
-    borderWidth: 1,
-    borderColor: '#F3F4F6',
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: '#CBD5E1',
   },
   startBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
     color: '#111827',
   },
 
@@ -1311,41 +1255,18 @@ const getStyles = (Colors: any) => StyleSheet.create({
 
     fontWeight: '800',
   },
-  voiceItem: {
+  voiceTestBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: '#F3F4F6',
-    borderRadius: 16,
-    marginBottom: 10,
-  },
-  activeVoice: {
-    borderColor: Colors.primary,
-
-    backgroundColor: Colors.primary + '10',
-
-  },
-  voiceIconBg: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#F3F4F6',
     justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 14,
+    backgroundColor: '#3B82F6',
+    height: 56,
+    borderRadius: 20,
   },
-  voiceName: {
+  voiceTestBtnText: {
+    color: '#FFF',
     fontSize: 16,
-    fontWeight: '700',
-    color: '#1F2937',
-    marginBottom: 2,
-  },
-  voiceLang: {
-    fontSize: 13,
-    color: '#9CA3AF',
-    fontWeight: '500',
+    fontWeight: '800',
   },
   testBtnPremium: {
     backgroundColor: Colors.primary, // Màu vàng rực rỡ

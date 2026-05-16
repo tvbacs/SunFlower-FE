@@ -505,9 +505,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     height: 85,
   },
   cardSelectedLeft: {
-    borderColor: '#3B82F6',
-    backgroundColor: '#EFF6FF',
-    shadowColor: '#3B82F6',
+    borderColor: '#F59E0B',
+    backgroundColor: '#FFFBEB',
+    shadowColor: '#F59E0B',
     shadowOpacity: 0.1,
     elevation: 4,
   },

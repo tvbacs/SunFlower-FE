@@ -2,9 +2,9 @@ import { createAudioPlayer } from 'expo-audio';
 
 // Nạp sẵn (Preload) âm thanh vào RAM chỉ 1 lần duy nhất từ lúc bật App
 // Giúp không bị delay khi bấm nút và không gây Crash/Rò rỉ bộ nhớ (HostFunction Error)
-const correctPlayer = createAudioPlayer(require('../../assets/correct.mp3'));
-const failPlayer = createAudioPlayer(require('../../assets/fail.mp3'));
-const applausePlayer = createAudioPlayer(require('../../assets/applause.mp3'));
+const correctPlayer = createAudioPlayer(require('../../assets/sounds/correct.mp3'));
+const failPlayer = createAudioPlayer(require('../../assets/sounds/fail.mp3'));
+const applausePlayer = createAudioPlayer(require('../../assets/sounds/congratulation.mp3'));
 
 export const playCorrectSound = () => {
   try {
@@ -29,14 +29,14 @@ export const playApplauseSound = () => {
     applausePlayer.seekTo(0);
     applausePlayer.play();
     
-    // Tự động dừng sau 1.8s để tránh tiếng vỗ tay quá dài
+    // Tự động dừng sau 3s (congratulation có thể dài hơn vỗ tay)
     setTimeout(() => {
       try { 
         applausePlayer.pause(); 
         applausePlayer.seekTo(0);
       } catch(e) {}
-    }, 1800);
+    }, 3000);
   } catch (e) {
-    console.log('Cannot play applause sound', e);
+    console.log('Cannot play congratulation sound', e);
   }
 };

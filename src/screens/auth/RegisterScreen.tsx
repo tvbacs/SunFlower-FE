@@ -1,7 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, StyleSheet, TouchableOpacity, Platform, KeyboardAvoidingView, ScrollView, StatusBar, Animated } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Platform, KeyboardAvoidingView, ScrollView, StatusBar, Animated, Image } from 'react-native';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { SocialButton } from '../../components/common/SocialButton';
@@ -107,7 +107,11 @@ export const RegisterScreen = ({ navigation }: any) => {
             { transform: [{ translateY }, { scale }] }
           ]}>
             <View style={styles.blobSquare} />
-            <Ionicons name="rocket-outline" size={80} color="rgba(255,255,255,0.2)" style={styles.decorIcon} />
+            <Image 
+              source={require('../../../assets/welcome.png')} 
+              style={{ width: 100, height: 100, zIndex: 1 }} 
+              resizeMode="contain"
+            />
           </Animated.View>
         </View>
       </View>

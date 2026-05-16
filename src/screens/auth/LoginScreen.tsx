@@ -1,7 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, StyleSheet, Platform, TouchableOpacity, KeyboardAvoidingView, ScrollView, StatusBar, Animated } from 'react-native';
+import { View, StyleSheet, Platform, TouchableOpacity, KeyboardAvoidingView, ScrollView, StatusBar, Animated, Image } from 'react-native';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { SocialButton } from '../../components/common/SocialButton';
@@ -96,7 +96,11 @@ export const LoginScreen = ({ navigation }: any) => {
             { transform: [{ translateY }, { rotate }] }
           ]}>
             <View style={styles.blobCircle} />
-            <Ionicons name="flower-outline" size={100} color="rgba(255,255,255,0.25)" style={styles.flowerBgIcon} />
+            <Image 
+              source={require('../../../assets/welcome.png')} 
+              style={{ width: 100, height: 100, zIndex: 1 }} 
+              resizeMode="contain"
+            />
           </Animated.View>
         </View>
       </View>

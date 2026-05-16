@@ -27,6 +27,7 @@ import { Colors } from '../../../constants/colors';
 import { useAuthStore } from '../../../store/authStore';
 import { playCorrectSound, playFailSound, playApplauseSound } from '../../../utils/sound';
 import { speak, stopSpeech } from '../../../utils/speech';
+import { SunFlowerLoading } from '../../../components/common/SunFlowerLoading';
 
 // Imported modular pieces
 import { getStyles } from './QuizStyles';
@@ -95,6 +96,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const streakMilestone = useRef(0);
   const streakAnim = useRef(new Animated.Value(0)).current;
   const firePulseAnim = useRef(new Animated.Value(1)).current;
+  const xpPulseAnim = useRef(new Animated.Value(1)).current;
 
   // Active Recall Revealer: hide MCQ options until user consciously reveals them
   const [optionsRevealed, setOptionsRevealed] = useState(false);
@@ -207,11 +209,22 @@ export const QuizScreen = ({ route, navigation }: any) => {
       anim2.start();
       anim3.start();
 
+      const xpLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(xpPulseAnim, { toValue: 1.06, duration: 1000, useNativeDriver: true }),
+          Animated.timing(xpPulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+        ])
+      );
+      xpLoop.start();
+
       return () => {
         anim1.stop();
         anim2.stop();
         anim3.stop();
+        xpLoop.stop();
       };
+    } else {
+      xpPulseAnim.setValue(1);
     }
   }, [isFinished]);
 
@@ -629,21 +642,28 @@ export const QuizScreen = ({ route, navigation }: any) => {
     let isCorrect = false;
 
     if (q.question_type === 'meaning_typing') {
-      // LOGIC CHO TIẾNG VIỆT: Thêm xử lý linh hoạt hơn
-      const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/\u00A0/g, ' ').replace(/[.,?!]/g, ' ').replace(/\s+/g, ' ').trim();
+      const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC').replace(/\u00A0/g, ' ').replace(/[.,?!:;]/g, ' ').replace(/\s+/g, ' ').trim();
       const removeAccents = (str: string) => str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D");
+      
+      const fuzzyVN = (s: string) => {
+        let t = removeAccents(normalize(s));
+        t = t.replace(/gi/g, 'd').replace(/v/g, 'd').replace(/tr/g, 'ch').replace(/s/g, 'x').replace(/gh/g, 'g').replace(/ngh/g, 'ng');
+        return t;
+      };
 
       const userClean = normalize(typedAnswer);
       const userNoTone = removeAccents(userClean);
+      const userFuzzy = fuzzyVN(typedAnswer);
 
       const allPossibleAnswers = q.all_meanings || (q.answer || '').split(/[=,;]+/).map((p: string) => p.trim()).filter(Boolean);
 
       isCorrect = allPossibleAnswers.some((ans: string) => {
         const ansClean = normalize(ans);
         const ansNoTone = removeAccents(ansClean);
+        const ansFuzzy = fuzzyVN(ans);
 
-        // 1. Khớp hoàn toàn (hoặc không dấu)
-        if (userClean === ansClean || userNoTone === ansNoTone) return true;
+        // 1. Khớp hoàn toàn, không dấu hoặc khớp fuzzy (nhầm d/gi, s/x...)
+        if (userClean === ansClean || userNoTone === ansNoTone || userFuzzy === ansFuzzy) return true;
 
         // 2. Một cái chứa cái kia (ví dụ "hỏng" vs "bị hỏng")
         // Chỉ áp dụng nếu chuỗi đủ dài để tránh khớp nhầm các từ cực ngắn
@@ -799,20 +819,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
     stopSpeech();
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
 
-    // === RECOVERY LOOP: if last answer was wrong, ask user to type the word once ===
     if (!isLastAnswerCorrect && !isSkipped) {
       const q = questions[currentIndex];
-      const target = (q?.root_word || q?.answer || q?.target_word || '').split('=')[0].trim();
-      if (target) {
-        setRecoveryTarget(target);
-        setRecoveryAnswer('');
-        setRecoveryMeaning(q?.native_meaning || '');
-        setRecoveryType(q?.type || '');
-        setRecoveryCorrect(null);
-        setShowResultPopup(false);
-        setShowRecovery(true);
-        return;
-      }
+      setQuestions(prev => [...prev, { ...q, isReinforcement: true }]);
     }
 
     proceedToNext();
@@ -980,72 +989,72 @@ export const QuizScreen = ({ route, navigation }: any) => {
     const move1 = blob3Anim.interpolate({ inputRange: [0, 1], outputRange: [0, 20] });
 
     return (
-      <View style={[styles.container, { backgroundColor: Colors.primary, overflow: 'hidden' }]}>
-        {/* Animated Background Glows (Ranking Style) */}
-        <Animated.View style={[styles.bgGlow, {
-          backgroundColor: '#FFF',
-          top: -60,
-          left: -60,
-          transform: [{ scale: scale1 }]
-        }]} />
-        <Animated.View style={[styles.bgGlow, {
-          backgroundColor: '#3B82F6',
-          bottom: 40,
-          right: -80,
-          transform: [{ scale: scale2 }]
-        }]} />
-        <Animated.View style={[styles.bgGlow, {
-          backgroundColor: '#60A5FA',
-          top: '40%',
-          left: -40,
-          width: 150,
-          height: 150,
-          opacity: 0.15,
-          transform: [{ translateY: move1 }]
-        }]} />
+      <View style={[styles.container, { backgroundColor: '#FFF', overflow: 'hidden' }]}>
+        {/* Decorative Background Elements (Light/Colorful) */}
+        <View style={{ position: 'absolute', top: -100, right: -100, width: 300, height: 300, borderRadius: 150, backgroundColor: Colors.secondary + '15' }} />
+        <View style={{ position: 'absolute', bottom: -50, left: -50, width: 200, height: 200, borderRadius: 100, backgroundColor: Colors.primary + '10' }} />
 
-        <View style={styles.resultContainer}>
+        <View style={[styles.resultContainer, { paddingHorizontal: 24, paddingTop: 10 }]}>
           {isSubmittingSession ? (
             <View style={{ alignItems: 'center' }}>
-              <ActivityIndicator size="large" color="#FFF" />
-              <Text style={[styles.resultTitle, { marginTop: 20 }]}>Đang hoàn tất...</Text>
+              <ActivityIndicator size="large" color={Colors.primary} />
+              <Text style={[styles.resultTitle, { marginTop: 20, color: Colors.primary }]}>Đang hoàn tất...</Text>
             </View>
           ) : (
             <View style={{ alignItems: 'center', width: '100%' }}>
-              <View style={styles.glassCard}>
+              {/* Mascot Image */}
+              <Image 
+                source={require('../../../../assets/congatulation.png')} 
+                style={{ width: 300, height: 300, marginBottom: 10 }} 
+                resizeMode="contain" 
+              />
+
+              <View style={[styles.glassCard, { 
+                backgroundColor: '#FFF', 
+                borderColor: '#F1F5F9',
+                shadowColor: '#000',
+                shadowOpacity: 0.1,
+                padding: 24,
+                elevation: 10
+              }]}>
                 <View style={{
-                  backgroundColor: 'rgba(255, 215, 0, 0.2)',
-                  padding: 20,
-                  borderRadius: 50,
-                  marginBottom: 16
+                  backgroundColor: '#FFFBEB',
+                  padding: 18,
+                  borderRadius: 40,
+                  marginBottom: 10,
+                  borderWidth: 1,
+                  borderColor: '#FEF3C7'
                 }}>
-                  <Ionicons name="trophy" size={80} color="#FFD700" />
+                  <Ionicons name="trophy" size={50} color="#FFD700" />
                 </View>
 
-                <Text style={styles.resultTitle}>Chúc mừng!</Text>
-                <Text style={styles.resultScore}>Bạn đúng {displayCorrect}/{displayTotal} câu</Text>
+                <Text style={[styles.resultTitle, { color: '#1E293B', fontSize: 22 }]}>Hoàn thành xuất sắc!</Text>
+                <Text style={[styles.resultScore, { color: '#64748B' }]}>Bạn đã đúng {displayCorrect}/{displayTotal} câu hỏi</Text>
 
-                {pointsEarned > 0 && (
-                  <View style={{
-                    backgroundColor: 'rgba(34, 197, 94, 0.2)',
-                    paddingHorizontal: 24,
-                    paddingVertical: 12,
-                    borderRadius: 24,
-                    marginTop: 20,
-                    borderWidth: 1,
-                    borderColor: 'rgba(34, 197, 94, 0.3)'
-                  }}>
-                    <Text style={{ color: '#4ADE80', fontWeight: '900', fontSize: 22 }}>+{pointsEarned} XP</Text>
-                  </View>
+                {pointsEarned >= 0 && (
+                  <Animated.View style={{ transform: [{ scale: xpPulseAnim }], width: '100%', alignItems: 'center' }}>
+                    <TouchableOpacity 
+                      onPress={handleFinish}
+                      style={{
+                        backgroundColor: Colors.secondary,
+                        paddingHorizontal: 36,
+                        paddingVertical: 14,
+                        borderRadius: 20,
+                        marginTop: 24,
+                        borderWidth: 1,
+                        borderBottomWidth: 5,
+                        borderColor: '#D97706',
+                        minWidth: 180,
+                        alignItems: 'center'
+                      }}
+                    >
+                      <Text style={{ color: '#1A1A1A', fontWeight: '900', fontSize: 24 }}>
+                        {pointsEarned > 0 ? `+${pointsEarned} XP` : 'TIẾP TỤC'}
+                      </Text>
+                    </TouchableOpacity>
+                  </Animated.View>
                 )}
               </View>
-
-              <TouchableOpacity
-                style={[styles.doneBtn, { backgroundColor: '#FFF', shadowColor: '#FFF' }]}
-                onPress={handleFinish}
-              >
-                <Text style={[styles.doneBtnText, { color: Colors.primary }]}>Hoàn thành</Text>
-              </TouchableOpacity>
             </View>
           )}
         </View>
@@ -1059,15 +1068,13 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
   if (isTransitioning) return (
     <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-      <ActivityIndicator size="large" color={Colors.primary} />
-      <Text style={{ textAlign: 'center', marginTop: 14, color: '#999', fontSize: 15 }}>Đang lưu kết quả...</Text>
+      <SunFlowerLoading size={110} message="Đang lưu kết quả..." />
     </View>
   );
 
   if (loading) return (
-    <View style={[styles.container, { justifyContent: 'center' }]}>
-      <ActivityIndicator size="large" color={Colors.primary} />
-      <Text style={{ textAlign: 'center', marginTop: 10, color: '#999' }}>Đang chuẩn bị bài học...</Text>
+    <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+      <SunFlowerLoading size={120} message="Đang chuẩn bị bài học..." />
     </View>
   );
 
@@ -1132,107 +1139,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     { emoji: '💎', label: 'Xuất sắc', color: '#7C3AED', bg: '#F5F3FF' },
   ][Math.min(memLevel, 5)];
 
-  // === RECOVERY LOOP SCREEN ===
-  if (showRecovery) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: '#FFFFFF' }]} edges={['bottom']}>
-        <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}>
-          <View style={{ alignItems: 'center', marginBottom: 32 }}>
-            <Text style={{ fontSize: 22, fontWeight: '900', color: '#1E293B', marginTop: 12, textAlign: 'center' }}>
-              Gõ lại từ để ghi nhớ
-            </Text>
-            <Text style={{ fontSize: 14, color: '#64748B', marginTop: 8, textAlign: 'center' }}>
-              Gõ lại từ vừa sai một lần để khắc sâu vào trí nhớ
-            </Text>
-          </View>
 
-          <View style={{
-            backgroundColor: '#FFF',
-            borderRadius: 24,
-            padding: 30,
-            marginBottom: 24,
-            borderWidth: 1.5,
-            borderColor: '#F1F5F9',
-            alignItems: 'center',
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.05,
-            shadowRadius: 12,
-            elevation: 3
-          }}>
-            <Text style={{ fontSize: 12, color: '#94A3B8', fontWeight: '800', textTransform: 'uppercase', letterSpacing: 2, marginBottom: 12 }}>Từ cần gõ lại</Text>
-            <Text style={{ fontSize: 36, fontWeight: '900', color: Colors.primary, letterSpacing: 1 }}>{recoveryTarget}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 }}>
-              {recoveryMeaning ? (
-                <Text style={{ fontSize: 16, color: '#64748B', fontWeight: '600' }}>{recoveryMeaning}</Text>
-              ) : null}
-              {recoveryType ? (
-                <View style={{ backgroundColor: Colors.primary + '15', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8 }}>
-                  <Text style={{ color: Colors.primary, fontSize: 13, fontWeight: '800', fontStyle: 'italic' }}>{recoveryType}</Text>
-                </View>
-              ) : null}
-            </View>
-          </View>
-
-          <Animated.View style={{ transform: [{ translateX: recoveryShakeAnim }] }}>
-            <TextInput
-              style={{
-                backgroundColor: '#F8FAFC',
-                borderRadius: 20,
-                paddingHorizontal: 20,
-                paddingVertical: 20,
-                fontSize: 22,
-                fontWeight: '700',
-                color: recoveryCorrect === false ? '#EF4444' : recoveryCorrect === true ? '#22C55E' : '#1E293B',
-                borderWidth: 2,
-                borderColor: recoveryCorrect === false ? '#FCA5A5' : recoveryCorrect === true ? '#86EFAC' : '#F1F5F9',
-                textAlign: 'center',
-                marginBottom: 16,
-              }}
-              placeholder={`Gõ "${recoveryTarget}"...`}
-              placeholderTextColor="#CBD5E1"
-              value={recoveryAnswer}
-              onChangeText={setRecoveryAnswer}
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoFocus
-              onSubmitEditing={handleRecoverySubmit}
-            />
-          </Animated.View>
-
-          {recoveryCorrect === false && (
-            <View style={{ backgroundColor: '#FEF2F2', padding: 12, borderRadius: 12, marginBottom: 16 }}>
-              <Text style={{ color: '#EF4444', textAlign: 'center', fontWeight: '700', fontSize: 13 }}>
-                Chưa đúng! Đáp án là "{recoveryTarget}"
-              </Text>
-            </View>
-          )}
-
-          <TouchableOpacity
-            style={{
-              backgroundColor: Colors.primary,
-              borderRadius: 20,
-              height: 60,
-              justifyContent: 'center',
-              alignItems: 'center',
-              shadowColor: Colors.primary,
-              shadowOffset: { width: 0, height: 8 },
-              shadowOpacity: 0.2,
-              shadowRadius: 15,
-              elevation: 8
-            }}
-            onPress={handleRecoverySubmit}
-          >
-            <Text style={{ color: '#FFF', fontWeight: '800', fontSize: 17 }}>Xác nhận</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={proceedToNext} style={{ marginTop: 24, alignItems: 'center' }}>
-            <Text style={{ color: '#94A3B8', fontSize: 14, fontWeight: '600' }}>Bỏ qua bước này</Text>
-          </TouchableOpacity>
-        </View>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom']}>
@@ -1254,12 +1161,12 @@ export const QuizScreen = ({ route, navigation }: any) => {
               <View style={[
                 styles.progressBarBg,
                 streakCount >= 5 && {
-                  borderColor: '#EA580C',
+                  borderColor: Colors.secondary,
                   borderWidth: 2,
-                  backgroundColor: '#FFF7ED',
-                  height: 14,
-                  borderRadius: 10,
-                  shadowColor: '#EA580C',
+                  backgroundColor: '#FFFDE7',
+                  height: 16,
+                  borderRadius: 12,
+                  shadowColor: Colors.secondary,
                   shadowOffset: { width: 0, height: 2 },
                   shadowOpacity: 0.2,
                   shadowRadius: 4,
@@ -1270,19 +1177,31 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   styles.progressBarFill,
                   {
                     width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-                    backgroundColor: streakCount >= 5 ? '#EA580C' : Colors.primary,
-                    borderRadius: streakCount >= 5 ? 10 : 6
+                    backgroundColor: streakCount >= 5 ? Colors.secondary : Colors.primary,
+                    borderRadius: streakCount >= 5 ? 12 : 8
                   }
                 ]}>
                   {streakCount >= 5 && (
                     <Animated.View style={{
                       position: 'absolute',
-                      right: -12,
-                      top: -14,
+                      right: -15,
+                      top: -18,
                       zIndex: 30,
+                      flexDirection: 'row',
+                      alignItems: 'center',
                       transform: [{ scale: firePulseAnim }]
                     }}>
                       <Text style={{ fontSize: 24 }}>🔥</Text>
+                      <Text style={{ 
+                        fontSize: 14, 
+                        fontWeight: '900', 
+                        color: '#EA580C', 
+                        marginLeft: -2,
+                        backgroundColor: '#FFF',
+                        paddingHorizontal: 4,
+                        borderRadius: 8,
+                        overflow: 'hidden'
+                      }}>{streakCount}</Text>
                     </Animated.View>
                   )}
                 </Animated.View>
@@ -1298,68 +1217,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <View style={styles.questionContainer}>
 
               {/* === BADGE ROW: Memory Level + Hard Word + Streak === */}
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 15, gap: 10 }}>
-                {/* Memory Level Badge */}
-                <View style={{
-                  flex: 1,
-                  flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: memLevelConfig.bg,
-                  borderRadius: 16, paddingHorizontal: 4, paddingVertical: 10,
-                  borderWidth: 1.5, borderColor: memLevelConfig.color + '30', gap: 6,
-                }}>
-                  <Text style={{ fontSize: 16 }}>{memLevelConfig.emoji}</Text>
-                  <View>
-                    <Text style={{ fontSize: 9, fontWeight: '800', color: memLevelConfig.color, textTransform: 'uppercase', opacity: 0.7 }}>Cấp {memLevel}</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '900', color: memLevelConfig.color }}>{memLevelConfig.label}</Text>
-                  </View>
-                </View>
 
-                {/* Hard Word Badge */}
-                <View style={{
-                  flex: 1,
-                  flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: (currentQ.vocab_id && (wrongCountMap[currentQ.vocab_id] || 0) >= 2) ? '#FFF8F8' : '#F8FAFC',
-                  borderRadius: 16,
-                  paddingHorizontal: 4, paddingVertical: 10,
-                  borderWidth: 1.5,
-                  borderColor: (currentQ.vocab_id && (wrongCountMap[currentQ.vocab_id] || 0) >= 2) ? '#FCA5A540' : '#E2E8F0',
-                  gap: 6,
-                  opacity: (currentQ.vocab_id && (wrongCountMap[currentQ.vocab_id] || 0) >= 2) ? 1 : 0.4
-                }}>
-                  <Text style={{ fontSize: 16 }}>⚡</Text>
-                  <View>
-                    <Text style={{ fontSize: 9, fontWeight: '800', color: (currentQ.vocab_id && (wrongCountMap[currentQ.vocab_id] || 0) >= 2) ? '#DC2626' : '#64748B', textTransform: 'uppercase', opacity: 0.7 }}>Bị sai</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '900', color: (currentQ.vocab_id && (wrongCountMap[currentQ.vocab_id] || 0) >= 2) ? '#DC2626' : '#64748B' }}>
-                      {wrongCountMap[currentQ.vocab_id] || 0} lần
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Streak Badge */}
-                <View style={{
-                  flex: 1,
-                  flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-                  backgroundColor: streakCount >= 3 ? '#FFFBF5' : '#F8FAFC',
-                  borderRadius: 16,
-                  paddingHorizontal: 4, paddingVertical: 10,
-                  borderWidth: 1.5,
-                  borderColor: streakCount >= 3 ? '#FED7AA40' : '#E2E8F0',
-                  gap: 6,
-                  opacity: streakCount >= 3 ? 1 : 0.4
-                }}>
-                  <Text style={{ fontSize: 16 }}>🔥</Text>
-                  <View>
-                    <Text style={{ fontSize: 9, fontWeight: '800', color: streakCount >= 3 ? '#EA580C' : '#64748B', textTransform: 'uppercase', opacity: 0.7 }}>Chuỗi</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '900', color: streakCount >= 3 ? '#EA580C' : '#64748B' }}>
-                      {streakCount} câu
-                    </Text>
-                  </View>
-                </View>
-              </View>
 
 
               {currentQ.image_url && currentQ.image_url.startsWith('http') && currentQ.question_type !== 'word_to_meaning' ? (
-                <View style={{ width: '100%', alignItems: 'center', marginBottom: 15 }}>
+                <View style={{ width: '100%', alignItems: 'center' }}>
                   <Image source={{ uri: currentQ.image_url }} style={styles.qImage} resizeMode="cover" />
                 </View>
               ) : (
@@ -1379,8 +1241,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
               {currentQ.question_type === 'meaning_typing' ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingHorizontal: 12 }}>
                   <Image
-                    source={require('../../../../assets/mascot.png')}
-                    style={{ width: 100, height: 120, borderRadius: 20, backgroundColor: 'transparent' }}
+                    source={require('../../../../assets/pointright.png')}
+                    style={{ width: 130, height: 150, borderRadius: 20, backgroundColor: 'transparent' }}
                     resizeMode="contain"
                   />
                   <View style={{
@@ -1430,9 +1292,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>
                         <Text style={{ fontSize: 12, color: '#94A3B8', fontWeight: '700' }}>≈ </Text>
                         {actualSynonymParts.slice(0, 3).map((s: string, idx: number) => (
-                          <Text key={idx} style={{ fontSize: 13, color: '#64748B', fontWeight: '600' }}>
-                            {s}{idx < Math.min(actualSynonymParts.length, 3) - 1 ? ',' : ''}
-                          </Text>
+                          <TouchableOpacity key={idx} onPress={() => speak(s)}>
+                            <Text style={{ fontSize: 13, color: '#64748B', fontWeight: '600', textDecorationLine: 'underline' }}>
+                              {s}{idx < Math.min(actualSynonymParts.length, 3) - 1 ? ',' : ''}
+                            </Text>
+                          </TouchableOpacity>
                         ))}
                       </View>
                     )}
@@ -1530,19 +1394,27 @@ export const QuizScreen = ({ route, navigation }: any) => {
                         </View>
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7, justifyContent: 'flex-start' }}>
                           {actualSynonymParts.map((s: string, i: number) => (
-                            <View key={i} style={{
-                              backgroundColor: '#F59E0B',
-                              paddingHorizontal: 12,
-                              paddingVertical: 5,
-                              borderRadius: 20,
-                              shadowColor: '#D97706',
-                              shadowOffset: { width: 0, height: 1 },
-                              shadowOpacity: 0.3,
-                              shadowRadius: 3,
-                              elevation: 2,
-                            }}>
-                              <Text style={{ fontSize: 14, color: '#FFF', fontWeight: '800', letterSpacing: 0.3 }}>{s}</Text>
-                            </View>
+                            <TouchableOpacity 
+                              key={i} 
+                              onPress={() => speak(s)}
+                              style={{
+                                backgroundColor: Colors.secondary,
+                                paddingHorizontal: 12,
+                                paddingVertical: 5,
+                                borderRadius: 20,
+                                shadowColor: '#D97706',
+                                shadowOffset: { width: 0, height: 1 },
+                                shadowOpacity: 0.3,
+                                shadowRadius: 3,
+                                elevation: 2,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                gap: 4
+                              }}
+                            >
+                              <Ionicons name="volume-medium" size={12} color="#000" />
+                              <Text style={{ fontSize: 14, color: '#000', fontWeight: '800', letterSpacing: 0.3 }}>{s}</Text>
+                            </TouchableOpacity>
                           ))}
                         </View>
                       </View>
@@ -1574,7 +1446,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     <View style={{ marginLeft: 4 }}>
                       <Image
                         source={{ uri: currentQ.image_url }}
-                        style={{ width: 85, height: 85, borderRadius: 14, backgroundColor: '#f0f0f0', borderWidth: 1, borderColor: '#FFF9C4' }}
+                        style={{ width: 85, height: 85, borderRadius: 14, backgroundColor: '#f0f0f0', borderWidth: 1, borderColor: '#E2E8F0' }}
                         resizeMode="cover"
                       />
                     </View>
@@ -1710,27 +1582,23 @@ export const QuizScreen = ({ route, navigation }: any) => {
                           isWrongOpt && styles.gridOptionWrong,
                         ]}
                       >
-                        <View style={{ borderRadius: 24, overflow: 'hidden', flex: 1, backgroundColor: isCorrectOpt ? Colors.primary : isWrongOpt ? '#DC2626' : '#FFFFFF' }}>
-                          <View style={[
-                            styles.gridOptionBody,
-                            { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: 24 }
-                          ]}>
-                            {(isCorrectOpt || isWrongOpt) && (
-                              <View style={{ position: 'absolute', top: 10, right: 10, zIndex: 10 }}>
-                                <Ionicons name={isCorrectOpt ? "checkmark-circle" : "close-circle"} size={20} color="#fff" />
-                              </View>
-                            )}
-                            <Text
-                              style={[
-                                styles.gridOptionText,
-                                (isWrongOpt || isCorrectOpt) ? { color: '#fff' } : { color: '#1E293B' },
-                                { fontSize: 16, textAlign: 'center', fontWeight: '800' }
-                              ]}
-                              numberOfLines={4}
-                            >
-                              {optText.split('=')[0].trim()}
-                            </Text>
-                          </View>
+                        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}>
+                          <Text
+                            style={[
+                              styles.gridOptionText,
+                              (isWrongOpt || isCorrectOpt) ? { color: isCorrectOpt ? '#000' : '#DC2626' } : { color: '#1E293B' },
+                              { fontSize: 16, fontWeight: '800', textAlign: 'center', flex: 1 }
+                            ]}
+                            numberOfLines={2}
+                          >
+                            {optText.split('=')[0].trim()}
+                          </Text>
+
+                          {(isCorrectOpt || isWrongOpt) && (
+                            <View style={{ marginLeft: 12 }}>
+                              <Ionicons name={isCorrectOpt ? "checkmark-circle" : "close-circle"} size={24} color={isCorrectOpt ? "#000" : "#DC2626"} />
+                            </View>
+                          )}
                         </View>
                       </TouchableOpacity>
                     );
@@ -1778,7 +1646,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                                 <Ionicons
                                   name={currentQ.correct_indices?.includes(idx) ? "checkmark-circle" : "close-circle"}
                                   size={18}
-                                  color="#fff"
+                                  color={currentQ.correct_indices?.includes(idx) ? "#2563EB" : "#DC2626"}
                                 />
                               </View>
                             )}
@@ -1834,7 +1702,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                           if (isSynonymModeLocal) {
                             const isSelected = selectedOptions.includes(idx);
                             if (isSelected) {
-                              btnStyle = [styles.optionBtn, { borderColor: Colors.primary, borderWidth: 2, backgroundColor: Colors.primary + '10' }];
+                               btnStyle = [styles.optionBtn, { borderColor: Colors.secondary, borderWidth: 2, backgroundColor: Colors.secondary + '20' }];
                             }
 
                             if (isAnswering) {
@@ -1936,19 +1804,19 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   finishSession(finalScore);
                 }}
                 style={{
-                  backgroundColor: Colors.primary,
+                  backgroundColor: Colors.secondary,
                   paddingHorizontal: 30,
                   paddingVertical: 16,
                   borderRadius: 16,
                   width: '100%',
-                  shadowColor: Colors.primary,
+                  shadowColor: Colors.secondary,
                   shadowOffset: { width: 0, height: 4 },
                   shadowOpacity: 0.3,
                   shadowRadius: 8,
                   elevation: 6
                 }}
               >
-                <Text style={{ color: '#fff', fontWeight: '800', textAlign: 'center', fontSize: 16 }}>Thử lại ngay</Text>
+                <Text style={{ color: '#1A1A1A', fontWeight: '900', textAlign: 'center', fontSize: 16 }}>Thử lại ngay</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {

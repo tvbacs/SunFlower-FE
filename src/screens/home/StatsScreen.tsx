@@ -5,7 +5,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  ActivityIndicator,
   Animated,
   Dimensions,
   Platform,
@@ -13,6 +12,7 @@ import {
 import { useTheme } from '../../contexts/ThemeContext';
 import { HeaderButton } from '../../components/common/HeaderButton';
 import { Radius, Shadows } from '../../constants/designTokens';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 
 import Icon from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
@@ -114,7 +114,7 @@ export const StatsScreen = ({ navigation }: any) => {
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: Colors.background }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
+        <SunFlowerLoading size={120} message="Đang tải thống kê..." />
       </View>
     );
   }

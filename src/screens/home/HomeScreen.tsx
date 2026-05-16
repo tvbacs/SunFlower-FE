@@ -1,6 +1,6 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useCallback, useMemo, useRef } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, ScrollView, Modal, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Animated, AppState } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, Image, StatusBar, ScrollView, Modal, ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Animated, AppState, RefreshControl } from 'react-native';
 import { Text, TextInput } from "../../components/common/CustomText";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useScrollToTop, useNavigation } from '@react-navigation/native';
@@ -67,14 +67,14 @@ export const HomeScreen = ({ navigation, route }: any) => {
         ])
       ).start();
     };
-    
+
     const startPulseAnim = () => {
-        Animated.loop(
-          Animated.sequence([
-            Animated.timing(pulseAnim, { toValue: 1.05, duration: 1000, useNativeDriver: true }),
-            Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
-          ])
-        ).start();
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulseAnim, { toValue: 1.05, duration: 1000, useNativeDriver: true }),
+          Animated.timing(pulseAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
+        ])
+      ).start();
     };
 
     startFloatingAnim(blob1Anim, 6000);
@@ -175,12 +175,12 @@ export const HomeScreen = ({ navigation, route }: any) => {
     if (!content) return false;
     const text = (Array.isArray(content) ? content.join(', ') : String(content)).toLowerCase().trim();
     if (!text || text === '[]' || text === 'none' || text === 'không có') return false;
-    
+
     // Check for garbage keywords like 'noun', 'verb'
     const garbageTypes = ['noun', 'verb', 'adj', 'adv', 'pronoun', 'preposition', 'conjunction', 'phr'];
     const parts = text.split(/[,/]+/).map(p => p.trim());
     if (parts.length > 0 && parts.every(p => garbageTypes.includes(p))) return false;
-    
+
     return true;
   };
 
@@ -388,14 +388,14 @@ export const HomeScreen = ({ navigation, route }: any) => {
 
       const res = await axios.post(`${ENDPOINTS.API_URL}/topics/extract-document`, formData, {
         headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' },
-        timeout: 60000 
+        timeout: 60000
       });
 
       if (res.data.success) {
         const newTopic = res.data.data;
         showAlert('Thành công', res.data.message, 'success');
-        navigation.navigate('Learn', { 
-          screen: 'TopicDetail', 
+        navigation.navigate('Learn', {
+          screen: 'TopicDetail',
           params: { topicId: newTopic._id, title: newTopic.name, desc: newTopic.description, isPublic: newTopic.is_public ?? false, imageUrl: newTopic.image_url }
         });
       }
@@ -583,13 +583,13 @@ export const HomeScreen = ({ navigation, route }: any) => {
                       {
                         justifyContent: 'center',
                         alignItems: 'center',
-                        backgroundColor: Colors.primary + '15',
+                        backgroundColor: '#FFCA28',
                         borderColor: currentUser?.equipped_avatar_frame && SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame]?.color
                           ? SHOP_ITEMS_MAP[currentUser.equipped_avatar_frame].color
                           : Colors.primary
                       }
                     ]}>
-                      <Text style={{ fontSize: 20, fontWeight: 'bold', color: Colors.primary }}>
+                      <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#fff' }}>
                         {(currentUser?.username?.charAt(0) || 'U').toUpperCase()}
                       </Text>
                     </View>
@@ -607,7 +607,9 @@ export const HomeScreen = ({ navigation, route }: any) => {
               </View>
 
               <Text style={styles.newHeaderName}>
-                {currentUser?.username?.split(' ')[0] || 'Member'}
+                {(currentUser?.username?.split(' ')[0] || 'Member').length > 6
+                  ? (currentUser?.username?.split(' ')[0] || 'Member').substring(0, 6) + '...'
+                  : (currentUser?.username?.split(' ')[0] || 'Member')}
               </Text>
             </View>
           </View>
@@ -638,6 +640,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
           </View>
         </View>
 
+
         {/* SEARCH BAR */}
         <View style={styles.searchBarContainer}>
           <TouchableOpacity
@@ -656,195 +659,214 @@ export const HomeScreen = ({ navigation, route }: any) => {
           keyExtractor={(item) => item._id}
           renderItem={({ item }) => (
             <PostItem
-              item={item}
-              token={token}
-              currentUserId={currentUserId}
-              onAnswerSuccess={handleAnswerSuccess}
-              onOpenOptions={handleOpenOptions}
-              onPressUser={(userId: string) => {
-                if (userId === currentUserId) {
-                  navigation.navigate('Profile');
-                } else {
-                  navigation.navigate('PublicProfile', { userId });
-                }
-              }}
-            />
-          )}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
-          refreshing={refreshing}
-          onRefresh={onRefresh}
-          ListFooterComponent={
-            isLoading ? (
-              <View style={{ paddingVertical: 20 }}>
-                <ActivityIndicator size="large" color={Colors.primary} />
-              </View>
-            ) : null
-          }
-          ListHeaderComponent={
-            <View>
-              {/* COMMUNITY TOPICS */}
-              <View style={styles.communitySection}>
+            item={item}
+            token={token}
+            currentUserId={currentUserId}
+            onAnswerSuccess={handleAnswerSuccess}
+            onOpenOptions={handleOpenOptions}
+            onPressUser={(userId: string) => {
+              if (userId === currentUserId) {
+                navigation.navigate('Profile');
+              } else {
+                navigation.navigate('PublicProfile', { userId });
+              }
+            }}
+          />
+        )}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={Colors.primary}
+            colors={[Colors.primary]}
+          />
+        }
+        ListFooterComponent={
+          isLoading ? (
+            <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+              <SunFlowerLoading size={60} />
+            </View>
+          ) : null
+        }
+        ListHeaderComponent={
+          <View>
+            {/* COMMUNITY TOPICS */}
+            <View style={styles.communitySection}>
 
-                {isLoadingCommunity && communityTopics.length === 0 ? (
-                  <View>
-                    <View style={{ flexDirection: 'row', paddingLeft: 20, gap: 12 }}>
-                      {[1, 2, 3].map((_, i) => (
-                        <View key={i} style={[styles.communityCard, { backgroundColor: '#F3F4F6' }]}>
-                          <Skeleton width="100%" height={100} borderRadius={16} />
-                          <View style={{ padding: 12 }}>
-                            <Skeleton width="80%" height={16} borderRadius={4} style={{ marginBottom: 8 }} />
-                            <Skeleton width="40%" height={12} borderRadius={4} />
-                          </View>
+              {isLoadingCommunity && communityTopics.length === 0 ? (
+                <View>
+                  <View style={{ flexDirection: 'row', paddingLeft: 20, gap: 12 }}>
+                    {[1, 2, 3].map((_, i) => (
+                      <View key={i} style={[styles.communityCard, { backgroundColor: '#FFFBEB' }]}>
+                        <Skeleton width="100%" height={100} borderRadius={16} />
+                        <View style={{ padding: 12 }}>
+                          <Skeleton width="80%" height={16} borderRadius={4} style={{ marginBottom: 8 }} />
+                          <Skeleton width="40%" height={12} borderRadius={4} />
                         </View>
-                      ))}
-                    </View>
+                      </View>
+                    ))}
                   </View>
-                ) : communityTopics.length === 0 ? (
-                  <View style={styles.communityEmpty}>
-                    <View style={styles.communityEmptyIcon}>
-                      <Ionicons name="globe-outline" size={28} color={Colors.primary} />
-                    </View>
-                    <Text style={styles.communityEmptyTitle}>Chưa có topic nào</Text>
+                </View>
+              ) : communityTopics.length === 0 ? (
+                <View style={styles.communityEmpty}>
+                  <View style={styles.communityEmptyIcon}>
+                    <Ionicons name="globe-outline" size={28} color={Colors.primary} />
                   </View>
-                ) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityScroll}>
-                    {communityTopics.slice(0, 15).map((item, idx) => {
-                      const isMine = (item.creator_id?._id || item.creator_id) === currentUserId;
-                      if (item.item_type === 'folder') {
-                        return (
-                          <TouchableOpacity
-                            key={`folder-${idx}`}
-                            style={[styles.communityCard, { backgroundColor: '#FFFFFF', overflow: 'hidden', borderWidth: 1, borderColor: '#F1F5F9' }]}
-                            activeOpacity={0.8}
-                            onPress={() => {
+                  <Text style={styles.communityEmptyTitle}>Chưa có topic nào</Text>
+                </View>
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityScroll}>
+                  {communityTopics.slice(0, 15).map((item, idx) => {
+                    const isMine = (item.creator_id?._id || item.creator_id) === currentUserId;
+                    if (item.item_type === 'folder') {
+                      return (
+                        <TouchableOpacity
+                          key={`folder-${idx}`}
+                          style={[styles.communityCard, { backgroundColor: '#FFFFFF', overflow: 'hidden' }]}
+                          activeOpacity={0.8}
+                          onPress={() => {
+                            if (isMine) {
+                              showAlert('Thông tin', 'Đây là Thư mục của bạn!', 'success');
+                            } else if (item.is_cloned) {
+                              showAlert('Thông tin', 'Bạn đã sở hữu Thư mục này rồi! Hãy vào tab Học tập để xem nhé.', 'success');
+                            } else {
                               showAlert(
                                 'Lưu Thư mục?',
                                 `Chạm vào biểu tượng tải xuống bên cạnh tên Thư mục "${item.name}" để lưu toàn bộ ${item.topics.length} chủ đề về thư viện của bạn nhé!`,
                                 'success'
                               );
-                            }}
-                          >
-
-
-                            {/* Các ô tròn/vuông nhỏ chuyển động tông Nhẹ nhàng */}
-                            <Animated.View style={{
-                              position: 'absolute',
-                              width: 40, height: 40, borderRadius: 8,
-                              backgroundColor: Colors.primary + '10',
-                              top: 20, right: 40,
-                              transform: [{ rotate: spinInterpolation }, { scale: scaleInterpolation }]
-                            }} />
-                            <Animated.View style={{
-                              position: 'absolute',
-                              width: 25, height: 25, borderRadius: 12.5,
-                              backgroundColor: Colors.secondary + '15',
-                              bottom: 40, right: 60,
-                              transform: [{ translateY: moveInterpolation }]
-                            }} />
-                            <Animated.View style={{
-                              position: 'absolute',
-                              width: 15, height: 15, borderRadius: 3,
-                              backgroundColor: Colors.primary + '20',
-                              top: 60, right: 20,
-                              transform: [{ rotate: spinInterpolation }]
-                            }} />
-                            
-
-                            {((item.creator_id?._id || item.creator_id) === currentUserId) && (
-                              <View style={[styles.communityCardBadge, styles.badgeMine, { zIndex: 10 }]}>
-                                <Ionicons name="person" size={12} color="#000" />
-                                <Text style={[styles.communityCardBadgeText, { color: '#000' }]}>Của bạn</Text>
-                              </View>
-                            )}
-                            {(!isMine && item.is_cloned) && (
-                              <View style={[styles.communityCardBadge, styles.badgeSaved, { zIndex: 10 }]}>
-                                <Ionicons name="bookmark" size={12} color="#047857" />
-                                <Text style={[styles.communityCardBadgeText, { color: '#047857' }]}>Đã lưu</Text>
-                              </View>
-                            )}
-                            <View style={[styles.communityCardImg, { backgroundColor: Colors.primary + '15', justifyContent: 'center', alignItems: 'center', zIndex: 5 }]}>
-                              <Ionicons name="folder-open" size={48} color={Colors.primary} />
-                            </View>
-                            <View style={[styles.communityCardBody, { zIndex: 5 }]}>
-                              <View style={{ flex: 1 }}>
-                                <Text style={styles.communityCardName} numberOfLines={1}>{item.name}</Text>
-                                <Text style={[styles.communityCardCount, { color: Colors.primary, fontWeight: '700' }]}>
-                                  THƯ MỤC • {item.topics.length} Topic
-                                </Text>
-                              </View>
-                              
-                              {!isMine && (
-                                <TouchableOpacity
-                                  style={styles.saveIconButton}
-                                  onPress={() => handleCloneFolder(item._id)}
-                                  disabled={!!isCloningFolder}
-                                >
-                                  {isCloningFolder === item._id ? (
-                                    <ActivityIndicator size="small" color={Colors.primary} />
-                                  ) : (
-                                    <Ionicons name="cloud-download-outline" size={24} color={Colors.primary} />
-                                  )}
-                                </TouchableOpacity>
-                              )}
-                            </View>
-                          </TouchableOpacity>
-                        );
-                      }
-
-                      const topic = item;
-                      return (
-                        <TouchableOpacity
-                          key={`topic-${idx}`}
-                          style={[styles.communityCard, (topic.is_cloned || isMine) && { opacity: 0.95 }]}
-                          activeOpacity={0.8}
-                          onPress={() => {
-                            if (isMine) {
-                              showAlert('Thông tin', 'Đây là Topic của bạn!', 'success');
-                            } else if (topic.is_cloned) {
-                              navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: topic._id, title: topic.name } });
-                            } else {
-                              // Chuyển sang dùng confirm style của showAlert nếu có, hoặc giữ logic xác nhận
-                              showAlert(
-                                'Lưu Topic?',
-                                `Chạm vào biểu tượng tải xuống bên cạnh tên Topic "${topic.name}" để lưu về thư viện của bạn nhé!`,
-                                'success'
-                              );
                             }
                           }}
                         >
-                          {isMine && (
-                            <View style={[styles.communityCardBadge, styles.badgeMine]}>
-                              <Ionicons name="person" size={12} color="#000" />
-                              <Text style={[styles.communityCardBadgeText, { color: '#000' }]}>Của bạn</Text>
-                            </View>
-                          )}
-                          {!isMine && topic.is_cloned && (
-                            <View style={[styles.communityCardBadge, styles.badgeSaved]}>
+
+
+                          {/* Các ô tròn/vuông nhỏ chuyển động tông Nhẹ nhàng */}
+                          <Animated.View style={{
+                            position: 'absolute',
+                            width: 40, height: 40, borderRadius: 8,
+                            backgroundColor: Colors.primary + '10',
+                            top: 20, right: 40,
+                            transform: [{ rotate: spinInterpolation }, { scale: scaleInterpolation }]
+                          }} />
+                          <Animated.View style={{
+                            position: 'absolute',
+                            width: 25, height: 25, borderRadius: 12.5,
+                            backgroundColor: Colors.secondary + '15',
+                            bottom: 40, right: 60,
+                            transform: [{ translateY: moveInterpolation }]
+                          }} />
+                          <Animated.View style={{
+                            position: 'absolute',
+                            width: 15, height: 15, borderRadius: 3,
+                            backgroundColor: Colors.primary + '20',
+                            top: 60, right: 20,
+                            transform: [{ rotate: spinInterpolation }]
+                          }} />
+
+
+                          <View style={[styles.communityCardBadge, isMine ? styles.badgeMine : styles.badgeOther, { zIndex: 10 }]}>
+                            <Ionicons name={isMine ? "person" : "person-outline"} size={12} color={isMine ? "#000" : Colors.primary} />
+                            <Text style={[styles.communityCardBadgeText, { color: isMine ? "#000" : Colors.primary }]}>
+                              {isMine ? 'Của bạn' : (item.creator_id?.username?.length > 6 ? item.creator_id.username.substring(0, 6) + '...' : (item.creator_id?.username || 'Người dùng'))}
+                            </Text>
+                          </View>
+                          {(!isMine && item.is_cloned) && (
+                            <View style={[styles.communityCardBadge, styles.badgeSaved, { zIndex: 10, left: undefined, right: 12 }]}>
                               <Ionicons name="bookmark" size={12} color="#047857" />
                               <Text style={[styles.communityCardBadgeText, { color: '#047857' }]}>Đã lưu</Text>
                             </View>
                           )}
-
-                          {topic.image_url ? (
-                            <Image source={{ uri: topic.image_url }} style={styles.communityCardImg} />
-                          ) : (
-                            <View style={[styles.communityCardImg, styles.communityCardImgPlaceholder, { backgroundColor: getPlaceholderColor(topic.name) }]}>
-                              <Text style={styles.communityCardImgLetter}>{topic.name?.charAt(0)?.toUpperCase()}</Text>
-                            </View>
-                          )}
-                          <View style={styles.communityCardBody}>
+                          <View style={[styles.communityCardImg, { backgroundColor: Colors.primary + '15', justifyContent: 'center', alignItems: 'center', zIndex: 5 }]}>
+                            <Ionicons name="folder-open" size={48} color={Colors.primary} />
+                          </View>
+                          <View style={[styles.communityCardBody, { zIndex: 5 }]}>
                             <View style={{ flex: 1 }}>
-                              <Text style={styles.communityCardName} numberOfLines={1}>{topic.name}</Text>
-                              <Text style={styles.communityCardCount}>
-                                {topic.vocab_count || 0} từ • {topic.clone_count || 0} lưu
+                              <Text style={styles.communityCardName} numberOfLines={1}>{item.name}</Text>
+                              <Text style={[styles.communityCardCount, { color: Colors.primary, fontWeight: '700' }]}>
+                                THƯ MỤC • {item.topics.length} Topic
                               </Text>
                             </View>
 
+                            {!isMine && (
+                              <TouchableOpacity
+                                style={styles.saveIconButton}
+                                onPress={async () => {
+                                  if (item.is_cloned) {
+                                    showAlert('Thông tin', 'Bạn đã sở hữu thư mục này!', 'success');
+                                    return;
+                                  }
+                                  handleCloneFolder(item._id);
+                                }}
+                                disabled={!!isCloningFolder}
+                              >
+                                {isCloningFolder === item._id ? (
+                                  <ActivityIndicator size="small" color={Colors.secondary} />
+                                ) : (
+                                  <Ionicons name="cloud-download-outline" size={24} color={Colors.secondary} />
+                                )}
+                              </TouchableOpacity>
+                            )}
+                          </View>
+                        </TouchableOpacity>
+                      );
+                    }
+
+                    const topic = item;
+                    return (
+                      <TouchableOpacity
+                        key={`topic-${idx}`}
+                        style={[styles.communityCard, (topic.is_cloned || isMine) && { opacity: 0.95 }]}
+                        activeOpacity={0.8}
+                        onPress={() => {
+                          if (isMine) {
+                            showAlert('Thông tin', 'Đây là Topic của bạn!', 'success');
+                          } else if (topic.is_cloned) {
+                            navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: topic._id, title: topic.name } });
+                          } else {
+                            // Chuyển sang dùng confirm style của showAlert nếu có, hoặc giữ logic xác nhận
+                            showAlert(
+                              'Lưu Topic?',
+                              `Chạm vào biểu tượng tải xuống bên cạnh tên Topic "${topic.name}" để lưu về thư viện của bạn nhé!`,
+                              'success'
+                            );
+                          }
+                        }}
+                      >
+                        <View style={[styles.communityCardBadge, isMine ? styles.badgeMine : styles.badgeOther]}>
+                          <Ionicons name={isMine ? "person" : "person-outline"} size={12} color={isMine ? "#000" : Colors.primary} />
+                          <Text style={[styles.communityCardBadgeText, { color: isMine ? "#000" : Colors.primary }]}>
+                            {isMine ? 'Của bạn' : (topic.creator_id?.username?.length > 6 ? topic.creator_id.username.substring(0, 6) + '...' : (topic.creator_id?.username || 'Người dùng'))}
+                          </Text>
+                        </View>
+                        {!isMine && topic.is_cloned && (
+                          <View style={[styles.communityCardBadge, styles.badgeSaved, { left: undefined, right: 12 }]}>
+                            <Ionicons name="bookmark" size={12} color="#047857" />
+                            <Text style={[styles.communityCardBadgeText, { color: '#047857' }]}>Đã lưu</Text>
+                          </View>
+                        )}
+
+                        {topic.image_url ? (
+                          <Image source={{ uri: topic.image_url }} style={styles.communityCardImg} />
+                        ) : (
+                          <View style={[styles.communityCardImg, styles.communityCardImgPlaceholder, { backgroundColor: getPlaceholderColor(topic.name) }]}>
+                            <Text style={styles.communityCardImgLetter}>{topic.name?.charAt(0)?.toUpperCase()}</Text>
+                          </View>
+                        )}
+                        <View style={styles.communityCardBody}>
+                          <View style={{ flex: 1 }}>
+                            <Text style={styles.communityCardName} numberOfLines={1}>{topic.name}</Text>
+                            <Text style={styles.communityCardCount}>
+                              {topic.vocab_count || 0} từ • {topic.clone_count || 0} lưu
+                            </Text>
+                          </View>
+
+                          {!isMine && (
                             <TouchableOpacity
                               style={styles.saveIconButton}
                               onPress={async () => {
-                                if (isMine || topic.is_cloned) {
+                                if (topic.is_cloned) {
                                   showAlert('Thông tin', 'Bạn đã sở hữu topic này!', 'success');
                                   return;
                                 }
@@ -866,238 +888,247 @@ export const HomeScreen = ({ navigation, route }: any) => {
                               disabled={!!isCloningTopic}
                             >
                               {isCloningTopic === topic._id ? (
-                                <ActivityIndicator size="small" color={Colors.primary} />
+                                <ActivityIndicator size="small" color={Colors.secondary} />
                               ) : (
-                                <Ionicons name="cloud-download-outline" size={24} color={Colors.primary} />
+                                <Ionicons name="cloud-download-outline" size={24} color={Colors.secondary} />
                               )}
                             </TouchableOpacity>
-                          </View>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </ScrollView>
-                )}
-              </View>
+                          )}
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              )}
+            </View>
 
-              {/* ACTION BUTTONS GRID */}
-              <View style={styles.actionGrid}>
-                <View style={styles.actionLeftCol}>
-                  <TouchableOpacity
-                    style={styles.actionButton}
-                    activeOpacity={0.8}
-                    onPress={() => navigation.navigate('Stats')}
-                  >
-                    <View style={{ backgroundColor: '#F0F9FF', padding: 12, borderRadius: 16 }}>
-                      <Ionicons name="stats-chart" size={24} color="#0EA5E9" />
-                    </View>
-                    <Text style={styles.actionButtonText}>Stats</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.actionButton}
-                    activeOpacity={0.8}
-                    onPress={() => navigation.navigate('Shop')}
-                  >
-                    <View style={{ backgroundColor: '#F0FDF4', padding: 12, borderRadius: 16 }}>
-                      <Ionicons name="cart" size={24} color="#22C55E" />
-                    </View>
-                    <Text style={styles.actionButtonText}>Store</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.actionButton}
-                    activeOpacity={0.8}
-                    onPress={() => navigation.navigate('Leaderboard')}
-                  >
-                    <View style={{ backgroundColor: '#FFF7ED', padding: 12, borderRadius: 16 }}>
-                      <Ionicons name="trophy" size={24} color="#F59E0B" />
-                    </View>
-                    <Text style={styles.actionButtonText}>Rank</Text>
-                  </TouchableOpacity>
-                </View>
-
-                <Animated.View 
-                    style={[
-                        styles.goldButton, 
-                        goldenTimeCount > 0 && styles.goldButtonActive,
-                        { 
-                            padding: 0, 
-                            transform: [
-                                { scale: goldenTimeScale },
-                                { scale: goldenTimeCount > 0 ? pulseAnim : 1 }
-                            ] 
-                        }
-                    ]}
+            {/* ACTION BUTTONS SECTION */}
+            <View style={styles.actionNewContainer}>
+              {/* GOLD BUTTON (TOP) */}
+              <Animated.View
+                style={[
+                  styles.goldButtonSection,
+                  {
+                    transform: [
+                      { scale: goldenTimeScale },
+                      { scale: goldenTimeCount > 0 ? pulseAnim : 1 }
+                    ]
+                  }
+                ]}
+              >
+                <TouchableOpacity
+                  style={[
+                    styles.goldButtonBubble,
+                    goldenTimeCount > 0 && styles.goldButtonActive
+                  ]}
+                  activeOpacity={0.8}
+                  onPressIn={handleGoldenTimePressIn}
+                  onPressOut={handleGoldenTimePressOut}
+                  onPress={() => {
+                    if (goldenTimeCount > 0) {
+                      navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
+                    } else {
+                      navigation.navigate('Learn');
+                    }
+                  }}
                 >
-                  <TouchableOpacity
-                    style={{ flex: 1, width: '100%', justifyContent: 'center', alignItems: 'center', padding: 24 }}
-                    activeOpacity={0.8}
-                    onPressIn={handleGoldenTimePressIn}
-                    onPressOut={handleGoldenTimePressOut}
-                    onPress={() => {
-                      if (goldenTimeCount > 0) {
-                        navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
-                      } else {
-                        navigation.navigate('Learn');
-                      }
-                    }}
-                  >
-                    <Ionicons 
-                      name={goldenTimeCount > 0 ? "flash" : (vocabStats?.learnedCount > 0 ? "flash" : "flash-outline")} 
-                      size={44} 
-                      color="#FFD600" 
+                  <View style={styles.goldMascotWrapper}>
+                    <Image 
+                      source={require('../../../assets/pointbottomright.png')}
+                      style={styles.goldMascot}
+                      resizeMode="contain"
                     />
-                    <Text style={[styles.goldButtonText, (goldenTimeCount > 0 || vocabStats?.learnedCount > 0) && { color: '#000000' }]}>
+                  </View>
+                  
+                  <View style={styles.goldTextWrapper}>
+                    <Text style={styles.goldButtonText}>
                       {goldenTimeCount > 0
                         ? `${goldenTimeCount} từ`
-                        : (vocabStats?.learnedCount > 0 ? 'Đã ôn tập' : 'Chưa có từ')}
+                        : (vocabStats?.learnedCount > 0 ? 'Học mới' : 'Chưa có từ')}
                     </Text>
-                    <Text style={[styles.goldButtonSub, (goldenTimeCount > 0 || vocabStats?.learnedCount > 0) && { color: '#000000' }]}>
+                    <Text style={styles.goldButtonSub}>
                       {goldenTimeCount > 0
                         ? 'Đến lúc ôn tập!'
                         : (vocabStats?.learnedCount > 0
                           ? (vocabStats?.next_golden_time
-                            ? `Lần tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}`
+                            ? `Lần ôn tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}`
                             : 'Hoàn thành rồi!')
                           : 'Hãy học từ vựng trước')
                       }
                     </Text>
-                  </TouchableOpacity>
-                </Animated.View>
+                  </View>
+                </TouchableOpacity>
+              </Animated.View>
+
+              {/* ACTION BUTTONS ROW (BOTTOM) */}
+              <View style={styles.actionButtonsRow}>
+                <TouchableOpacity
+                  style={styles.quickActionItem}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('Stats')}
+                >
+                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#F0F9FF' }]}>
+                    <Ionicons name="stats-chart" size={22} color="#0EA5E9" />
+                  </View>
+                  <Text style={styles.quickActionItemText}>Stats</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.quickActionItem}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('Shop')}
+                >
+                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#F0FDF4' }]}>
+                    <Ionicons name="cart" size={22} color="#22C55E" />
+                  </View>
+                  <Text style={styles.quickActionItemText}>Store</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.quickActionItem}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('Leaderboard')}
+                >
+                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#FFF7ED' }]}>
+                    <Ionicons name="trophy" size={22} color="#F59E0B" />
+                  </View>
+                  <Text style={styles.quickActionItemText}>Rank</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* AI FLASHCARDS BANNER */}
+            <View style={styles.aiFlashcardContainer}>
+              <View style={styles.aiHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <View>
+                    <Text style={styles.aiTitle}>Gợi ý từ vựng</Text>
+                    <Text style={{ fontSize: 10, color: Colors.textSecondary, marginTop: 1, fontWeight: '500' }}>(Nghĩa có thể k chính xác)</Text>
+                  </View>
+                </View>
+                <TouchableOpacity
+                  onPress={() => fetchAiFlashcards(true)}
+                  disabled={isAiLoading}
+                  style={styles.aiReloadBtn}
+                >
+                  <Ionicons
+                    name="refresh"
+                    size={16}
+                    color={isAiLoading ? '#ccc' : Colors.black}
+                    style={isAiLoading ? { opacity: 0.5 } : {}}
+                  />
+                  <Text style={[styles.aiReloadText, isAiLoading && { color: '#ccc' }]}>Làm mới</Text>
+                </TouchableOpacity>
               </View>
 
-              {/* AI FLASHCARDS BANNER */}
-              <View style={styles.aiFlashcardContainer}>
-                <View style={styles.aiHeader}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <View>
-                      <Text style={styles.aiTitle}>Gợi ý từ vựng</Text>
-                      <Text style={{ fontSize: 10, color: Colors.textSecondary, marginTop: 1, fontWeight: '500' }}>(Nghĩa có thể k chính xác)</Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity
-                    onPress={() => fetchAiFlashcards(true)}
-                    disabled={isAiLoading}
-                    style={styles.aiReloadBtn}
-                  >
-                    <Ionicons
-                      name="refresh"
-                      size={16}
-                      color={isAiLoading ? '#ccc' : Colors.black}
-                      style={isAiLoading ? { opacity: 0.5 } : {}}
-                    />
-                    <Text style={[styles.aiReloadText, isAiLoading && { color: '#ccc' }]}>Làm mới</Text>
-                  </TouchableOpacity>
+              {isAiLoading && aiFlashcards.length === 0 ? (
+                <View style={{ marginVertical: 35, alignItems: 'center' }}>
+                  <SunFlowerLoading size={40} />
+                  <Text style={{ fontSize: 12, color: Colors.textSecondary, marginTop: 8 }}>Đang khởi động hệ thống AI...</Text>
                 </View>
+              ) : (
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
+                  {aiFlashcards.map((fc, idx) => (
+                    <View key={idx} style={styles.aiFlashcardItem}>
+                      <View style={styles.fcHeader}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.fcWordEn} numberOfLines={1}>{fc.target_word}</Text>
+                          <Text style={styles.fcPronunciation}>
+                            {fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text>
+                          </Text>
+                        </View>
+                        <View style={{ flexDirection: 'row', gap: 6 }}>
+                          <TouchableOpacity
+                            style={styles.fcSpeakBtn}
+                            onPress={() => speak(fc.target_word)}
+                          >
+                            <Ionicons name="volume-medium-outline" size={20} color={Colors.primary} />
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.fcAddBtn}
+                            onPress={() => {
+                              setSelectedAiWord({
+                                targetWord: fc.target_word,
+                                nativeMeaning: fc.native_meaning,
+                                type: fc.type,
+                                pronunciation: fc.pronunciation,
+                                exampleTarget: fc.example_target,
+                                exampleNative: fc.example_native,
+                                relatedForms: Array.isArray(fc.related_forms) ? fc.related_forms.join(', ') : fc.related_forms
+                              });
+                              setSaveVocabModalVisible(true);
+                            }}
+                          >
+                            <Ionicons name="add" size={24} color="#FFF" />
+                          </TouchableOpacity>
+                        </View>
+                      </View>
 
-                {isAiLoading && aiFlashcards.length === 0 ? (
-                  <View style={{ marginVertical: 35, alignItems: 'center' }}>
-                    <SunFlowerLoading size={40} />
-                    <Text style={{ fontSize: 12, color: Colors.textSecondary, marginTop: 8 }}>Đang khởi động hệ thống AI...</Text>
-                  </View>
-                ) : (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.aiFlashcardScroll}>
-                    {aiFlashcards.map((fc, idx) => (
-                      <View key={idx} style={styles.aiFlashcardItem}>
-                        <View style={styles.fcHeader}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={styles.fcWordEn} numberOfLines={1}>{fc.target_word}</Text>
-                            <Text style={styles.fcPronunciation}>
-                              {fc.pronunciation} <Text style={styles.fcType}>({fc.type})</Text>
+                      <View style={styles.fcDivider} />
+
+                      <View style={styles.fcSection}>
+                        <Ionicons name="language" size={14} color="#1E88E5" />
+                        <View style={{ flex: 1, marginLeft: 8 }}>
+                          <Text style={styles.fcSectionLabel}>Nghĩa phổ biến</Text>
+                          <Text style={styles.fcWordVi}>{fc.native_meaning}</Text>
+                        </View>
+                      </View>
+
+                      {!!fc.example_target && (
+                        <View style={styles.fcSection}>
+                          <Ionicons name="chatbubbles-outline" size={14} color="#8E24AA" />
+                          <View style={{ flex: 1, marginLeft: 8 }}>
+                            <Text style={styles.fcSectionLabel}>Ví dụ</Text>
+                            <Text style={styles.fcExample}>{fc.example_target}</Text>
+                            {!!fc.example_native && (
+                              <Text style={styles.fcExampleVi}>
+                                {fc.example_native}
+                              </Text>
+                            )}
+                          </View>
+                        </View>
+                      )}
+
+                      {isContentValid(fc.synonyms_list) && (
+                        <View style={styles.fcSection}>
+                          <Ionicons name="layers-outline" size={14} color="#059669" />
+                          <View style={{ flex: 1, marginLeft: 8 }}>
+                            <Text style={styles.fcSectionLabel}>Từ liên quan (Đồng nghĩa)</Text>
+                            <Text style={styles.fcRelated}>
+                              {Array.isArray(fc.synonyms_list) ? fc.synonyms_list.join(', ') : fc.synonyms_list}
                             </Text>
                           </View>
-                          <View style={{ flexDirection: 'row', gap: 6 }}>
-                            <TouchableOpacity
-                              style={styles.fcSpeakBtn}
-                              onPress={() => speak(fc.target_word)}
-                            >
-                              <Ionicons name="volume-medium-outline" size={20} color={Colors.primary} />
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                              style={styles.fcAddBtn}
-                              onPress={() => {
-                                setSelectedAiWord({
-                                  targetWord: fc.target_word,
-                                  nativeMeaning: fc.native_meaning,
-                                  type: fc.type,
-                                  pronunciation: fc.pronunciation,
-                                  exampleTarget: fc.example_target,
-                                  exampleNative: fc.example_native,
-                                  relatedForms: Array.isArray(fc.related_forms) ? fc.related_forms.join(', ') : fc.related_forms
-                                });
-                                setSaveVocabModalVisible(true);
-                              }}
-                            >
-                              <Ionicons name="add" size={24} color="#FFF" />
-                            </TouchableOpacity>
-                          </View>
                         </View>
+                      )}
 
-                        <View style={styles.fcDivider} />
-
+                      {isContentValid(fc.related_forms) && (
                         <View style={styles.fcSection}>
-                          <Ionicons name="language" size={14} color="#1E88E5" />
+                          <Ionicons name="git-network-outline" size={14} color="#F57C00" />
                           <View style={{ flex: 1, marginLeft: 8 }}>
-                            <Text style={styles.fcSectionLabel}>Nghĩa phổ biến</Text>
-                            <Text style={styles.fcWordVi}>{fc.native_meaning}</Text>
+                            <Text style={styles.fcSectionLabel}>Họ từ</Text>
+                            <Text style={styles.fcRelated}>
+                              {Array.isArray(fc.related_forms) ? fc.related_forms.join(', ') : fc.related_forms}
+                            </Text>
                           </View>
                         </View>
-
-                        {!!fc.example_target && (
-                          <View style={styles.fcSection}>
-                            <Ionicons name="chatbubbles-outline" size={14} color="#8E24AA" />
-                            <View style={{ flex: 1, marginLeft: 8 }}>
-                              <Text style={styles.fcSectionLabel}>Ví dụ</Text>
-                              <Text style={styles.fcExample}>{fc.example_target}</Text>
-                              {!!fc.example_native && (
-                                <Text style={styles.fcExampleVi}>
-                                  {fc.example_native}
-                                </Text>
-                              )}
-                            </View>
-                          </View>
-                        )}
-
-                        {isContentValid(fc.synonyms_list) && (
-                          <View style={styles.fcSection}>
-                            <Ionicons name="layers-outline" size={14} color="#059669" />
-                            <View style={{ flex: 1, marginLeft: 8 }}>
-                              <Text style={styles.fcSectionLabel}>Từ liên quan (Đồng nghĩa)</Text>
-                              <Text style={styles.fcRelated}>
-                                {Array.isArray(fc.synonyms_list) ? fc.synonyms_list.join(', ') : fc.synonyms_list}
-                              </Text>
-                            </View>
-                          </View>
-                        )}
-
-                        {isContentValid(fc.related_forms) && (
-                          <View style={styles.fcSection}>
-                            <Ionicons name="git-network-outline" size={14} color="#F57C00" />
-                            <View style={{ flex: 1, marginLeft: 8 }}>
-                              <Text style={styles.fcSectionLabel}>Họ từ</Text>
-                              <Text style={styles.fcRelated}>
-                                {Array.isArray(fc.related_forms) ? fc.related_forms.join(', ') : fc.related_forms}
-                              </Text>
-                            </View>
-                          </View>
-                        )}
-                      </View>
-                    ))}
-                  </ScrollView>
-                )}
-              </View>
-
-              {/* HORIZONTAL LINE SEPARATOR */}
-              <View style={{ height: 2, backgroundColor: '#E5E7EB', marginHorizontal: 20, marginTop: 8, marginBottom: 24 }} />
+                      )}
+                    </View>
+                  ))}
+                </ScrollView>
+              )}
             </View>
-          }
-          ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Ionicons name="folder-open-outline" size={60} color="#E0E0E0" />
-              <Text style={styles.emptyTitle}>Chưa có bài viết nào</Text>
-              <Text style={styles.emptySub}>Không còn gì để xem ở mục này cả!</Text>
-            </View>
-          }
+
+            {/* HORIZONTAL LINE SEPARATOR */}
+            <View style={{ height: 2, backgroundColor: '#E5E7EB', marginHorizontal: 20, marginTop: 8, marginBottom: 24 }} />
+          </View>
+        }
+        ListEmptyComponent={
+          <View style={styles.emptyContainer}>
+            <Ionicons name="folder-open-outline" size={60} color="#E0E0E0" />
+            <Text style={styles.emptyTitle}>Chưa có bài viết nào</Text>
+            <Text style={styles.emptySub}>Không còn gì để xem ở mục này cả!</Text>
+          </View>
+        }
         />
 
         <Modal
@@ -1179,50 +1210,50 @@ export const HomeScreen = ({ navigation, route }: any) => {
         </Modal>
 
         <Modal visible={showOptionsModal} transparent animationType="fade">
-        <TouchableOpacity style={[styles.modalOverlay, { justifyContent: 'center', alignItems: 'center' }]} activeOpacity={1} onPress={() => setShowOptionsModal(false)}>
-          <View style={[styles.optionsModalContent, { padding: 0, overflow: 'hidden' }]}>
-            <View style={{ padding: 20, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827' }}>Thêm topic</Text>
+          <TouchableOpacity style={[styles.modalOverlay, { justifyContent: 'center', alignItems: 'center' }]} activeOpacity={1} onPress={() => setShowOptionsModal(false)}>
+            <View style={[styles.optionsModalContent, { padding: 0, overflow: 'hidden' }]}>
+              <View style={{ padding: 20, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' }}>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827' }}>Thêm topic</Text>
+              </View>
+
+              <TouchableOpacity style={styles.menuOptionItem} onPress={() => { setShowOptionsModal(false); setImportModalVisible(true); }}>
+                <View style={[styles.menuOptionIcon, { backgroundColor: '#EEF2FF' }]}><Ionicons name="download-outline" size={22} color="#4F46E5" /></View>
+                <View>
+                  <Text style={styles.menuOptionTitle}>Nhập mã chia sẻ</Text>
+                  <Text style={styles.menuOptionDesc}>Sử dụng mã từ cộng đồng</Text>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={styles.menuOptionItem} onPress={handlePickAndProcessFile}>
+                <View style={[styles.menuOptionIcon, { backgroundColor: '#FFF7ED' }]}><Ionicons name="document-text-outline" size={22} color="#F59E0B" /></View>
+                <View>
+                  <Text style={styles.menuOptionTitle}>Học từ tài liệu</Text>
+                  <Text style={styles.menuOptionDesc}>Trích xuất từ vựng từ PDF/Word</Text>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity style={[styles.menuOptionItem, { borderBottomWidth: 0 }]} onPress={() => { setShowOptionsModal(false); navigation.navigate('CreateTopic'); }}>
+                <View style={[styles.menuOptionIcon, { backgroundColor: '#F0FDF4' }]}><Ionicons name="create-outline" size={22} color="#10B981" /></View>
+                <View>
+                  <Text style={styles.menuOptionTitle}>Tự soạn Topic</Text>
+                  <Text style={styles.menuOptionDesc}>Tự tay tạo chủ đề mới</Text>
+                </View>
+              </TouchableOpacity>
             </View>
-            
-            <TouchableOpacity style={styles.menuOptionItem} onPress={() => { setShowOptionsModal(false); setImportModalVisible(true); }}>
-              <View style={[styles.menuOptionIcon, { backgroundColor: '#EEF2FF' }]}><Ionicons name="download-outline" size={22} color="#4F46E5" /></View>
-              <View>
-                <Text style={styles.menuOptionTitle}>Nhập mã chia sẻ</Text>
-                <Text style={styles.menuOptionDesc}>Sử dụng mã từ cộng đồng</Text>
-              </View>
-            </TouchableOpacity>
+          </TouchableOpacity>
+        </Modal>
 
-            <TouchableOpacity style={styles.menuOptionItem} onPress={handlePickAndProcessFile}>
-              <View style={[styles.menuOptionIcon, { backgroundColor: '#FFF7ED' }]}><Ionicons name="document-text-outline" size={22} color="#F59E0B" /></View>
-              <View>
-                <Text style={styles.menuOptionTitle}>Học từ tài liệu</Text>
-                <Text style={styles.menuOptionDesc}>Trích xuất từ vựng từ PDF/Word</Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity style={[styles.menuOptionItem, { borderBottomWidth: 0 }]} onPress={() => { setShowOptionsModal(false); navigation.navigate('CreateTopic'); }}>
-              <View style={[styles.menuOptionIcon, { backgroundColor: '#F0FDF4' }]}><Ionicons name="create-outline" size={22} color="#10B981" /></View>
-              <View>
-                <Text style={styles.menuOptionTitle}>Tự soạn Topic</Text>
-                <Text style={styles.menuOptionDesc}>Tự tay tạo chủ đề mới</Text>
-              </View>
-            </TouchableOpacity>
+        <Modal visible={isProcessingFile} transparent>
+          <View style={[styles.modalOverlay, { justifyContent: 'center', alignItems: 'center' }]}>
+            <View style={[styles.optionsModalContent, { alignItems: 'center', padding: 30 }]}>
+              <SunFlowerLoading size={80} />
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 20 }}>AI đang quét tài liệu...</Text>
+              <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 8, textAlign: 'center' }}>Hệ thống đang trích xuất 30 từ vựng quan trọng nhất.</Text>
+            </View>
           </View>
-        </TouchableOpacity>
-      </Modal>
+        </Modal>
 
-      <Modal visible={isProcessingFile} transparent>
-        <View style={[styles.modalOverlay, { justifyContent: 'center', alignItems: 'center' }]}>
-          <View style={[styles.optionsModalContent, { alignItems: 'center', padding: 30 }]}>
-            <SunFlowerLoading size={80} />
-            <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 20 }}>AI đang quét tài liệu...</Text>
-            <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 8, textAlign: 'center' }}>Hệ thống đang trích xuất 30 từ vựng quan trọng nhất.</Text>
-          </View>
-        </View>
-      </Modal>
-
-      <Modal visible={isImportModalVisible} transparent animationType="fade">
+        <Modal visible={isImportModalVisible} transparent animationType="fade">
           <View style={styles.modalOverlay}>
             <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}
               style={{ backgroundColor: Colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, minHeight: 250 }}>
@@ -1303,16 +1334,15 @@ const getStyles = (Colors: any) => StyleSheet.create({
   avatarBtn: { width: 46, height: 46, justifyContent: 'center', alignItems: 'center' },
   // headerAvatar removed here (was line 984) to fix duplicate key error
   createPostBtn: {
-    padding: 8,
+    width: 50,
+    height: 50,
     backgroundColor: '#FFFFFF',
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#F1F3F5',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    borderBottomWidth: 4,
+    borderColor: '#E2E8F0',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   newHeader: {
     paddingHorizontal: 20,
@@ -1366,7 +1396,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#F1F3F5',
+    borderBottomWidth: 4,
+    borderColor: '#E2E8F0',
     position: 'relative',
   },
   badge: {
@@ -1399,43 +1430,40 @@ const getStyles = (Colors: any) => StyleSheet.create({
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 16,
     paddingVertical: 15,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#F1F3F5',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
+    borderColor: '#E2E8F0',
   },
   searchText: {
     fontSize: 15,
     fontWeight: '500',
     marginLeft: 10,
   },
-  actionGrid: {
+  actionNewContainer: {
     paddingHorizontal: 20,
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
+    marginTop: 10,
     marginBottom: 24,
+    gap: 16,
   },
-  actionLeftCol: {
-    flex: 1.0,
-    gap: 12,
+  goldButtonSection: {
+    width: '100%',
+    paddingTop: 20, // Space for mascot
   },
-  goldButton: {
-    flex: 1.3,
+  goldButtonBubble: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 2,
     borderColor: '#F1F5F9',
     ...Shadows.standard,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    position: 'relative',
+    minHeight: 110,
   },
   goldButtonActive: {
     backgroundColor: '#FFFBEB',
@@ -1446,10 +1474,50 @@ const getStyles = (Colors: any) => StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
   },
+  goldMascotWrapper: {
+    position: 'absolute',
+    left: -5,
+    top: -55,
+    zIndex: 10,
+  },
+  goldMascot: {
+    width: 130,
+    height: 130,
+  },
+  goldTextWrapper: {
+    marginLeft: 110, // Space to avoid overlap with mascot
+    flex: 1,
+  },
+  actionButtonsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    width: '100%',
+  },
+  quickActionItem: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderBottomWidth: 3,
+    borderColor: '#E2E8F0',
+  },
+  quickActionItemIcon: {
+    padding: 8,
+    borderRadius: 12,
+    marginBottom: 4,
+  },
+  quickActionItemText: {
+    fontFamily: 'NotoSans_700Bold',
+    fontSize: 13,
+    color: '#334155',
+  },
   goldButtonText: {
     fontFamily: 'NotoSans_900Black',
     fontSize: 26,
-    marginTop: 8,
+    marginTop: 2,
     color: '#1E293B',
     letterSpacing: -0.5,
   },
@@ -1464,17 +1532,18 @@ const getStyles = (Colors: any) => StyleSheet.create({
   actionButton: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
-    padding: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#F1F3F5',
+    borderColor: '#F1F5F9',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
     elevation: 2,
-    height: 68,
+    minHeight: 76,
   },
   actionButtonText: {
     fontFamily: 'NotoSans_700Bold',
@@ -1498,8 +1567,9 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     marginRight: 24,
-    borderWidth: 1,
-    borderColor: '#F1F3F5',
+    borderWidth: 2,
+    borderBottomWidth: 6,
+    borderColor: '#E2E8F0',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.05,
@@ -1584,6 +1654,11 @@ const getStyles = (Colors: any) => StyleSheet.create({
   badgeSaved: {
     backgroundColor: '#ECFDF5',
     borderColor: '#D1FAE5',
+    borderWidth: 1,
+  },
+  badgeOther: {
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderColor: '#E2E8F0',
     borderWidth: 1,
   },
   communityEmpty: {
@@ -1941,13 +2016,14 @@ const getStyles = (Colors: any) => StyleSheet.create({
     width: 280,
     borderRadius: 24,
     padding: 18,
-    borderWidth: 1,
-    borderColor: '#F1F3F5',
+    borderWidth: 2,
+    borderBottomWidth: 6,
+    borderColor: '#E2E8F0',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.04,
-    shadowRadius: 12,
-    elevation: 3,
+    shadowRadius: 8,
+    elevation: 2,
     marginRight: 12,
     overflow: 'hidden',
   },

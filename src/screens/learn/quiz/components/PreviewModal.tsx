@@ -25,7 +25,7 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
 }) => {
   return (
     <View style={[styles.container, { backgroundColor: '#F8FAFC' }]}>
-      <View style={[styles.header, { paddingBottom: 10, marginBottom: 8 }]}>
+      <View style={[styles.header, { paddingBottom: 10, marginBottom: 8, justifyContent: 'center' }]}>
         <View style={styles.previewStepInfo}>
           <View style={styles.previewStepIcon}>
             <Ionicons name="book-outline" size={24} color={Colors.primary} />
@@ -130,7 +130,6 @@ export const PreviewModal: React.FC<PreviewModalProps> = ({
           activeOpacity={0.8}
         >
           <Text style={styles.previewStartBtnText}>BẮT ĐẦU HỌC NGAY</Text>
-          <Ionicons name="arrow-forward" size={20} color="#fff" style={{ marginLeft: 10 }} />
         </TouchableOpacity>
       </View>
     </View>

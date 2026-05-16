@@ -2,16 +2,38 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { SunFlowerLoading } from '../components/common/SunFlowerLoading';
 
 interface LoadingContextType {
-  setIsLoading: (loading: boolean) => void;
+  isLoading: boolean;
+  setIsLoading: (loading: boolean, minDelay?: number) => void;
 }
 
 const LoadingContext = createContext<LoadingContextType | undefined>(undefined);
 
 export const LoadingProvider = ({ children, disabled = false }: { children: ReactNode, disabled?: boolean }) => {
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoadingState] = useState(false);
+  const loadingStartTime = React.useRef<number>(0);
+  const currentMinDelay = React.useRef<number>(5000);
+
+  const setIsLoading = React.useCallback((loading: boolean, minDelay: number = 5000) => {
+    if (loading) {
+      loadingStartTime.current = Date.now();
+      currentMinDelay.current = minDelay;
+      setIsLoadingState(true);
+    } else {
+      const elapsed = Date.now() - loadingStartTime.current;
+      const remaining = Math.max(0, currentMinDelay.current - elapsed);
+      
+      if (remaining > 0) {
+        setTimeout(() => {
+          setIsLoadingState(false);
+        }, remaining);
+      } else {
+        setIsLoadingState(false);
+      }
+    }
+  }, []);
 
   return (
-    <LoadingContext.Provider value={{ setIsLoading }}>
+    <LoadingContext.Provider value={{ isLoading, setIsLoading }}>
       {children}
       {isLoading && !disabled && <SunFlowerLoading fullScreen={true} />}
     </LoadingContext.Provider>

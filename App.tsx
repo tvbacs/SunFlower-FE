@@ -50,6 +50,12 @@ axios.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
+      // Don't show global session expired alert for login/register screens
+      const url = error.config?.url || '';
+      if (url.includes('/auth/login') || url.includes('/auth/register')) {
+        return Promise.reject(error);
+      }
+
       if (!isAuthAlertShowing) {
         isAuthAlertShowing = true;
         const authStore = useAuthStore.getState();

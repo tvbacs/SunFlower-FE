@@ -5,10 +5,10 @@
     "version": "1.0.0",
     "scheme": "sunflower-app",
     "orientation": "portrait",
-    "icon": "./assets/logosf.png",
+    "icon": "./assets/welcome.jpg",
     "userInterfaceStyle": "light",
     "splash": {
-      "image": "./assets/splash-icon.png",
+      "image": "./assets/welcome.jpg",
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
@@ -24,8 +24,8 @@
     "android": {
       "package": "com.truongvietbac.sunflower",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/logosf.png",
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/welcome.jpg",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },

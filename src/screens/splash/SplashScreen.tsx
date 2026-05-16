@@ -1,8 +1,7 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, Easing } from 'react-native';
+import { View, StyleSheet, Animated, Easing, Image } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAudioPlayer } from 'expo-audio';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -13,7 +12,7 @@ export const SplashScreen = ({ navigation }: any) => {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.5)).current;
   const rotation = useRef(new Animated.Value(0)).current;
-  const player = useAudioPlayer(require('../../../assets/splasgsound.wav'));
+  const player = useAudioPlayer(require('../../../assets/sounds/splasgsound.wav'));
 
   useEffect(() => {
     if (player) {
@@ -39,17 +38,7 @@ export const SplashScreen = ({ navigation }: any) => {
       })
     ]).start();
 
-    // Loop for spinning flower
-    Animated.loop(
-      Animated.timing(rotation, {
-        toValue: 1,
-        duration: 4000,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      })
-    ).start();
-
-  }, [fadeAnim, scaleAnim, rotation, player]);
+  }, [fadeAnim, scaleAnim, player]);
 
   const rotate = rotation.interpolate({
     inputRange: [0, 1],
@@ -68,12 +57,19 @@ export const SplashScreen = ({ navigation }: any) => {
         ]}
       >
         <View style={styles.iconContainer}>
-          <Animated.View style={{ transform: [{ rotate }] }}>
-            <Ionicons name="flower" size={110} color="#FFB800" />
-          </Animated.View>
+          <Image 
+            source={require('../../../assets/welcome.png')} 
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
         </View>
-        <Text style={styles.appName}>SunFlower</Text>
-        <Text style={styles.tagline}>Learn & Connect</Text>
+        <Text style={styles.welcomeText}>WELCOME TO</Text>
+        <Text style={styles.appName}>sunflower</Text>
+        <View style={styles.taglineBox}>
+          <View style={styles.line} />
+          <Text style={styles.tagline}>Learn & Connect</Text>
+          <View style={styles.line} />
+        </View>
       </Animated.View>
     </SafeAreaView>
   );
@@ -92,33 +88,53 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   iconContainer: {
     backgroundColor: '#FFFFFF',
-    width: 170,
-    height: 170,
-    borderRadius: 85,
+    width: 280,
+    height: 280,
+    borderRadius: 56,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 15,
-    elevation: 10,
+    marginBottom: 40,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 16 },
+    shadowOpacity: 0.15,
+    shadowRadius: 24,
+    elevation: 20,
+    overflow: 'hidden',
   },
-  appName: {
-    fontSize: 44,
-    fontWeight: '900',
-    color: Colors.primary,
-    letterSpacing: 3,
-    textShadowColor: 'rgba(0, 0, 0, 0.4)',
-    textShadowOffset: { width: 0, height: 3 },
-    textShadowRadius: 8,
+  logoImage: {
+    width: '100%',
+    height: '100%',
+  },
+  welcomeText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#94A3B8',
+    letterSpacing: 4,
     marginBottom: 8,
   },
+  appName: {
+    fontSize: 52,
+    fontWeight: '900',
+    color: Colors.primary,
+    letterSpacing: -1,
+    marginBottom: 16,
+  },
+  taglineBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  line: {
+    width: 20,
+    height: 2,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 1,
+  },
   tagline: {
-    fontSize: 16,
+    fontSize: 12,
     color: '#64748B',
-    fontWeight: '600',
-    letterSpacing: 2,
+    fontWeight: '700',
+    letterSpacing: 3,
     textTransform: 'uppercase',
   }
 });

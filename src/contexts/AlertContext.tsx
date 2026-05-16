@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState } from 'react';
 import { CustomSuccessModal } from '../components/CustomSuccessModal';
 
 export interface AlertContextProps {
-  showAlert: (title: string, message: string, type?: 'success' | 'error' | 'info', onConfirm?: () => void, onCancel?: () => void) => void;
+  showAlert: (title: string, message: string | React.ReactNode, type?: 'success' | 'error' | 'info', onConfirm?: () => void, onCancel?: () => void) => void;
 }
 
 export const AlertContext = createContext<AlertContextProps>({
@@ -15,7 +15,7 @@ export const AlertProvider = ({ children }: { children: React.ReactNode }) => {
   const [config, setConfig] = useState<{
     visible: boolean;
     title: string;
-    message: string;
+    message: string | React.ReactNode;
     type: 'success' | 'error' | 'info';
     onConfirm: () => void;
     onCancel?: () => void;
@@ -28,9 +28,9 @@ export const AlertProvider = ({ children }: { children: React.ReactNode }) => {
     onCancel: undefined,
   });
 
-  const showAlert = (title: string, message: string, type: 'success' | 'error' | 'info' = 'success', onConfirm?: () => void, onCancel?: () => void) => {
+  const showAlert = (title: string, message: string | React.ReactNode, type: 'success' | 'error' | 'info' = 'success', onConfirm?: () => void, onCancel?: () => void) => {
     // Tẩy xóa emoji tên lửa nếu có
-    const cleanMessage = message.replace(/🚀\s*/g, '');
+    const cleanMessage = message;
     const cleanTitle = title.replace(/🚀\s*/g, '');
 
     setConfig({

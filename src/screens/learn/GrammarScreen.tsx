@@ -1,7 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useState, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import { useAuthStore } from '../../store/authStore';
@@ -18,6 +18,7 @@ export const GrammarScreen = () => {
 
   const [grammarTypes, setGrammarTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const token = useAuthStore(state => state.token);
   const navigation = useNavigation<any>();
 
@@ -38,6 +39,12 @@ export const GrammarScreen = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchGrammarTypes();
+    setRefreshing(false);
   };
 
   const navigateToLesson = (topicName: string) => {
@@ -82,8 +89,7 @@ export const GrammarScreen = () => {
           
           {loading ? (
             <View style={styles.centered}>
-              <SunFlowerLoading size={60} />
-              <Text style={{ marginTop: 15, color: Colors.textSecondary, fontWeight: '600' }}>Đang tải chủ đề...</Text>
+              <SunFlowerLoading size={100} message="Đang tải chủ đề..." />
             </View>
           ) : (
             <FlatList
@@ -92,6 +98,14 @@ export const GrammarScreen = () => {
               renderItem={renderItem}
               contentContainerStyle={styles.listContainer}
               showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor="#FFD600"
+                  colors={['#FFD600']}
+                />
+              }
             />
           )}
         </View>

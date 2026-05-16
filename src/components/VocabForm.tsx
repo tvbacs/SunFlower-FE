@@ -242,7 +242,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
             • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>=</Text> cho từ đồng nghĩa (VD: car = auto)
           </Text>
           <Text style={styles.instructionText}>
-            • Nhập từ và nghĩa rồi nhấn <Text style={{ fontWeight: 'bold', color: Colors.primary }}>Điền tự động</Text> nhé
+            • Dùng <Text style={{ fontWeight: 'bold', color: Colors.primary }}>Điền tự động</Text> để AI hỗ trợ bạn nhé
           </Text>
         </View>
       </View>
@@ -389,7 +389,7 @@ export const VocabForm = ({ data, onChange, onSave, onDelete, isSaving, showSave
       <Text style={styles.label}>Ghi chú / Mẹo nhớ</Text>
       <TextInput
         style={[styles.input, { minHeight: 100, textAlignVertical: 'top' }]}
-        placeholder="VD: Mẹo nhớ: Environment = En (Trong) + Viron (Vòng) -> Những thứ bao vòng quanh ta là Môi trường.&#10;Lưu ý: Dùng với giới từ 'in' (in the environment)..."
+        placeholder="Nhập mẹo nhớ hoặc lưu ý cho từ này..."
         placeholderTextColor="#B0BEC5"
         multiline
         value={data.description}
@@ -547,7 +547,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '600',
   },
   aiBtn: {
-    backgroundColor: '#1E293B',
+    backgroundColor: Colors.secondary,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -558,7 +558,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     ...Shadows.standard,
   },
   aiBtnText: {
-    color: '#fff',
+    color: '#111827',
     fontWeight: '700',
     fontSize: 14,
   },
@@ -605,7 +605,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     fontWeight: '500',
   },
   saveBtn: {
-    backgroundColor: Colors.primary,
+    backgroundColor: Colors.secondary,
     height: 60,
     borderRadius: Radius.button,
     justifyContent: 'center',
@@ -614,7 +614,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     ...Shadows.standard,
   },
   saveBtnText: {
-    color: '#fff',
+    color: '#111827',
     fontWeight: '800',
   },
   buttonRow: {

@@ -6,7 +6,7 @@ import { speak } from '../../../../utils/speech';
 import axios from 'axios';
 import { ENDPOINTS } from '../../../../constants/endpoints';
 import { useAuthStore } from '../../../../store/authStore';
-import { scheduleWordReviewNotification } from '../../../../utils/notifications';
+import { scheduleWordReviewNotification, registerForPushNotificationsAsync } from '../../../../utils/notifications';
 
 interface ResultPopupProps {
   visible: boolean;
@@ -90,8 +90,13 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   const handleScheduleReview = async () => {
     if (isScheduled) return;
     try {
+      // Yêu cầu quyền thông báo nếu chưa có
+      await registerForPushNotificationsAsync();
+      
+      // Đặt lịch thông báo ôn tập sau 2 giờ
       await scheduleWordReviewNotification(targetWordClean, currentQ.native_meaning, 2);
       setIsScheduled(true);
+      Alert.alert('Thành công', `SunFlower sẽ nhắc bạn ôn tập từ "${targetWordClean}" sau 2 giờ nữa!`);
     } catch (e) {
       console.error('Lỗi cài thông báo:', e);
       Alert.alert('Lỗi', 'Không thể cài thông báo. Vui lòng kiểm tra quyền thông báo trong cài đặt máy.');
@@ -188,7 +193,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
                   <View style={{ width: 1, backgroundColor: '#FECACA', marginHorizontal: 12 }} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: '#94A3B8', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8, marginBottom: 2 }}>Đáp án</Text>
-                    <Text style={{ fontSize: 16, fontWeight: '700', color: '#16A34A' }}>{expectedAnswerText || targetWordClean}</Text>
+                    <Text style={{ fontSize: 16, fontWeight: '700', color: '#2563EB' }}>{expectedAnswerText || targetWordClean}</Text>
                   </View>
                 </View>
             ) : null}
@@ -203,43 +208,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
           {currentQ.native_meaning}
         </Text>
 
-        {/* Type + Pronunciation as one row (like quiz card) */}
-        {(currentQ.type || currentQ.pronunciation || true) ? (
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            marginBottom: 16,
-            paddingVertical: 10,
-            paddingHorizontal: 14,
-            backgroundColor: '#F8FAFC',
-            borderRadius: 14,
-            alignSelf: 'flex-start'
-          }}>
-            {currentQ.type ? (
-              <Text style={{
-                fontSize: 13, color: '#475569', fontStyle: 'italic', fontWeight: '700',
-                paddingHorizontal: 8, paddingVertical: 2,
-                backgroundColor: '#E2E8F0', borderRadius: 6
-              }}>{currentQ.type}</Text>
-            ) : null}
-            <TouchableOpacity
-              onPress={() => speak(targetWordClean)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}
-            >
-              <Ionicons name="volume-medium-outline" size={18} color={accentColor} />
-              {currentQ.pronunciation ? (
-                <Text style={{ fontSize: 14, color: '#475569', fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
-                  /{currentQ.pronunciation.split('=')[0].trim().replace(/\//g, '')}/
-                </Text>
-              ) : (
-                <Text style={{ fontSize: 14, color: '#475569', fontWeight: '600' }}>
-                  Nghe
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        ) : null}
+
 
 
 
@@ -247,7 +216,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
         {currentQ.image_url && currentQ.image_url.startsWith('http') ? (
           <Image
             source={{ uri: currentQ.image_url }}
-            style={{ width: '100%', height: 180, borderRadius: 24, backgroundColor: '#F8FAFC', marginBottom: 16 }}
+            style={{ width: '100%', height: 180, borderRadius: 24, backgroundColor: '#F8FAFC', marginBottom: 16, borderWidth: 1, borderColor: '#E2E8F0' }}
             resizeMode="cover"
           />
         ) : (
@@ -285,29 +254,30 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
                 gap: 6,
                 paddingVertical: 10,
                 paddingHorizontal: 14,
-                backgroundColor: showDescription ? '#E0E7FF' : '#EEF2FF',
-                borderRadius: 12,
+                backgroundColor: '#FFFFFF',
+                borderRadius: 14,
                 borderWidth: 1.5,
-                borderColor: showDescription ? '#818CF8' : '#C7D2FE',
+                borderBottomWidth: 4,
+                borderColor: showDescription ? '#94A3B8' : '#E2E8F0',
               }}
               activeOpacity={0.75}
             >
               <Ionicons
                 name={showDescription ? 'book' : 'book-outline'}
                 size={16}
-                color={showDescription ? '#3730A3' : '#4F46E5'}
+                color={'#475569'}
               />
               <Text style={{
                 fontSize: 13,
                 fontWeight: '700',
-                color: showDescription ? '#3730A3' : '#4F46E5',
+                color: '#475569',
               }}>
-                {showDescription ? 'Ẩn mô tả' : 'Xem mô tả từ'}
+                {showDescription ? 'Ẩn mô tả' : 'Xem mô tả'}
               </Text>
               <Ionicons
                 name={showDescription ? 'chevron-up' : 'chevron-down'}
                 size={14}
-                color={showDescription ? '#3730A3' : '#818CF8'}
+                color={'#94A3B8'}
               />
             </TouchableOpacity>
           ) : null}
@@ -320,22 +290,23 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
               gap: 6,
               paddingVertical: 10,
               paddingHorizontal: 14,
-              backgroundColor: isScheduled ? '#DCFCE7' : '#F0FDF4',
-              borderRadius: 12,
+              backgroundColor: '#FFFFFF',
+              borderRadius: 14,
               borderWidth: 1.5,
-              borderColor: isScheduled ? '#86EFAC' : '#BBF7D0',
+              borderBottomWidth: 4,
+              borderColor: isScheduled ? '#94A3B8' : '#E2E8F0',
             }}
             activeOpacity={0.75}
           >
             <Ionicons
               name={isScheduled ? 'notifications' : 'notifications-outline'}
               size={16}
-              color={isScheduled ? '#15803D' : '#16A34A'}
+              color={'#475569'}
             />
             <Text style={{
               fontSize: 13,
               fontWeight: '700',
-              color: isScheduled ? '#15803D' : '#16A34A',
+              color: '#475569',
             }}>
               {isScheduled ? 'Đã hẹn nhắc' : 'Ôn qua TB'}
             </Text>
@@ -367,16 +338,17 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
               gap: 8,
               paddingVertical: 12,
               paddingHorizontal: 16,
-              backgroundColor: '#FFFBEB',
+              backgroundColor: '#FFFFFF',
               borderRadius: 14,
-              borderWidth: 1,
-              borderColor: '#FEF3C7',
+              borderWidth: 1.5,
+              borderBottomWidth: 4,
+              borderColor: '#E2E8F0',
               marginBottom: 18,
               alignSelf: 'flex-start'
             }}
           >
-            <Ionicons name="bulb-outline" size={18} color="#D97706" />
-            <Text style={{ fontSize: 14, fontWeight: '700', color: '#D97706' }}>Giúp nhớ từ ✨</Text>
+            <Ionicons name="bulb-outline" size={18} color="#475569" />
+            <Text style={{ fontSize: 14, fontWeight: '700', color: '#475569' }}>Giúp nhớ từ ✨</Text>
           </TouchableOpacity>
         ) : null}
 
@@ -415,22 +387,22 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
         {/* Usage Tip (Idea 4) - Show when correct */}
         {isLastAnswerCorrect && currentQ.usage_tip ? (
           <View style={{
-            backgroundColor: '#ECFDF5',
+            backgroundColor: '#EFF6FF',
             borderRadius: 16,
             padding: 14,
             marginBottom: 18,
             borderWidth: 1,
-            borderColor: '#D1FAE5',
+            borderColor: '#DBEAFE',
             flexDirection: 'row',
             alignItems: 'flex-start',
             gap: 10
           }}>
-            <View style={{ backgroundColor: '#A7F3D0', padding: 6, borderRadius: 10 }}>
-              <Ionicons name="sparkles" size={20} color="#059669" />
+            <View style={{ backgroundColor: '#DBEAFE', padding: 6, borderRadius: 10 }}>
+              <Ionicons name="sparkles" size={20} color="#2563EB" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 12, fontWeight: '800', color: '#059669', textTransform: 'uppercase', marginBottom: 4 }}>Cách dùng hay</Text>
-              <Text style={{ fontSize: 14, color: '#065F46', fontWeight: '500', lineHeight: 20 }}>
+              <Text style={{ fontSize: 12, fontWeight: '800', color: '#2563EB', textTransform: 'uppercase', marginBottom: 4 }}>Cách dùng hay</Text>
+              <Text style={{ fontSize: 14, color: '#1E40AF', fontWeight: '500', lineHeight: 20 }}>
                 {currentQ.usage_tip}
               </Text>
             </View>
@@ -442,12 +414,13 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
           <TouchableOpacity
             onPress={handleToggleFlag}
             style={{
-              height: 56,
+              height: 60,
               paddingHorizontal: 20,
-              borderRadius: 28,
+              borderRadius: 30,
               borderWidth: 1.5,
-              borderColor: isFlagged ? '#EF4444' : '#FECACA',
-              backgroundColor: isFlagged ? '#FEE2E2' : '#FEF2F2',
+              borderBottomWidth: 4,
+              borderColor: isFlagged ? '#EF4444' : '#E2E8F0',
+              backgroundColor: '#FFFFFF',
               justifyContent: 'center',
               alignItems: 'center',
               flexDirection: 'row',
@@ -456,36 +429,34 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
           >
             <Ionicons
               name={isFlagged ? "flag" : "flag-outline"}
-              size={18}
-              color={isFlagged ? "#B91C1C" : "#DC2626"}
+              size={16}
+              color={isFlagged ? "#EF4444" : "#475569"}
             />
             <Text style={{
-              color: isFlagged ? "#B91C1C" : "#DC2626",
-              fontSize: 13,
+              color: isFlagged ? "#EF4444" : "#475569",
+              fontSize: 12,
               fontWeight: '700'
             }}>
-              {isFlagged ? "Đã đánh dấu sửa" : "Nhắc sửa từ"}
+              {isFlagged ? "Đã đánh dấu" : "Nhắc sửa"}
             </Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={{
               flex: 1,
-              backgroundColor: accentColor,
-              height: 56,
-              borderRadius: 28,
+              backgroundColor: '#FFD600',
+              height: 60,
+              borderRadius: 30,
               justifyContent: 'center',
               alignItems: 'center',
-              shadowColor: accentColor,
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.3,
-              shadowRadius: 8,
-              elevation: 5
+              borderWidth: 1,
+              borderBottomWidth: 5,
+              borderColor: '#D97706',
             }}
             onPress={handleNextQuestion}
             activeOpacity={0.85}
           >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.5 }}>TIẾP TỤC →</Text>
+            <Text style={{ color: '#1A1A1A', fontSize: 14, fontWeight: '900', letterSpacing: 0.5 }}>TIẾP TỤC</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>

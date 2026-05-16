@@ -43,7 +43,7 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
          </View>
       </View>
 
-      <Animated.ScrollView contentContainerStyle={{ padding: 24, alignItems: 'center' }}>
+      <Animated.ScrollView contentContainerStyle={{ padding: 16, alignItems: 'center' }}>
         <Animated.View style={{ 
           width: '100%', 
           alignItems: 'center',
@@ -52,9 +52,9 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
             { translateX: surveySlideAnim }
           ]
         }}>
-          <View style={{ width: '100%', alignItems: 'center', marginBottom: (currentV.image_url && currentV.image_url.startsWith('http')) ? 30 : 0 }}>
+          <View style={{ width: '100%', alignItems: 'center', marginBottom: (currentV.image_url && currentV.image_url.startsWith('http')) ? 15 : 0 }}>
             {currentV.image_url && currentV.image_url.startsWith('http') ? (
-              <Image source={{ uri: currentV.image_url }} style={{ width: '100%', height: 220, borderRadius: 24, backgroundColor: '#F8FAFC' }} resizeMode="cover" />
+              <Image source={{ uri: currentV.image_url }} style={{ width: '100%', height: 180, borderRadius: 24, backgroundColor: '#F8FAFC' }} resizeMode="cover" />
             ) : (
               <View style={{ height: 20 }} />
             )}
@@ -74,7 +74,7 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
             borderWidth: 1,
             borderColor: '#F1F5F9',
           }}>
-             <Text style={{ fontSize: 12, fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Nghĩa của từ là:</Text>
+             <Text style={{ fontSize: 12, fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 8 }}>Từ tiếng Anh tương ứng là:</Text>
              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
                 <Text style={{ fontSize: 20, fontWeight: '800', color: '#1E293B', textAlign: 'center' }}>{currentV.meaning}</Text>
                 {currentV.type ? (
@@ -85,7 +85,7 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
              </View>
           </View>
 
-          <View style={{ width: '100%', marginTop: 30 }}>
+          <View style={{ width: '100%', marginTop: 20 }}>
             {surveyHint ? (
               <View style={{ marginBottom: 16, alignItems: 'center' }}>
                 <Text style={{ fontSize: 18, fontWeight: '700', color: Colors.primary, letterSpacing: 4 }}>
@@ -138,11 +138,11 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
         </Animated.View>
 
         <TouchableOpacity 
-          style={[styles.submitTypingBtn, !surveyTypedAnswer.trim() && styles.submitTypingBtnDisabled, { marginTop: 30 }]}
+          style={[styles.submitTypingBtn, !surveyTypedAnswer.trim() && styles.submitTypingBtnDisabled, { marginTop: 20 }]}
           onPress={handleSurveySubmit}
           disabled={!surveyTypedAnswer.trim() || isSurveyAnimating}
         >
-          {isSurveyAnimating ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitTypingText}>KIỂM TRA</Text>}
+          {isSurveyAnimating ? <ActivityIndicator color="#fff" /> : <Text style={styles.submitTypingText}>Kiểm tra</Text>}
         </TouchableOpacity>
       </Animated.ScrollView>
     </KeyboardAvoidingView>

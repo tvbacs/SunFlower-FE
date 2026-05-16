@@ -304,8 +304,10 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
   const handleNavigateToQuiz = (mode: string, titleSuffix: string) => {
     showAlert(
-      '💡 Chú ý',
-      'Trong quá trình làm bài, hãy chú ý đến các Từ đồng nghĩa (nếu có) để trả lời chính xác nhất nhé!',
+      'Chú ý',
+      <Text>
+        Trong quá trình làm bài, hãy chú ý đến các <Text style={{ fontWeight: '900', color: '#111827' }}>Từ đồng nghĩa</Text> (nếu có) để trả lời chính xác nhất nhé!
+      </Text>,
       'success',
       () => {
         navigation.navigate('Quiz', { topicId, mode, title: titleSuffix });

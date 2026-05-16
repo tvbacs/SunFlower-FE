@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, Image, Alert } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, Image, Alert, RefreshControl } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,6 +24,7 @@ export const ShopScreen = ({ navigation }: any) => {
   const [equippedBadge, setEquippedBadge] = useState<string | null>(null);
   const [totalPoints, setTotalPoints] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [processing, setProcessing] = useState(false);
 
   const token = useAuthStore(state => state.token);
@@ -52,6 +53,12 @@ export const ShopScreen = ({ navigation }: any) => {
       fetchShopData();
     }, [])
   );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchShopData();
+    setRefreshing(false);
+  };
 
   const handleBuy = async (item: any) => {
     if (processing) return;
@@ -161,7 +168,7 @@ export const ShopScreen = ({ navigation }: any) => {
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]} edges={['top']}>
-        <SunFlowerLoading size={80} />
+        <SunFlowerLoading size={110} message="Đang tải cửa hàng..." />
       </SafeAreaView>
     );
   }
@@ -190,6 +197,14 @@ export const ShopScreen = ({ navigation }: any) => {
         renderItem={renderItem}
         contentContainerStyle={styles.listContent}
         columnWrapperStyle={styles.row}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#FFD600"
+            colors={['#FFD600']}
+          />
+        }
       />
     </SafeAreaView>
   );

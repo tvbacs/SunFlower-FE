@@ -2,7 +2,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderButton } from '../../components/common/HeaderButton';
 import React, { useState, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import { useAuthStore } from '../../store/authStore';
@@ -12,6 +12,7 @@ import { playCorrectSound, playFailSound, playApplauseSound } from '../../utils/
 import { ENDPOINTS } from '../../constants/endpoints';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useSettingsStore } from '../../store/settingsStore';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
 
 // ─── Component: Bài tập thực hành tương tác (Supports 1-2-3 and A-B-C-D) ─────
 const InteractivePracticeItem = ({ item, styles, isListeningMode }: any) => {
@@ -343,11 +344,8 @@ export const GrammarLessonScreen = ({ route, navigation }: any) => {
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 30 }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={{ marginTop: 20, color: Colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' }}>
-          Đang tải bài giảng...
-        </Text>
-        <Text style={{ marginTop: 8, color: '#999', fontSize: 14, textAlign: 'center', lineHeight: 22 }}>
+        <SunFlowerLoading size={120} message="AI đang soạn bài giảng..." />
+        <Text style={{ marginTop: 10, color: '#999', fontSize: 13, textAlign: 'center', lineHeight: 20 }}>
           Quá trình này thường khá nhanh, vui lòng đợi trong giây lát...
         </Text>
       </View>
