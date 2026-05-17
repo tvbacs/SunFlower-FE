@@ -114,7 +114,7 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   const getHeaderText = () => {
     if (isLastAnswerCorrect) return 'Xuất sắc!';
     if (isSkipped) return 'Bỏ qua';
-    return 'Chưa đúng';
+    return 'Chưa đúng!';
   };
 
   const getHeaderIconName = () => {
@@ -124,13 +124,13 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   };
 
   const getHeaderIconColor = () => {
-    if (isLastAnswerCorrect) return '#2196F3';
+    if (isLastAnswerCorrect) return '#F97316';
     if (isSkipped) return '#1976D2';
     return '#F44336';
   };
 
   const getButtonColor = () => {
-    if (isLastAnswerCorrect) return '#2196F3';
+    if (isLastAnswerCorrect) return '#F97316';
     if (isSkipped) return '#1976D2';
     return '#F44336';
   };
@@ -141,33 +141,53 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
   return (
     <Modal visible={visible} transparent animationType="slide">
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', paddingHorizontal: 16 }}>
-        <View style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 28,
-          overflow: 'hidden',
-          paddingBottom: Platform.OS === 'ios' ? 34 : 20,
-          maxHeight: '90%',
-          width: '100%'
-        }}>
-          {/* Header with icon + label */}
+        <View style={{ width: '100%', maxHeight: '90%' }}>
+          
+          {/* Overflowing Mascot Image */}
+          {!isSkipped && (
+            <Image 
+              source={isLastAnswerCorrect ? require('../../../../../assets/avtcongratulation.png') : require('../../../../../assets/avtsad.png')}
+              style={{ 
+                position: 'absolute', 
+                top: -45, 
+                left: 10, 
+                width: 110, 
+                height: 110, 
+                zIndex: 10 
+              }}
+              resizeMode="contain"
+            />
+          )}
+
           <View style={{
-            paddingVertical: 16,
-            paddingHorizontal: 20,
-            flexDirection: 'row',
-            alignItems: 'center',
-            borderBottomWidth: 1,
-            borderBottomColor: '#F1F5F9'
+            backgroundColor: '#FFFFFF',
+            borderRadius: 28,
+            overflow: 'hidden',
+            paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+            width: '100%'
           }}>
+            {/* Header with label only */}
             <View style={{
-              width: 38, height: 38, borderRadius: 19,
-              backgroundColor: accentColor + '18',
-              justifyContent: 'center', alignItems: 'center',
-              marginRight: 12
+              paddingVertical: 16,
+              paddingHorizontal: 20,
+              flexDirection: 'row',
+              alignItems: 'center',
+              borderBottomWidth: 1,
+              borderBottomColor: '#F1F5F9',
+              paddingLeft: (!isSkipped) ? 110 : 20,
             }}>
-              <Ionicons name={getHeaderIconName()} size={22} color={accentColor} />
+              {isSkipped && (
+                <View style={{
+                  width: 38, height: 38, borderRadius: 19,
+                  backgroundColor: accentColor + '18',
+                  justifyContent: 'center', alignItems: 'center',
+                  marginRight: 12
+                }}>
+                  <Ionicons name="help-circle" size={22} color={accentColor} />
+                </View>
+              )}
+              <Text style={{ fontSize: 17, fontWeight: '800', color: accentColor }}>{getHeaderText()}</Text>
             </View>
-            <Text style={{ fontSize: 17, fontWeight: '800', color: accentColor }}>{getHeaderText()}</Text>
-          </View>
 
           <ScrollView
             style={{ flexGrow: 0 }}
@@ -198,30 +218,28 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
                 </View>
             ) : null}
 
-        {/* Target Word */}
-        <Text style={{ fontSize: 28, fontWeight: '900', color: '#1E293B', marginBottom: 4, letterSpacing: -0.5 }}>
-          {targetWordClean}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+          <View style={{ flex: 1, paddingRight: 12 }}>
+            {/* Target Word */}
+            <Text style={{ fontSize: 28, fontWeight: '900', color: '#1E293B', marginBottom: 4, letterSpacing: -0.5 }}>
+              {targetWordClean}
+            </Text>
 
-        {/* Vietnamese meaning right below */}
-        <Text style={{ fontSize: 16, color: '#64748B', fontWeight: '500', marginBottom: 12 }}>
-          {currentQ.native_meaning}
-        </Text>
+            {/* Vietnamese meaning right below */}
+            <Text style={{ fontSize: 16, color: '#64748B', fontWeight: '500' }}>
+              {currentQ.native_meaning}
+            </Text>
+          </View>
 
-
-
-
-
-        {/* Image */}
-        {currentQ.image_url && currentQ.image_url.startsWith('http') ? (
-          <Image
-            source={{ uri: currentQ.image_url }}
-            style={{ width: '100%', height: 180, borderRadius: 24, backgroundColor: '#F8FAFC', marginBottom: 16, borderWidth: 1, borderColor: '#E2E8F0' }}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={{ height: 4 }} />
-        )}
+          {/* Image */}
+          {currentQ.image_url && currentQ.image_url.startsWith('http') ? (
+            <Image
+              source={{ uri: currentQ.image_url }}
+              style={{ width: 80, height: 80, borderRadius: 16, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' }}
+              resizeMode="cover"
+            />
+          ) : null}
+        </View>
 
         {/* Example sentences */}
         {(currentQ.example_target || currentQ.sentence || currentQ.example_native || currentQ.sentence_vi) ? (
@@ -460,9 +478,9 @@ export const ResultPopup: React.FC<ResultPopupProps> = ({
           </TouchableOpacity>
         </View>
       </ScrollView>
+      </View>
     </View>
   </View>
 </Modal>
   );
 };
-

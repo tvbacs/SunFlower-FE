@@ -37,7 +37,7 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
   return (
   <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={styles.headerHalfPill}>
-         <Text style={{ fontSize: 16, fontWeight: '900', color: Colors.primary }}>Khảo sát ôn tập</Text>
+         <Text style={{ fontSize: 16, fontWeight: '900', color: '#F97316' }}>Khảo sát ôn tập</Text>
          <View style={{ marginLeft: 15, paddingHorizontal: 12, paddingVertical: 4, backgroundColor: Colors.primary + '15', borderRadius: 12 }}>
             <Text style={{ fontSize: 13, fontWeight: '800', color: Colors.primary }}>{surveyIndex + 1} / {uniqueVocabs.length}</Text>
          </View>

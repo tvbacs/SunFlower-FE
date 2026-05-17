@@ -133,6 +133,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   // Survey & Preview States
   const [showPreview, setShowPreview] = useState(false);
   const [showReviewSurvey, setShowReviewSurvey] = useState(false);
+  const [showSurveyTransition, setShowSurveyTransition] = useState(false);
   const [uniqueVocabs, setUniqueVocabs] = useState<any[]>([]);
   const [surveyIndex, setSurveyIndex] = useState(0);
   const [surveyTypedAnswer, setSurveyTypedAnswer] = useState('');
@@ -179,7 +180,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     if (streakCount >= 5) {
       loop = Animated.loop(
         Animated.sequence([
-          Animated.timing(firePulseAnim, { toValue: 1.3, duration: 600, useNativeDriver: true }),
+          Animated.timing(firePulseAnim, { toValue: 1.15, duration: 600, useNativeDriver: true }),
           Animated.timing(firePulseAnim, { toValue: 1, duration: 600, useNativeDriver: true }),
         ])
       );
@@ -784,7 +785,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
           }).start(() => setIsSurveyAnimating(false));
         });
       } else {
-        setShowReviewSurvey(false);
+        playApplauseSound();
+        setShowSurveyTransition(true);
       }
     } else {
       playFailSound();
@@ -1004,8 +1006,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <View style={{ alignItems: 'center', width: '100%' }}>
               {/* Mascot Image */}
               <Image 
-                source={require('../../../../assets/congatulation.png')} 
-                style={{ width: 300, height: 300, marginBottom: 10 }} 
+                source={require('../../../../assets/avtcongratulation.png')} 
+                style={{ width: 220, height: 220, marginBottom: -25 }} 
                 resizeMode="contain" 
               />
 
@@ -1078,6 +1080,74 @@ export const QuizScreen = ({ route, navigation }: any) => {
     </View>
   );
 
+
+  if (showSurveyTransition) {
+    return (
+      <View style={[styles.container, { backgroundColor: '#FFF', overflow: 'hidden' }]}>
+        <View style={{ position: 'absolute', top: -100, right: -100, width: 300, height: 300, borderRadius: 150, backgroundColor: Colors.secondary + '15' }} />
+        <View style={{ position: 'absolute', bottom: -50, left: -50, width: 200, height: 200, borderRadius: 100, backgroundColor: Colors.primary + '10' }} />
+
+        <View style={[styles.resultContainer, { paddingHorizontal: 24, paddingTop: 10 }]}>
+          <View style={{ alignItems: 'center', width: '100%' }}>
+            <Image 
+              source={require('../../../../assets/avtcongratulation.png')} 
+              style={{ width: 220, height: 220, marginBottom: -25 }} 
+              resizeMode="contain" 
+            />
+
+            <View style={[styles.glassCard, { 
+              backgroundColor: '#FFF', 
+              borderColor: '#F1F5F9',
+              shadowColor: '#000',
+              shadowOpacity: 0.1,
+              padding: 24,
+              elevation: 10
+            }]}>
+              <View style={{
+                backgroundColor: '#EFF6FF',
+                padding: 18,
+                borderRadius: 40,
+                marginBottom: 10,
+                borderWidth: 1,
+                borderColor: '#DBEAFE'
+              }}>
+                <Ionicons name="rocket" size={50} color="#3B82F6" />
+              </View>
+
+              <Text style={[styles.resultTitle, { color: '#1E293B', fontSize: 22, textAlign: 'center' }]}>Khảo sát hoàn tất!</Text>
+              <Text style={[styles.resultScore, { color: '#64748B', textAlign: 'center', paddingHorizontal: 10 }]}>Tuyệt vời! Bạn đã khởi động xong, bắt đầu làm bài nhé?</Text>
+
+              <View style={{ width: '100%', alignItems: 'center', marginTop: 10 }}>
+                <TouchableOpacity 
+                  onPress={() => {
+                    setShowSurveyTransition(false);
+                    setShowReviewSurvey(false);
+                  }}
+                  style={{
+                    backgroundColor: Colors.secondary,
+                    paddingHorizontal: 36,
+                    paddingVertical: 18,
+                    borderRadius: 30,
+                    width: '100%',
+                    alignItems: 'center',
+                    borderWidth: 1,
+                    borderBottomWidth: 5,
+                    borderColor: '#D97706',
+                    marginTop: 10
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <Text style={{ color: '#1A1A1A', fontWeight: '900', fontSize: 20 }}>
+                    BẮT ĐẦU NGAY
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </View>
+        </View>
+      </View>
+    );
+  }
 
   if (showReviewSurvey) return (
     <SurveyModal
@@ -1160,7 +1230,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
             <View style={styles.progressBarOuter}>
               <View style={[
                 styles.progressBarBg,
-                streakCount >= 5 && {
+                {
                   borderColor: Colors.secondary,
                   borderWidth: 2,
                   backgroundColor: '#FFFDE7',
@@ -1177,33 +1247,25 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   styles.progressBarFill,
                   {
                     width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
-                    backgroundColor: streakCount >= 5 ? Colors.secondary : Colors.primary,
-                    borderRadius: streakCount >= 5 ? 12 : 8
+                    backgroundColor: Colors.secondary,
+                    borderRadius: 12
                   }
                 ]}>
-                  {streakCount >= 5 && (
                     <Animated.View style={{
                       position: 'absolute',
                       right: -15,
-                      top: -18,
+                      top: -14,
                       zIndex: 30,
                       flexDirection: 'row',
                       alignItems: 'center',
                       transform: [{ scale: firePulseAnim }]
                     }}>
-                      <Text style={{ fontSize: 24 }}>🔥</Text>
-                      <Text style={{ 
-                        fontSize: 14, 
-                        fontWeight: '900', 
-                        color: '#EA580C', 
-                        marginLeft: -2,
-                        backgroundColor: '#FFF',
-                        paddingHorizontal: 4,
-                        borderRadius: 8,
-                        overflow: 'hidden'
-                      }}>{streakCount}</Text>
+                      <Image 
+                        source={require('../../../../assets/avtsunflower.png')} 
+                        style={{ width: 34, height: 34 }} 
+                        resizeMode="contain" 
+                      />
                     </Animated.View>
-                  )}
                 </Animated.View>
               </View>
             </View>
@@ -1220,7 +1282,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
 
 
 
-              {currentQ.image_url && currentQ.image_url.startsWith('http') && currentQ.question_type !== 'word_to_meaning' ? (
+              {currentQ.image_url && currentQ.image_url.startsWith('http') && currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'meaning_typing' ? (
                 <View style={{ width: '100%', alignItems: 'center' }}>
                   <Image source={{ uri: currentQ.image_url }} style={styles.qImage} resizeMode="cover" />
                 </View>
@@ -1242,7 +1304,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 10, paddingHorizontal: 12 }}>
                   <Image
                     source={require('../../../../assets/pointright.png')}
-                    style={{ width: 130, height: 150, borderRadius: 20, backgroundColor: 'transparent' }}
+                    style={{ width: 150, height: 170, borderRadius: 20, backgroundColor: 'transparent', marginLeft: -10 }}
                     resizeMode="contain"
                   />
                   <View style={{

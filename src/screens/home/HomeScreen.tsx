@@ -692,6 +692,98 @@ export const HomeScreen = ({ navigation, route }: any) => {
         }
         ListHeaderComponent={
           <View>
+            {/* ACTION BUTTONS SECTION */}
+            <View style={styles.actionNewContainer}>
+              {/* GOLD BUTTON (TOP) */}
+              <Animated.View
+                style={[
+                  styles.goldButtonSection,
+                  {
+                    transform: [
+                      { scale: goldenTimeScale },
+                      { scale: goldenTimeCount > 0 ? pulseAnim : 1 }
+                    ]
+                  }
+                ]}
+              >
+                <TouchableOpacity
+                  style={[
+                    styles.goldButtonBubble,
+                    goldenTimeCount > 0 && styles.goldButtonActive
+                  ]}
+                  activeOpacity={0.8}
+                  onPressIn={handleGoldenTimePressIn}
+                  onPressOut={handleGoldenTimePressOut}
+                  onPress={() => {
+                    if (goldenTimeCount > 0) {
+                      navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
+                    } else {
+                      navigation.navigate('Learn');
+                    }
+                  }}
+                >
+                  <View style={styles.goldMascotWrapper}>
+                    <Image 
+                      source={require('../../../assets/pointbottomright.png')}
+                      style={styles.goldMascot}
+                      resizeMode="contain"
+                    />
+                  </View>
+                  
+                  <View style={styles.goldTextWrapper}>
+                    <Text style={styles.goldButtonText}>
+                      {goldenTimeCount > 0
+                        ? `${goldenTimeCount} từ`
+                        : (vocabStats?.learnedCount > 0 ? 'Học thêm !' : 'Chưa có từ')}
+                    </Text>
+                    <Text style={styles.goldButtonSub}>
+                      {goldenTimeCount > 0
+                        ? 'Đến lúc ôn tập!'
+                        : (vocabStats?.learnedCount > 0
+                          ? (vocabStats?.next_golden_time
+                            ? `Lần ôn tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}`
+                            : 'Hoàn thành rồi!')
+                          : 'Hãy học từ vựng trước')
+                      }
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </Animated.View>
+
+              {/* ACTION BUTTONS ROW (BOTTOM) */}
+              <View style={styles.actionButtonsRow}>
+                <TouchableOpacity
+                  style={styles.quickActionItem}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('Stats')}
+                >
+                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#F0F9FF' }]}>
+                    <Ionicons name="stats-chart" size={20} color="#0EA5E9" />
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.quickActionItem}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('Shop')}
+                >
+                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#F0FDF4' }]}>
+                    <Ionicons name="cart" size={20} color="#22C55E" />
+                  </View>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.quickActionItem}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('Leaderboard')}
+                >
+                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#FFF7ED' }]}>
+                    <Ionicons name="trophy" size={20} color="#F59E0B" />
+                  </View>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             {/* COMMUNITY TOPICS */}
             <View style={styles.communitySection}>
 
@@ -902,101 +994,6 @@ export const HomeScreen = ({ navigation, route }: any) => {
               )}
             </View>
 
-            {/* ACTION BUTTONS SECTION */}
-            <View style={styles.actionNewContainer}>
-              {/* GOLD BUTTON (TOP) */}
-              <Animated.View
-                style={[
-                  styles.goldButtonSection,
-                  {
-                    transform: [
-                      { scale: goldenTimeScale },
-                      { scale: goldenTimeCount > 0 ? pulseAnim : 1 }
-                    ]
-                  }
-                ]}
-              >
-                <TouchableOpacity
-                  style={[
-                    styles.goldButtonBubble,
-                    goldenTimeCount > 0 && styles.goldButtonActive
-                  ]}
-                  activeOpacity={0.8}
-                  onPressIn={handleGoldenTimePressIn}
-                  onPressOut={handleGoldenTimePressOut}
-                  onPress={() => {
-                    if (goldenTimeCount > 0) {
-                      navigation.navigate('Learn', { screen: 'Quiz', params: { topicId: 'golden', mode: 'golden_time', title: 'Thời Điểm Vàng' } })
-                    } else {
-                      navigation.navigate('Learn');
-                    }
-                  }}
-                >
-                  <View style={styles.goldMascotWrapper}>
-                    <Image 
-                      source={require('../../../assets/pointbottomright.png')}
-                      style={styles.goldMascot}
-                      resizeMode="contain"
-                    />
-                  </View>
-                  
-                  <View style={styles.goldTextWrapper}>
-                    <Text style={styles.goldButtonText}>
-                      {goldenTimeCount > 0
-                        ? `${goldenTimeCount} từ`
-                        : (vocabStats?.learnedCount > 0 ? 'Học mới' : 'Chưa có từ')}
-                    </Text>
-                    <Text style={styles.goldButtonSub}>
-                      {goldenTimeCount > 0
-                        ? 'Đến lúc ôn tập!'
-                        : (vocabStats?.learnedCount > 0
-                          ? (vocabStats?.next_golden_time
-                            ? `Lần ôn tới: ${dayjs(vocabStats.next_golden_time).format('HH:mm')}`
-                            : 'Hoàn thành rồi!')
-                          : 'Hãy học từ vựng trước')
-                      }
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              </Animated.View>
-
-              {/* ACTION BUTTONS ROW (BOTTOM) */}
-              <View style={styles.actionButtonsRow}>
-                <TouchableOpacity
-                  style={styles.quickActionItem}
-                  activeOpacity={0.8}
-                  onPress={() => navigation.navigate('Stats')}
-                >
-                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#F0F9FF' }]}>
-                    <Ionicons name="stats-chart" size={22} color="#0EA5E9" />
-                  </View>
-                  <Text style={styles.quickActionItemText}>Stats</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.quickActionItem}
-                  activeOpacity={0.8}
-                  onPress={() => navigation.navigate('Shop')}
-                >
-                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#F0FDF4' }]}>
-                    <Ionicons name="cart" size={22} color="#22C55E" />
-                  </View>
-                  <Text style={styles.quickActionItemText}>Store</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={styles.quickActionItem}
-                  activeOpacity={0.8}
-                  onPress={() => navigation.navigate('Leaderboard')}
-                >
-                  <View style={[styles.quickActionItemIcon, { backgroundColor: '#FFF7ED' }]}>
-                    <Ionicons name="trophy" size={22} color="#F59E0B" />
-                  </View>
-                  <Text style={styles.quickActionItemText}>Rank</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-
             {/* AI FLASHCARDS BANNER */}
             <View style={styles.aiFlashcardContainer}>
               <View style={styles.aiHeader}>
@@ -1059,7 +1056,7 @@ export const HomeScreen = ({ navigation, route }: any) => {
                               setSaveVocabModalVisible(true);
                             }}
                           >
-                            <Ionicons name="add" size={24} color="#FFF" />
+                            <Ionicons name="add" size={24} color="#000" />
                           </TouchableOpacity>
                         </View>
                       </View>
@@ -1444,20 +1441,22 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   actionNewContainer: {
     paddingHorizontal: 20,
-    marginTop: 10,
+    marginTop: 18,
     marginBottom: 24,
-    gap: 16,
+    position: 'relative',
   },
   goldButtonSection: {
     width: '100%',
-    paddingTop: 20, // Space for mascot
+    paddingTop: 25, // Space for mascot
   },
   goldButtonBubble: {
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 20,
     borderWidth: 2,
+    borderBottomWidth: 6,
     borderColor: '#F1F5F9',
+    borderBottomColor: '#E2E8F0',
     ...Shadows.standard,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1468,6 +1467,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   goldButtonActive: {
     backgroundColor: '#FFFBEB',
     borderColor: '#FEF3C7',
+    borderBottomColor: '#FDE68A',
     shadowColor: '#F59E0B',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.12,
@@ -1477,7 +1477,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   goldMascotWrapper: {
     position: 'absolute',
     left: -5,
-    top: -55,
+    top: -53,
     zIndex: 10,
   },
   goldMascot: {
@@ -1489,29 +1489,32 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flex: 1,
   },
   actionButtonsRow: {
+    position: 'absolute',
+    top: -3,
+    right: 45,
     flexDirection: 'row',
-    gap: 10,
-    width: '100%',
+    gap: 8,
+    zIndex: 20,
   },
   quickActionItem: {
-    flex: 1,
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    padding: 10,
+    borderRadius: 14,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
     borderWidth: 1,
     borderBottomWidth: 3,
     borderColor: '#E2E8F0',
   },
   quickActionItemIcon: {
-    padding: 8,
-    borderRadius: 12,
-    marginBottom: 4,
+    padding: 5,
+    borderRadius: 8,
   },
   quickActionItemText: {
     fontFamily: 'NotoSans_700Bold',
-    fontSize: 13,
+    fontSize: 11,
     color: '#334155',
   },
   goldButtonText: {
@@ -2088,13 +2091,15 @@ const getStyles = (Colors: any) => StyleSheet.create({
   fcAddBtn: {
     width: 36,
     height: 36,
-    borderRadius: 18,
-    backgroundColor: Colors.primary,
+    borderRadius: 10,
+    backgroundColor: Colors.secondary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: Colors.primary,
+    borderBottomWidth: 3,
+    borderBottomColor: '#EAB308',
+    shadowColor: Colors.secondary,
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
+    shadowOpacity: 0.3,
     shadowRadius: 5,
     elevation: 3,
   },

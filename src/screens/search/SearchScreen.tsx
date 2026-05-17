@@ -293,7 +293,7 @@ export const SearchScreen = ({ navigation }: any) => {
                       style={styles.addBtn}
                       onPress={() => setModalVisible(true)}
                     >
-                      <Ionicons name="add" size={28} color="#FFF" />
+                      <Ionicons name="add" size={28} color="#000" />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -612,11 +612,13 @@ const getStyles = (Colors: any) => StyleSheet.create({
   addBtn: {
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: Colors.primary,
+    borderRadius: 12,
+    backgroundColor: Colors.secondary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: Colors.primary,
+    borderBottomWidth: 3,
+    borderBottomColor: '#EAB308',
+    shadowColor: Colors.secondary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 6,

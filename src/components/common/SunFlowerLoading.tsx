@@ -9,7 +9,7 @@ interface LoadingProps {
   message?: string;
 }
 
-const MASCOT_IMAGE = require('../../../assets/welcome.png');
+const MASCOT_IMAGE = require('../../../assets/hope.png');
 
 export const SunFlowerLoading = ({
   fullScreen = false,
