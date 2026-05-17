@@ -821,15 +821,17 @@ export const QuizScreen = ({ route, navigation }: any) => {
     stopSpeech();
     if (speakTimerRef.current) clearTimeout(speakTimerRef.current);
 
+    let willAdd = false;
     if (!isLastAnswerCorrect && !isSkipped) {
       const q = questions[currentIndex];
       setQuestions(prev => [...prev, { ...q, isReinforcement: true }]);
+      willAdd = true;
     }
 
-    proceedToNext();
+    proceedToNext(willAdd);
   };
 
-  const proceedToNext = () => {
+  const proceedToNext = (willAdd = false) => {
     setShowResultPopup(false);
     setShowRecovery(false);
     setRecoveryAnswer('');
@@ -839,7 +841,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setQuizHint('');
     setIsAnswering(false);
 
-    if (currentIndex + 1 < questions.length) {
+    const effectiveLength = questions.length + (willAdd ? 1 : 0);
+
+    if (currentIndex + 1 < effectiveLength) {
       setCurrentIndex(c => c + 1);
       setSelectedOption(null);
       setSelectedOptions([]);
