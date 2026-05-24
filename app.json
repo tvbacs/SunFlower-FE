@@ -14,12 +14,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.truongvietbac.sunflower",
-      "config": {
-        "googleSignIn": {
-          "reservedClientId": "com.googleusercontent.apps.784521404841-279s3l7gjkreh78hij9f6h3ofd5h0arg"
-        }
-      }
+      "bundleIdentifier": "com.truongvietbac.sunflower"
     },
     "android": {
       "package": "com.truongvietbac.sunflower",

@@ -30,8 +30,8 @@ export const useSettingsStore = create<SettingsState>()(
         rate: 0.75, // Slower for better learning
         gender: 'female',
       },
-      learningLanguage: 'en',
-      hasSelectedLanguage: false,
+      learningLanguage: 'en', // App focuses on English only
+      hasSelectedLanguage: true, // Skip language selection screen
       quizLimit: 5,
       updateVoice: (settings) => set((state) => ({
         voice: { ...state.voice, ...settings }

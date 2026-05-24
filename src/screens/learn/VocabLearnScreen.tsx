@@ -20,6 +20,17 @@ import { FadeInView } from '../../components/common/FadeInView';
 import * as DocumentPicker from 'expo-document-picker';
 
 
+
+const LOADING_STEPS = [
+  "Đang tải tài liệu lên và phân đoạn văn bản...",
+  "AI đang phân tích ngữ nghĩa sâu các phân đoạn...",
+  "Đang trích xuất collocations và từ vựng B2-C1...",
+  "Đang tự động dịch nghĩa sang Tiếng Việt chuẩn xác...",
+  "Đang tạo câu ví dụ thực tế cực ngắn cho từng từ...",
+  "Đang loại bỏ các từ trùng lặp để tối ưu chủ đề...",
+  "Sắp hoàn thành rồi, chuẩn bị học thôi! 🌻"
+];
+
 const { width } = Dimensions.get('window');
 const CARD_WIDTH = (width - 60) / 2;
 
@@ -88,6 +99,17 @@ export const VocabLearnScreen = ({ navigation }: any) => {
   // New Feature States
   const [showOptionsModal, setShowOptionsModal] = useState(false);
   const [isProcessingFile, setIsProcessingFile] = useState(false);
+  const [loadingStepIdx, setLoadingStepIdx] = React.useState(0);
+  React.useEffect(() => {
+    if (isProcessingFile) {
+      setLoadingStepIdx(0);
+      const interval = setInterval(() => {
+        setLoadingStepIdx(prev => (prev + 1) % LOADING_STEPS.length);
+      }, 2500);
+      return () => clearInterval(interval);
+    }
+  }, [isProcessingFile]);
+
   const [showDocSubOptions, setShowDocSubOptions] = useState(false);
   const [showExistingTopicPicker, setShowExistingTopicPicker] = useState(false);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
@@ -530,7 +552,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
             <View style={[styles.modalContent, { alignItems: 'center', padding: 30 }]}>
               <SunFlowerLoading size={80} />
               <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 20 }}>AI đang quét tài liệu...</Text>
-              <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 8, textAlign: 'center' }}>Hệ thống đang trích xuất 30 từ vựng quan trọng nhất cho bạn.</Text>
+              <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 8, textAlign: 'center', minHeight: 40, paddingHorizontal: 10 }}>{LOADING_STEPS[loadingStepIdx]}</Text>
             </View>
           </View>
         </Modal>

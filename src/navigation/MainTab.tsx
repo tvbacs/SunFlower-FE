@@ -18,6 +18,8 @@ const Tab = createBottomTabNavigator();
 
 // Custom Tab Bar to ensure 100% control over backgrounds
 const MyCustomTabBar = ({ state, descriptors, navigation }: any) => {
+  const lastTapRef = React.useRef<Record<string, number>>({});
+
   return (
     <View style={styles.tabBarWrapper}>
       <View style={styles.tabBarContainer}>
@@ -37,8 +39,40 @@ const MyCustomTabBar = ({ state, descriptors, navigation }: any) => {
               canPreventDefault: true,
             });
 
-            if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
+            if (!event.defaultPrevented) {
+              const now = Date.now();
+              const lastTap = lastTapRef.current[route.name] || 0;
+
+              if (!isFocused) {
+                // Nhấn lần đầu khi chưa active: Chuyển tab và lưu nhãn thời gian
+                lastTapRef.current[route.name] = now;
+                navigation.navigate(route.name);
+              } else {
+                // Nhấn khi tab đã active: Kiểm tra nếu khoảng cách giữa 2 lần nhấn < 400ms (Double tap)
+                if (now - lastTap < 400) {
+                  lastTapRef.current[route.name] = 0; // Reset lại
+                  
+                  // Định nghĩa màn hình root của mỗi tab stack
+                  const tabRootScreens: Record<string, string> = {
+                    Home: 'Home',
+                    Learn: 'VocabLearn',
+                    Games: 'GamesHome',
+                    Profile: 'Profile',
+                  };
+  
+                  const rootScreen = tabRootScreens[route.name];
+                  if (rootScreen) {
+                    // Điều hướng trực tiếp vào màn hình root của stack hiện tại để xóa stack cũ
+                    navigation.navigate(route.name, {
+                      screen: rootScreen,
+                      initial: true
+                    } as any);
+                  }
+                } else {
+                  // Chỉ là nhấn đơn lẻ trên tab đã active: cập nhật timestamp
+                  lastTapRef.current[route.name] = now;
+                }
+              }
             }
           };
 
@@ -87,7 +121,7 @@ export default function MainTab() {
         options={{
           tabBarIcon: ({ color }: any) => <Ionicons name="book-outline" size={26} color={color} />,
           unmountOnBlur: true,
-        }}
+        } as any}
       />
       <Tab.Screen
         name="Games"
