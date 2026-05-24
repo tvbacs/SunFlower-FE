@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration, ScrollView, Alert, Platform } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Animated, Dimensions, Vibration, ScrollView, Alert, Platform, Image, ActivityIndicator } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderButton } from '../../components/common/HeaderButton';
@@ -39,6 +39,8 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
   const [score, setScore] = useState(0);
   const [isPlaying, setIsPlaying] = useState(mode === 'reinforcement');
   const [isGameOver, setIsGameOver] = useState(false);
+  const [pointsEarned, setPointsEarned] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
   const [leftItems, setLeftItems] = useState<any[]>([]);
   const [rightItems, setRightItems] = useState<any[]>([]);
@@ -73,6 +75,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
     setIsGameOver(false);
     setScore(0);
     setTimeLeft(duration);
+    setPointsEarned(0);
     startNewRound();
   };
 
@@ -94,14 +97,20 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
     const scoreToSave = finalScore !== undefined ? finalScore : score;
     
     if (scoreToSave > 0) {
+      setIsSubmitting(true);
       try {
-        await axios.post(`${ENDPOINTS.API_URL}/vocabulary/minigame`, { matches_count: scoreToSave }, {
+        const res = await axios.post(`${ENDPOINTS.API_URL}/vocabulary/minigame`, { matches_count: scoreToSave }, {
           headers: { Authorization: `Bearer ${token}` },
           timeout: 30000
         });
+        if (res.data?.success && typeof res.data?.data?.points_earned === 'number') {
+          setPointsEarned(res.data.data.points_earned);
+        }
       } catch (error: any) {
         console.log('Err save minigame', error);
         Alert.alert('Lỗi lưu điểm', 'Không thể lưu điểm minigame: ' + (error.response?.data?.message || error.message));
+      } finally {
+        setIsSubmitting(false);
       }
     }
 
@@ -207,16 +216,73 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
           </View>
         ) : isGameOver ? (
           <View style={styles.resultContainer}>
-            <Ionicons name="trophy" size={100} color="#FFD700" />
-            <Text style={styles.resultTitle}>HẾT GIỜ!</Text>
-            <Text style={styles.scoreText}>Điểm của bạn: {score}</Text>
-            <View style={styles.resultBtnRow}>
-              <TouchableOpacity style={styles.retryBtn} onPress={startGame}>
-                <Text style={styles.retryBtnText}>Chơi lại lần nữa</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.quitBtn} onPress={() => navigation.goBack()}>
-                <Text style={styles.quitBtnText}>Thoát</Text>
-              </TouchableOpacity>
+            <View style={{ alignItems: 'center', width: '100%' }}>
+              {/* Mascot Image */}
+              <Image 
+                source={require('../../../../assets/avtcongratulation.png')} 
+                style={{ width: 220, height: 220, marginBottom: -25 }} 
+                resizeMode="contain" 
+              />
+
+              <View style={styles.glassCard}>
+                <View style={{
+                  backgroundColor: '#FFFBEB',
+                  padding: 18,
+                  borderRadius: 40,
+                  marginBottom: 10,
+                  borderWidth: 1,
+                  borderColor: '#FEF3C7'
+                }}>
+                  <Ionicons name="trophy" size={50} color="#FFD700" />
+                </View>
+
+                <Text style={styles.resultTitle}>Hết giờ rồi!</Text>
+                <Text style={styles.resultScore}>Bạn đã ghép đúng {score} cặp từ!</Text>
+
+                {isSubmitting ? (
+                  <View style={{ marginTop: 24 }}>
+                    <ActivityIndicator size="small" color={Colors.primary} />
+                  </View>
+                ) : (
+                  <View style={{ width: '100%', alignItems: 'center', marginTop: 24, gap: 12 }}>
+                    <TouchableOpacity 
+                      onPress={startGame}
+                      style={{
+                        backgroundColor: Colors.secondary || '#F59E0B',
+                        paddingHorizontal: 36,
+                        paddingVertical: 14,
+                        borderRadius: 20,
+                        borderWidth: 1,
+                        borderBottomWidth: 5,
+                        borderColor: '#D97706',
+                        minWidth: 180,
+                        alignItems: 'center'
+                      }}
+                    >
+                      <Text style={{ color: '#1A1A1A', fontWeight: '900', fontSize: 20 }}>
+                        {pointsEarned > 0 ? `+${pointsEarned} XP` : 'CHƠI LẠI'}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity 
+                      onPress={() => navigation.goBack()}
+                      style={{
+                        backgroundColor: '#F1F5F9',
+                        paddingHorizontal: 36,
+                        paddingVertical: 14,
+                        borderRadius: 20,
+                        minWidth: 180,
+                        alignItems: 'center',
+                        marginTop: 4
+                      }}
+                    >
+                      <Text style={{ color: '#475569', fontWeight: '800', fontSize: 16 }}>
+                        THOÁT
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+              </View>
             </View>
           </View>
         ) : (
@@ -372,54 +438,39 @@ const getStyles = (Colors: any) => StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 30,
-    marginTop: 40,
+    paddingHorizontal: 24,
+    paddingTop: 10,
+    marginTop: 20,
+    width: '100%',
   },
   resultTitle: {
-    fontSize: 36,
+    fontSize: 22,
     fontFamily: 'NotoSans_900Black',
-    color: '#EF4444',
-    marginTop: 24,
-    marginBottom: 12,
-  },
-  scoreText: {
-    fontSize: 26,
-    fontFamily: 'NotoSans_700Bold',
     color: '#1E293B',
-    marginBottom: 40,
+    marginTop: 10,
+    marginBottom: 6,
+    textAlign: 'center',
   },
-  resultBtnRow: {
-    flexDirection: 'column',
+  resultScore: {
+    fontSize: 16,
+    fontFamily: 'NotoSans_700Bold',
+    color: '#64748B',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  glassCard: {
+    backgroundColor: '#FFF', 
+    borderColor: '#F1F5F9',
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowOffset: { width: 0, height: 10 },
+    shadowRadius: 20,
+    padding: 24,
+    elevation: 10,
+    borderRadius: 32,
+    borderWidth: 1.5,
+    alignItems: 'center',
     width: '100%',
-    gap: 15,
-  },
-  retryBtn: {
-    backgroundColor: '#3B82F6',
-    paddingVertical: 18,
-    borderRadius: 20,
-    alignItems: 'center',
-    shadowColor: '#3B82F6',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 15,
-    elevation: 5,
-  },
-  retryBtnText: {
-    color: '#FFF',
-    fontSize: 18,
-    fontFamily: 'NotoSans_700Bold',
-  },
-
-  quitBtn: {
-    backgroundColor: '#F1F5F9',
-    paddingVertical: 18,
-    borderRadius: 20,
-    alignItems: 'center',
-  },
-  quitBtnText: {
-    color: '#475569',
-    fontSize: 18,
-    fontFamily: 'NotoSans_700Bold',
   },
   gameBoard: {
     flex: 1,
