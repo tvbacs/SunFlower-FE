@@ -219,7 +219,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
             <View style={{ alignItems: 'center', width: '100%' }}>
               {/* Mascot Image */}
               <Image 
-                source={require('../../../../assets/avtcongratulation.png')} 
+                source={require('../../../assets/avtcongratulation.png')} 
                 style={{ width: 220, height: 220, marginBottom: -25 }} 
                 resizeMode="contain" 
               />
