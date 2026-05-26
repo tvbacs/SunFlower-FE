@@ -23,7 +23,7 @@ import * as DocumentPicker from 'expo-document-picker';
 
 const LOADING_STEPS = [
   "Đang tải tài liệu lên và phân đoạn văn bản...",
-  "AI đang phân tích ngữ nghĩa sâu các phân đoạn...",
+  "Hệ thống đang phân tích ngữ nghĩa sâu các phân đoạn...",
   "Đang trích xuất collocations và từ vựng B2-C1...",
   "Đang tự động dịch nghĩa sang Tiếng Việt chuẩn xác...",
   "Đang tạo câu ví dụ thực tế cực ngắn cho từng từ...",
@@ -551,7 +551,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
           <View style={styles.modalOverlay}>
             <View style={[styles.modalContent, { alignItems: 'center', padding: 30 }]}>
               <SunFlowerLoading size={80} />
-              <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 20 }}>AI đang quét tài liệu...</Text>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: '#111827', marginTop: 20 }}>Đang chuẩn bị bài học...</Text>
               <Text style={{ fontSize: 14, color: '#6B7280', marginTop: 8, textAlign: 'center', minHeight: 40, paddingHorizontal: 10 }}>{LOADING_STEPS[loadingStepIdx]}</Text>
             </View>
           </View>
@@ -932,6 +932,19 @@ export const VocabLearnScreen = ({ navigation }: any) => {
               color="#10B981"
               styles={styles}
               onPress={() => navigation.navigate('Pronunciation')}
+            />
+          </FadeInView>
+
+          {/* Khối 4: Luyện Nghe */}
+          <FadeInView delay={400} style={{ width: '100%' }}>
+            <AnimatedMenuCard 
+              title="Luyện Nghe" 
+              subtitle="Luyện nghe phân biệt âm và hội thoại."
+              icon="headset"
+              badge="THỰC HÀNH"
+              color="#8B5CF6"
+              styles={styles}
+              onPress={() => navigation.navigate('ListeningHub')}
             />
           </FadeInView>
         </View>

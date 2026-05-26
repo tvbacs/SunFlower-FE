@@ -14,9 +14,10 @@ import { FadeInView } from '../../components/common/FadeInView';
 
 const { width } = Dimensions.get('window');
 
-// Lấy 5 cặp từ cho mỗi lượt
-const getRoundItems = (vocabs: any[]) => {
-  const selected = vocabs.sort(() => Math.random() - 0.5).slice(0, 5);
+// Lấy các cặp từ cho mỗi lượt
+const getRoundItems = (vocabs: any[], isReinforcement: boolean) => {
+  // Nếu là reinforcement (cuối quiz), lấy hết tất cả các từ. Nếu không, chỉ lấy 5 từ.
+  const selected = isReinforcement ? vocabs.sort(() => Math.random() - 0.5) : vocabs.sort(() => Math.random() - 0.5).slice(0, 5);
   
   const leftCards = selected.map(v => ({ id: v._id, text: (v.target_word || '').split(/[=/]/)[0].trim(), type: 'en', pos: v.type }));
   const rightCards = selected.map(v => ({ id: v._id, text: v.native_meaning, type: 'vi' }));
@@ -62,7 +63,7 @@ export const MatchingGameScreen = ({ route, navigation }: any) => {
   }, []);
 
   const startNewRound = () => {
-    const { left, right } = getRoundItems(vocabs);
+    const { left, right } = getRoundItems(vocabs, mode === 'reinforcement');
     setLeftItems(left);
     setRightItems(right);
     setMatchedIds(new Set());

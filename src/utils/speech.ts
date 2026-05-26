@@ -33,8 +33,8 @@ export const speak = (text: string): Promise<void> => {
 
 
     try {
-      // 1. Try High-Quality Cloud Audio (Google TTS) - Only for Female (Default)
-      if (settings.gender !== 'male') {
+      // 1. Try High-Quality Cloud Audio (Google TTS) - Only for Female (Default) and short texts
+      if (settings.gender !== 'male' && cleanText.length < 200) {
         let langParam = currentIdentifier?.startsWith(learningLanguage.split('-')[0]) 
           ? currentIdentifier 
           : learningLanguage.split('-')[0];
@@ -45,7 +45,7 @@ export const speak = (text: string): Promise<void> => {
         
         // Listen for finish event in expo-audio
         const subscription = globalAudioPlayer.addListener('playbackStatusUpdate', (status: any) => {
-            if (status.didJustFinish) {
+            if (status.didJustFinish || status.error) {
                 subscription.remove();
                 resolve();
             }

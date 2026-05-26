@@ -17,7 +17,7 @@ export const ListeningHubScreen = () => {
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Học Nghe</Text>
+        <Text style={styles.headerTitle}>Luyện Nghe</Text>
         <View style={{ width: 40 }} />
       </View>
 
@@ -37,7 +37,7 @@ export const ListeningHubScreen = () => {
             <Text style={styles.cardTitle}>Minimal Pairs</Text>
             <Text style={styles.cardDesc}>Luyện nghe phân biệt các cặp âm dễ nhầm lẫn (Desert vs Dessert).</Text>
           </View>
-          <Ionicons name="chevron-forward" size={24} color={Colors.textLight} />
+          <Ionicons name="chevron-forward" size={24} color={Colors.textSecondary} />
         </TouchableOpacity>
 
         <TouchableOpacity 
@@ -52,7 +52,7 @@ export const ListeningHubScreen = () => {
             <Text style={styles.cardTitle}>Nghe Hội Thoại</Text>
             <Text style={styles.cardDesc}>Nghe các đoạn hội thoại ngắn và xác định chủ đề chính.</Text>
           </View>
-          <Ionicons name="chevron-forward" size={24} color={Colors.textLight} />
+          <Ionicons name="chevron-forward" size={24} color={Colors.textSecondary} />
         </TouchableOpacity>
 
       </ScrollView>
@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 15,
     backgroundColor: '#FFF',
-    ...Shadows.light,
+    ...Shadows.standard,
   },
   backButton: {
     width: 40,
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   },
   sectionDesc: {
     fontSize: 15,
-    color: Colors.textLight,
+    color: Colors.textSecondary,
     marginBottom: 24,
     lineHeight: 22,
   },
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   },
   cardDesc: {
     fontSize: 14,
-    color: Colors.textLight,
+    color: Colors.textSecondary,
     lineHeight: 20,
   },
 });

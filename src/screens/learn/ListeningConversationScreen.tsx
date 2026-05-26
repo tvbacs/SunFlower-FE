@@ -1,103 +1,138 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '../../constants/colors';
 import { Shadows, Radius } from '../../constants/designTokens';
 import { useNavigation } from '@react-navigation/native';
-import * as Speech from 'expo-speech';
-
-// Hardcoded Data
-const CONVERSATIONS = [
-  {
-    id: 1,
-    dialogue: "A: Hi, I'd like to book a table for two for tomorrow evening.\nB: Certainly. What time would you like to arrive?\nA: Around 7 PM if possible.",
-    question: "What is the main topic of this conversation?",
-    options: [
-      "Buying a new table",
-      "Making a restaurant reservation",
-      "Asking for the time",
-      "Canceling an appointment"
-    ],
-    correctIndex: 1,
-    explanation: "Người đàn ông gọi điện để 'book a table' (đặt bàn) vào tối mai lúc 7 giờ."
-  },
-  {
-    id: 2,
-    dialogue: "A: Did you see the memo about the new software update?\nB: Yes, but I haven't installed it yet. Is it mandatory?\nA: Yes, IT says we all need to do it by Friday.",
-    question: "What are the speakers mainly discussing?",
-    options: [
-      "A software update",
-      "A new computer",
-      "A Friday party",
-      "Meeting with IT"
-    ],
-    correctIndex: 0,
-    explanation: "Họ đang nói về 'new software update' mà phòng IT yêu cầu cài đặt trước thứ Sáu."
-  }
-];
+import { speak, stopSpeech } from '../../utils/speech';
+import axios from 'axios';
+import { ENDPOINTS } from '../../constants/endpoints';
+import { useAuthStore } from '../../store/authStore';
+import { SunFlowerLoading } from '../../components/common/SunFlowerLoading';
+import { Button } from '../../components/common/Button';
 
 export const ListeningConversationScreen = () => {
   const navigation = useNavigation();
+  const token = useAuthStore(state => state.token);
+  
+  const [conversations, setConversations] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAnswered, setIsAnswered] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isAnswered, setIsAnswered] = useState(false);
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
+  const [currentConv, setCurrentConv] = useState<any>(null);
+  const [hasListened, setHasListened] = useState(false);
+  const playSessionRef = useRef<number>(0);
 
-  const currentConv = CONVERSATIONS[currentIndex];
+  useEffect(() => {
+    fetchConversations();
+  }, []);
 
-  const playConversation = () => {
+  useEffect(() => {
+    if (conversations.length > 0) {
+      loadNewConversation();
+    }
+  }, [currentIndex, conversations]);
+
+  const fetchConversations = async () => {
+    setLoading(true);
+    try {
+      const res = await axios.get(`${ENDPOINTS.API_URL}/ai/listening-conversation`, {
+        headers: { Authorization: `Bearer ${token}` },
+        params: { t: Date.now() },
+      });
+      if (res.data.success && res.data.data) {
+        setConversations([res.data.data]);
+      }
+    } catch (error) {
+      console.error('Lỗi khi tải conversation:', error);
+      Alert.alert('Lỗi', 'Không thể tải hội thoại. Vui lòng thử lại.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadNewConversation = () => {
+    if (conversations.length === 0) return;
+    const conv = conversations[currentIndex % conversations.length];
+    setCurrentConv(conv);
+    setIsAnswered(false);
+    setSelectedAnswers({});
+    setHasListened(false);
+    setIsPlaying(false);
+    playSessionRef.current += 1;
+    stopSpeech();
+  };
+
+  const playConversation = async () => {
     if (isPlaying) {
-      Speech.stop();
+      playSessionRef.current += 1;
       setIsPlaying(false);
+      stopSpeech();
       return;
     }
 
+    const currentSession = Date.now();
+    playSessionRef.current = currentSession;
+
     setIsPlaying(true);
-    // Remove A: and B: for smoother TTS, but add slight pauses
-    const textToSpeak = currentConv.dialogue.replace(/A: /g, '').replace(/B: /g, '');
     
-    Speech.speak(textToSpeak, { 
-      language: 'en', 
-      rate: 0.85,
-      pitch: 1.0,
-      onDone: () => setIsPlaying(false),
-      onStopped: () => setIsPlaying(false),
-      onError: () => setIsPlaying(false)
-    });
+    // Chunk transcript to bypass 200 char limit of Google TTS
+    const sentences = currentConv.transcript.match(/[^.!?]+[.!?]+/g) || [currentConv.transcript];
+
+    for (let i = 0; i < sentences.length; i++) {
+      if (playSessionRef.current !== currentSession) break;
+      await speak(sentences[i].trim());
+    }
+    
+    if (playSessionRef.current === currentSession) {
+      setHasListened(true);
+      setIsPlaying(false);
+    }
   };
 
-  const handleSelect = (index: number) => {
+  const handleSelect = (qIdx: number, optIdx: number) => {
+    if (!hasListened) {
+      Alert.alert('Chưa nghe xong', 'Vui lòng nghe hết đoạn hội thoại trước khi chọn đáp án nhé!');
+      return;
+    }
     if (isAnswered) return;
-    setSelectedIndex(index);
+    setSelectedAnswers(prev => ({ ...prev, [qIdx]: optIdx }));
+  };
+
+  const checkAnswers = () => {
     setIsAnswered(true);
   };
 
   const handleNext = () => {
-    if (currentIndex + 1 < CONVERSATIONS.length) {
-      setCurrentIndex(c => c + 1);
-      setIsAnswered(false);
-      setSelectedIndex(null);
-      setIsPlaying(false);
-      Speech.stop();
-    } else {
-      Alert.alert('Hoàn thành', 'Bạn đã hoàn thành các bài nghe hội thoại!', [
-        { text: 'Xong', onPress: () => navigation.goBack() }
-      ]);
-    }
+    // If it's AI generated, we just fetch a new one
+    fetchConversations();
   };
+
+  if (loading) {
+    return (
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <SunFlowerLoading size={80} />
+        <Text style={{ marginTop: 20, color: Colors.textSecondary }}>Đang tạo hội thoại cho bạn...</Text>
+      </View>
+    );
+  }
+
+  if (!currentConv) return null;
 
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton} onPress={() => { Speech.stop(); navigation.goBack(); }}>
+        <TouchableOpacity style={styles.backButton} onPress={() => { stopSpeech(); navigation.goBack(); }}>
           <Ionicons name="arrow-back" size={24} color={Colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Nghe Hội Thoại</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 20, paddingBottom: 120 }}>
         
         <View style={styles.audioPlayer}>
           <TouchableOpacity style={styles.playButton} onPress={playConversation}>
@@ -108,56 +143,79 @@ export const ListeningConversationScreen = () => {
           </Text>
         </View>
 
-        <Text style={styles.questionText}>{currentConv.question}</Text>
-
-        <View style={styles.optionsContainer}>
-          {currentConv.options.map((opt, idx) => {
-            let btnStyle = [styles.optionButton];
-            let textStyle = [styles.optionText];
+        {isAnswered && (
+          <View style={[styles.explanationBox, { marginBottom: 30 }]}>
+            <Text style={styles.explanationTitle}>Transcript:</Text>
+            <Text style={styles.transcriptText}>{currentConv.transcript}</Text>
             
-            if (isAnswered) {
-              if (idx === currentConv.correctIndex) {
-                btnStyle.push(styles.correctOption);
-                textStyle.push({ color: '#FFF' });
-              } else if (idx === selectedIndex) {
-                btnStyle.push(styles.wrongOption);
-                textStyle.push({ color: '#FFF' });
-              }
-            }
+            {currentConv.translation && (
+              <>
+                <Text style={[styles.explanationTitle, { marginTop: 16 }]}>Dịch nghĩa:</Text>
+                <Text style={styles.transcriptText}>{currentConv.translation}</Text>
+              </>
+            )}
+          </View>
+        )}
 
-            return (
-              <TouchableOpacity 
-                key={idx}
-                style={btnStyle}
-                onPress={() => handleSelect(idx)}
-                activeOpacity={0.8}
-              >
-                <Text style={textStyle}>{opt}</Text>
-              </TouchableOpacity>
-            )
-          })}
+        <View style={styles.questionsList}>
+          {currentConv.questions && currentConv.questions.map((q: any, qIdx: number) => (
+            <View key={qIdx} style={styles.questionBlock}>
+              <Text style={styles.questionText}>{qIdx + 1}. {q.question}</Text>
+              
+              <View style={styles.optionsContainer}>
+                {q.options.map((opt: string, optIdx: number) => {
+                  let btnStyle: any[] = [styles.optionButton];
+                  let textStyle: any[] = [styles.optionText];
+                  
+                  if (isAnswered) {
+                    if (optIdx === q.correctIndex) {
+                      btnStyle.push(styles.correctOption);
+                      textStyle.push({ color: '#FFF' });
+                    } else if (optIdx === selectedAnswers[qIdx]) {
+                      btnStyle.push(styles.wrongOption);
+                      textStyle.push({ color: '#FFF' });
+                    }
+                  } else {
+                    if (optIdx === selectedAnswers[qIdx]) {
+                      btnStyle.push(styles.selectedOption);
+                    }
+                  }
+
+                  return (
+                    <TouchableOpacity 
+                      key={optIdx}
+                      style={btnStyle}
+                      onPress={() => handleSelect(qIdx, optIdx)}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={textStyle}>{opt}</Text>
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+
+              {isAnswered && (
+                <View style={styles.explanationBoxMini}>
+                  <Text style={styles.explanationText}>{q.explanation}</Text>
+                </View>
+              )}
+            </View>
+          ))}
         </View>
 
+        {!isAnswered && currentConv.questions && Object.keys(selectedAnswers).length === currentConv.questions.length && (
+          <View style={{ width: '100%', marginTop: 20 }}>
+            <Button title="Kiểm tra đáp án" onPress={checkAnswers} variant="primary" />
+          </View>
+        )}
+
         {isAnswered && (
-          <View style={styles.explanationBox}>
-            <Text style={styles.explanationTitle}>Giải thích:</Text>
-            <Text style={styles.explanationText}>{currentConv.explanation}</Text>
-            
-            <Text style={[styles.explanationTitle, { marginTop: 16 }]}>Transcript:</Text>
-            <Text style={styles.transcriptText}>{currentConv.dialogue}</Text>
+          <View style={{ width: '100%', marginTop: 30 }}>
+            <Button title="Câu tiếp theo" onPress={handleNext} variant="primary" />
           </View>
         )}
 
       </ScrollView>
-
-      {isAnswered && (
-        <View style={styles.bottomBar}>
-          <TouchableOpacity style={styles.nextButton} onPress={handleNext}>
-            <Text style={styles.nextButtonText}>Câu tiếp theo</Text>
-            <Ionicons name="arrow-forward" size={24} color="#FFF" />
-          </TouchableOpacity>
-        </View>
-      )}
     </SafeAreaView>
   );
 };
@@ -174,7 +232,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 15,
     backgroundColor: '#FFF',
-    ...Shadows.light,
+    ...Shadows.standard,
   },
   backButton: {
     width: 40,
@@ -189,10 +247,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: Colors.text,
   },
-  content: {
-    padding: 20,
-    paddingBottom: 100,
-  },
   audioPlayer: {
     backgroundColor: '#FFF',
     borderRadius: Radius.card,
@@ -205,33 +259,47 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#8B5CF6',
+    backgroundColor: Colors.secondary,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
-    ...Shadows.medium,
+    ...Shadows.card,
   },
   playHint: {
     fontSize: 16,
-    color: Colors.textLight,
+    color: Colors.textSecondary,
     fontWeight: '600',
   },
   questionText: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     color: Colors.text,
-    marginBottom: 20,
+    marginBottom: 16,
+  },
+  questionsList: {
+    width: '100%',
+  },
+  questionBlock: {
+    marginBottom: 30,
+    backgroundColor: '#FFF',
+    padding: 20,
+    borderRadius: Radius.card,
+    ...Shadows.card,
   },
   optionsContainer: {
-    gap: 12,
-    marginBottom: 24,
+    gap: 10,
   },
   optionButton: {
-    backgroundColor: '#FFF',
-    borderWidth: 2,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
     borderColor: '#E2E8F0',
     borderRadius: Radius.button,
-    padding: 16,
+    padding: 14,
+  },
+  selectedOption: {
+    backgroundColor: '#FFFBE6',
+    borderColor: Colors.secondary,
+    borderWidth: 2,
   },
   correctOption: {
     backgroundColor: '#10B981',
@@ -246,49 +314,32 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: Colors.text,
   },
-  explanationBox: {
+  explanationBoxMini: {
+    marginTop: 12,
     backgroundColor: '#F1F5F9',
+    padding: 12,
+    borderRadius: 8,
+  },
+  explanationBox: {
+    backgroundColor: '#FFF',
     padding: 20,
     borderRadius: Radius.card,
+    ...Shadows.card,
   },
   explanationTitle: {
     fontSize: 16,
     fontWeight: '800',
     color: Colors.text,
-    marginBottom: 8,
+    marginBottom: 12,
   },
   explanationText: {
-    fontSize: 15,
-    color: Colors.text,
-    lineHeight: 22,
+    fontSize: 14,
+    color: Colors.textSecondary,
+    lineHeight: 20,
   },
   transcriptText: {
     fontSize: 15,
-    color: Colors.textLight,
-    fontStyle: 'italic',
+    color: Colors.text,
     lineHeight: 24,
-  },
-  bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: '#FFF',
-    padding: 20,
-    ...Shadows.medium,
-  },
-  nextButton: {
-    backgroundColor: Colors.primary,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: 16,
-    borderRadius: Radius.button,
-  },
-  nextButtonText: {
-    color: '#FFF',
-    fontSize: 18,
-    fontWeight: '700',
-    marginRight: 8,
   }
 });

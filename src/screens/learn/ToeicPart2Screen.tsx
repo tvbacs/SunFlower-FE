@@ -62,7 +62,7 @@ export const ToeicPart2Screen = ({ route, navigation }: any) => {
       }
     } catch (err: any) {
       console.error('Error fetching Toeic question:', err);
-      setError('Lỗi kết nối hoặc máy chủ AI đang bận. Vui lòng thử lại.');
+      setError('Lỗi kết nối hoặc máy chủ đang bận. Vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
