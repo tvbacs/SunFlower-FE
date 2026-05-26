@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { Colors, Shadows, Radius } from '../../constants/theme';
+import { Colors } from '../../constants/colors';
+import { Shadows, Radius } from '../../constants/designTokens';
 import { useNavigation } from '@react-navigation/native';
 import * as Speech from 'expo-speech';
 
