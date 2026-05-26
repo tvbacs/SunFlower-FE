@@ -6,7 +6,7 @@ const ENVIRONMENTS = {
 };
 
 // 2. Chọn máy chủ hiện tại ('vercel' | 'render' | 'local')
-const CURRENT_ENV: keyof typeof ENVIRONMENTS = 'vercel';
+const CURRENT_ENV: keyof typeof ENVIRONMENTS = 'local';
 
 export const ENDPOINTS = {
   API_URL: ENVIRONMENTS[CURRENT_ENV],

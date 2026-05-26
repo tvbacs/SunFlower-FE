@@ -16,6 +16,9 @@ import { AdminSynonymsScreen } from '../screens/admin/AdminSynonymsScreen';
 import { ToeicPart2Screen } from '../screens/learn/ToeicPart2Screen';
 import { EditVocabScreen } from '../screens/admin/EditVocabScreen';
 import { VocabFlashcardScreen } from '../screens/learn/VocabFlashcardScreen';
+import { ListeningHubScreen } from '../screens/learn/ListeningHubScreen';
+import { MinimalPairsScreen } from '../screens/learn/MinimalPairsScreen';
+import { ListeningConversationScreen } from '../screens/learn/ListeningConversationScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -80,6 +83,18 @@ export const LearnStack = () => {
       <Stack.Screen
         name="VocabFlashcard"
         component={VocabFlashcardScreen}
+      />
+      <Stack.Screen
+        name="ListeningHub"
+        component={ListeningHubScreen}
+      />
+      <Stack.Screen
+        name="MinimalPairsScreen"
+        component={MinimalPairsScreen}
+      />
+      <Stack.Screen
+        name="ListeningConversationScreen"
+        component={ListeningConversationScreen}
       />
     </Stack.Navigator>
   );
