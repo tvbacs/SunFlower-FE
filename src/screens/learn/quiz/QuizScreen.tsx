@@ -45,6 +45,39 @@ const getSimilarity = (s1: string, s2: string) => {
   return stringSimilarity.compareTwoStrings(s1, s2);
 };
 
+// --- SYNONYM TYPING HELPERS ---
+const generateHintForWord = (word: string): string =>
+  word.split(' ').map(w => w ? w[0] + '_'.repeat(Math.max(1, w.length - 1)) : '').join(' ');
+
+const generateSynonymHint = (synonyms: string[]): string =>
+  synonyms.map(s => generateHintForWord(s)).join(' = ');
+
+const getDynamicSynonymHint = (synonyms: string[], level: number): string => {
+  if (!synonyms) return '';
+  return synonyms.map((s, idx) => {
+    if (idx < level) {
+      return s;
+    }
+    return generateHintForWord(s);
+  }).join(' = ');
+};
+
+const hasVietnameseTones = (s: string) =>
+  /[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i.test(s);
+
+const getQuestionPriority = (type: string) => {
+  switch (type) {
+    case 'image_to_target_word': return 1;
+    case 'meaning_to_word': return 2;
+    case 'recall': return 2;
+    case 'word_to_meaning': return 3;
+    case 'synonym_recognition_grid': return 3;
+    case 'synonym_typing': return 4;
+    case 'meaning_typing': return 5;
+    default: return 6;
+  }
+};
+
 export const QuizScreen = ({ route, navigation }: any) => {
   const { topicId, mode } = route.params || {};
   const insets = useSafeAreaInsets();
@@ -61,6 +94,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
   const [selectedOptions, setSelectedOptions] = useState<number[]>([]);
   const [isAnswering, setIsAnswering] = useState(false);
   const [quizHint, setQuizHint] = useState('');
+  const [synonymRevealLevel, setSynonymRevealLevel] = useState(0);
   const [showSurvey, setShowSurvey] = useState(false);
   const [showResultPopup, setShowResultPopup] = useState(false);
   const [isLastAnswerCorrect, setIsLastAnswerCorrect] = useState(false);
@@ -256,7 +290,9 @@ export const QuizScreen = ({ route, navigation }: any) => {
         // Remove unwanted question types (always)
         sessionQuestions = sessionQuestions.filter((q: any) =>
           q.question_type !== 'listen_and_write' &&
-          q.question_type !== 'fill_blank'
+          q.question_type !== 'fill_blank' &&
+          q.question_type !== 'synonym_match' &&
+          q.question_type !== 'synonym_recognition_grid'
         );
 
 
@@ -267,23 +303,48 @@ export const QuizScreen = ({ route, navigation }: any) => {
         });
         setMemoryLevelMap(initialMap);
 
-        // === PHASE-BASED BATCH ORDERING ===
-        // Round 1: image_to_target_word (tất cả các từ)
-        // Round 2: meaning_to_word / recall
-        // Round 3: word_to_meaning / synonym_recognition_grid
-        // Round 4: meaning_typing (khó nhất - cuối cùng)
-        const getQuestionPriority = (type: string) => {
-          switch (type) {
-            case 'image_to_target_word': return 1;
-            case 'meaning_to_word': return 2;
-            case 'recall': return 2;
-            case 'word_to_meaning': return 3;
-            case 'synonym_recognition_grid': return 3;
-            case 'meaning_typing': return 4;
-            default: return 5;
+        // === INJECT SYNONYM TYPING QUESTIONS ===
+        // Thêm 1 câu synonym_typing cho mỗi từ có >= 2 đồng nghĩa
+        const seenVocabsSynonym = new Set<string>();
+        const synonymTypingQs: any[] = [];
+        sessionQuestions.forEach((q: any) => {
+          if (!q.vocab_id || seenVocabsSynonym.has(q.vocab_id)) return;
+          const firstWord = (q.root_word || q.target_word || '').split('=')[0].trim();
+          const rawSyns = q.synonym
+            ? q.synonym.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean)
+            : [];
+          const fromTarget = (q.root_word || '').includes('=')
+            ? q.root_word.split('=').map((s: string) => s.trim()).filter(Boolean)
+            : [];
+          const allSyns = [...new Set([firstWord, ...rawSyns, ...fromTarget])]
+            .filter(s => s && !hasVietnameseTones(s));
+          if (allSyns.length >= 2) {
+            seenVocabsSynonym.add(q.vocab_id);
+            synonymTypingQs.push({
+              question_type: 'synonym_typing',
+              vocab_id: q.vocab_id,
+              target_word: q.target_word,
+              native_meaning: q.native_meaning,
+              synonym: q.synonym,
+              synonym_list: allSyns,
+              synonym_hints: generateSynonymHint(allSyns),
+              question: `Viết tất cả từ có nghĩa là: "${q.native_meaning}"`,
+              answer: allSyns.join(' = '),
+              memory_level: q.memory_level || 0,
+              pronunciation: q.pronunciation,
+              image_url: q.image_url,
+              type: q.type,
+              example_target: q.example_target,
+              example_native: q.example_native,
+              description: q.description,
+            });
           }
-        };
+        });
 
+        // Hợp nhất các câu hỏi
+        sessionQuestions = [...sessionQuestions, ...synonymTypingQs];
+
+        // Sắp xếp các câu hỏi theo thứ tự độ khó/vòng học (Round)
         sessionQuestions.sort((a: any, b: any) => {
           const priorityA = getQuestionPriority(a.question_type);
           const priorityB = getQuestionPriority(b.question_type);
@@ -358,12 +419,67 @@ export const QuizScreen = ({ route, navigation }: any) => {
         };
         // Replace in uniqueVocabs list
         setUniqueVocabs(prev => prev.map(v => v.id === vocabId ? newVocab : v));
-        // Remove old vocab questions and add new ones (filtering out listening questions)
-        const newQuestions = data.data.filter((q: any) => q.question_type !== 'listen_and_write');
-        setQuestions(prev => [
-          ...prev.filter((q: any) => q.vocab_id !== vocabId),
-          ...newQuestions
-        ]);
+        // Remove old vocab questions and add new ones (filtering out unwanted questions)
+        const filteredNewQs = data.data.filter((q: any) =>
+          q.question_type !== 'listen_and_write' &&
+          q.question_type !== 'fill_blank' &&
+          q.question_type !== 'synonym_match' &&
+          q.question_type !== 'synonym_recognition_grid'
+        );
+
+        // Also check if we need to add a synonym_typing question for the new vocab
+        const synonymTypingQs: any[] = [];
+        const seenVocabsSynonym = new Set<string>();
+        filteredNewQs.forEach((q: any) => {
+          if (!q.vocab_id || seenVocabsSynonym.has(q.vocab_id)) return;
+          const firstWord = (q.root_word || q.target_word || '').split('=')[0].trim();
+          const rawSyns = q.synonym
+            ? q.synonym.split(/[=/;,]+/).map((s: string) => s.trim()).filter(Boolean)
+            : [];
+          const fromTarget = (q.root_word || '').includes('=')
+            ? q.root_word.split('=').map((s: string) => s.trim()).filter(Boolean)
+            : [];
+          const allSyns = [...new Set([firstWord, ...rawSyns, ...fromTarget])]
+            .filter(s => s && !hasVietnameseTones(s));
+          if (allSyns.length >= 2) {
+            seenVocabsSynonym.add(q.vocab_id);
+            synonymTypingQs.push({
+              question_type: 'synonym_typing',
+              vocab_id: q.vocab_id,
+              target_word: q.target_word,
+              native_meaning: q.native_meaning,
+              synonym: q.synonym,
+              synonym_list: allSyns,
+              synonym_hints: generateSynonymHint(allSyns),
+              question: `Viết tất cả từ có nghĩa là: "${q.native_meaning}"`,
+              answer: allSyns.join(' = '),
+              memory_level: q.memory_level || 0,
+              pronunciation: q.pronunciation,
+              image_url: q.image_url,
+              type: q.type,
+              example_target: q.example_target,
+              example_native: q.example_native,
+              description: q.description,
+            });
+          }
+        });
+
+        const finalNewQuestions = [...filteredNewQs, ...synonymTypingQs];
+
+        setQuestions(prev => {
+          const updated = [
+            ...prev.filter((q: any) => q.vocab_id !== vocabId),
+            ...finalNewQuestions
+          ];
+          return updated.sort((a: any, b: any) => {
+            const priorityA = getQuestionPriority(a.question_type);
+            const priorityB = getQuestionPriority(b.question_type);
+            if (priorityA !== priorityB) return priorityA - priorityB;
+            const idA = (a.vocab_id || '').toString();
+            const idB = (b.vocab_id || '').toString();
+            return idA.localeCompare(idB);
+          });
+        });
       }
     } catch (e) {
       console.log('Skip vocab error', e);
@@ -635,6 +751,60 @@ export const QuizScreen = ({ route, navigation }: any) => {
     speak(q.target_word.split('=')[0].trim());
   };
 
+  const handleSynonymTypingSubmit = async () => {
+    if (isAnswering || !typedAnswer.trim()) return;
+    setIsAnswering(true);
+    setLastUserAnswerText(typedAnswer);
+    const q = questions[currentIndex];
+    const synonymList: string[] = q.synonym_list || [];
+    const normalize = (s: string) => (s || '').toLowerCase().trim().normalize('NFC')
+      .replace(/\u00A0/g, ' ').replace(/\s+/g, ' ').trim();
+
+    // Tách input theo dấu '=', dấu phẩy ',', hoặc dấu chấm phẩy ';'
+    const userParts = typedAnswer.split(/[=,;]+/).map((p: string) => normalize(p)).filter(Boolean);
+
+    // Kiểm tra từng synonym kỳ vọng có trong input không (fuzzy 80%+)
+    const matched: string[] = [];
+    const missed: string[] = [];
+    synonymList.forEach((expected: string) => {
+      const normExpected = normalize(expected);
+      const found = userParts.some(part => {
+        if (part === normExpected) return true;
+        return getSimilarity(part, normExpected) >= 0.8;
+      });
+      if (found) matched.push(expected);
+      else missed.push(expected);
+    });
+
+    const isCorrect = missed.length === 0;
+    if (isCorrect) {
+      setLastExpectedAnswerText(synonymList.join(' = '));
+    } else {
+      setLastExpectedAnswerText(
+        `✅ ${matched.join(', ')}${missed.length > 0 ? ` | ❌ Thiếu: ${missed.join(', ')}` : ''}`
+      );
+    }
+
+    if (isCorrect) {
+      setScore(s => s + 1);
+      playCorrectSound();
+      setStreakCount(s => s + 1);
+      if (q.vocab_id && !q.isReinforcement) {
+        setMemoryLevelMap(prev => ({ ...prev, [q.vocab_id]: Math.min(5, (prev[q.vocab_id] || 0) + 1) }));
+      }
+    } else {
+      playFailSound();
+      triggerShake();
+      setStreakCount(0);
+      if (q.vocab_id) setWrongCountMap(prev => ({ ...prev, [q.vocab_id]: (prev[q.vocab_id] || 0) + 1 }));
+    }
+    sessionAnswersRef.current.push({ vocab_id: q.vocab_id, is_correct: isCorrect });
+    setIsLastAnswerCorrect(isCorrect);
+    setIsAnswering(false);
+    setTimeout(() => setShowResultPopup(true), 650);
+    speak((q.target_word || '').split('=')[0].trim());
+  };
+
   const handleTypingSubmit = async () => {
     if (isAnswering || !typedAnswer.trim()) return;
     setIsAnswering(true);
@@ -839,6 +1009,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
     setRecoveryType('');
     setRecoveryCorrect(null);
     setQuizHint('');
+    setSynonymRevealLevel(0);
     setIsAnswering(false);
 
     const effectiveLength = questions.length + (willAdd ? 1 : 0);
@@ -1191,7 +1362,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
     );
   }
 
-  const isTypingMode = currentQ.question_type === 'meaning_to_word' || currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'fill_blank' || currentQ.question_type === 'recall' || currentQ.question_type === 'meaning_typing';
+  const isTypingMode = currentQ.question_type === 'meaning_to_word' || currentQ.question_type === 'image_to_target_word' || currentQ.question_type === 'fill_blank' || currentQ.question_type === 'recall' || currentQ.question_type === 'meaning_typing' || currentQ.question_type === 'synonym_typing';
+  const isSynonymTypingMode = currentQ.question_type === 'synonym_typing';
 
   const hasOptions = currentQ.options && currentQ.options.length > 0;
   const isSynonymMode = currentQ.question_type === 'synonym_match' || currentQ.question_type === 'synonym_recognition_grid';
@@ -1423,7 +1595,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
               ) : null}
 
               {/* Consolidated Hint Card */}
-              {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'meaning_typing' && !isSynonymMode &&
+              {currentQ.question_type !== 'word_to_meaning' && currentQ.question_type !== 'meaning_typing' && !isSynonymMode && !isSynonymTypingMode &&
                 (currentQ.native_meaning || (shouldShowSynonyms && hasSynonyms) || currentQ.pronunciation) &&
                 !(currentQ.question_type === 'fill_blank' && !hasSynonyms) ? (
                 <View style={currentQ.question_type === 'fill_blank' ? { marginTop: 8, marginBottom: 0 } : [styles.hintBlock, { marginTop: 15, flexDirection: 'row', alignItems: 'center' }]}>
@@ -1524,6 +1696,99 @@ export const QuizScreen = ({ route, navigation }: any) => {
             {/* Input Area */}
             {isTypingMode ? (
               <View style={styles.typingSection}>
+                {/* ===== SYNONYM TYPING MODE ===== */}
+                {isSynonymTypingMode ? (
+                  <View>
+                    {/* Header */}
+                    <View style={{ backgroundColor: '#F0FDF4', borderRadius: 16, padding: 16, marginBottom: 16, borderWidth: 1.5, borderColor: '#86EFAC' }}>
+                      <Text style={{ fontSize: 13, fontWeight: '800', color: '#16A34A', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 6 }}>Các từ gợi ý:</Text>
+                      <Text style={{ fontSize: 16, fontWeight: '700', color: '#15803D', fontFamily: 'monospace', lineHeight: 26 }}>
+                        {getDynamicSynonymHint(currentQ.synonym_list, synonymRevealLevel)}
+                      </Text>
+                    </View>
+
+                    {/* Format instruction */}
+                    <Text style={{ fontSize: 12, color: '#94A3B8', fontWeight: '600', marginBottom: 8, textAlign: 'center' }}>
+                      Nhập các từ cách nhau bằng dấu  <Text style={{ fontWeight: '900', color: '#64748B' }}>=</Text>
+                    </Text>
+
+                    {/* Input & Hint Button */}
+                    <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                      <View style={[styles.inputWrapper, { flex: 1, marginTop: 0 }]}>
+                        <TextInput
+                          style={styles.typingInput}
+                          placeholder="Từ 1 = Từ 2 = ..."
+                          placeholderTextColor="#CBD5E1"
+                          value={typedAnswer}
+                          onChangeText={setTypedAnswer}
+                          autoCapitalize="none"
+                          autoCorrect={false}
+                          autoFocus
+                          onSubmitEditing={handleSynonymTypingSubmit}
+                        />
+                      </View>
+                      <TouchableOpacity
+                        style={{
+                          marginLeft: 12,
+                          width: 64,
+                          height: 64,
+                          borderRadius: 20,
+                          backgroundColor: synonymRevealLevel === 0 ? '#FFFBEB' : '#FEF3C7',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          borderWidth: 1.5,
+                          borderColor: synonymRevealLevel === 0 ? '#FEF3C7' : '#FDE68A',
+                          position: 'relative'
+                        }}
+                        onPress={() => {
+                          const maxLevel = (currentQ.synonym_list || []).length;
+                          if (synonymRevealLevel < maxLevel) {
+                            setSynonymRevealLevel(prev => prev + 1);
+                          }
+                        }}
+                        disabled={isAnswering}
+                      >
+                        <Ionicons
+                          name={synonymRevealLevel === 0 ? "bulb-outline" : "eye-outline"}
+                          size={28}
+                          color={synonymRevealLevel === 0 ? "#D97706" : "#B45309"}
+                        />
+                        {(currentQ.synonym_list || []).length > 0 && (
+                          <View style={{
+                            position: 'absolute',
+                            top: -6,
+                            right: -6,
+                            backgroundColor: synonymRevealLevel === (currentQ.synonym_list || []).length ? '#94A3B8' : '#EF4444',
+                            borderRadius: 10,
+                            minWidth: 20,
+                            height: 20,
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            paddingHorizontal: 4,
+                            borderWidth: 1.5,
+                            borderColor: '#FFF'
+                          }}>
+                            <Text style={{ color: '#FFF', fontSize: 10, fontWeight: '900' }}>
+                              {synonymRevealLevel}/{(currentQ.synonym_list || []).length}
+                            </Text>
+                          </View>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Submit */}
+                    <TouchableOpacity
+                      style={[styles.submitTypingBtn, !typedAnswer.trim() && styles.submitTypingBtnDisabled]}
+                      onPress={handleSynonymTypingSubmit}
+                      disabled={isAnswering || !typedAnswer.trim()}
+                    >
+                      {isAnswering
+                        ? <ActivityIndicator color="#fff" />
+                        : <Text style={[styles.submitTypingText, !typedAnswer.trim() && styles.submitTypingTextDisabled]}>Kiểm tra đồng nghĩa</Text>}
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <>
                 {currentQ.question_type === 'fill_blank' ? (
                   <View style={styles.sentenceBuilderContainer}>
                     <Text style={styles.sentenceViMain}>
@@ -1627,6 +1892,8 @@ export const QuizScreen = ({ route, navigation }: any) => {
                 >
                   {isAnswering ? <ActivityIndicator color="#fff" /> : <Text style={[styles.submitTypingText, !typedAnswer.trim() && styles.submitTypingTextDisabled]}>Kiểm tra</Text>}
                 </TouchableOpacity>
+                  </>
+                )}
               </View>
             ) : (
               currentQ.question_type === 'word_to_meaning' ? (
