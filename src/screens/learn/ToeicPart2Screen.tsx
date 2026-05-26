@@ -31,6 +31,7 @@ export const ToeicPart2Screen = ({ route, navigation }: any) => {
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(20)).current;
@@ -42,11 +43,12 @@ export const ToeicPart2Screen = ({ route, navigation }: any) => {
 
   const fetchQuestion = async () => {
     setLoading(true);
+    setError(null);
     setSelectedOption(null);
     setShowExplanation(false);
     stopSpeech();
     setIsPlaying(false);
-
+ 
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/ai/toeic-part2`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -55,9 +57,12 @@ export const ToeicPart2Screen = ({ route, navigation }: any) => {
       if (res.data.success) {
         setQuestionData(res.data.data);
         animateIn();
+      } else {
+        setError(res.data.message || 'Không thể lấy câu hỏi từ server.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching Toeic question:', err);
+      setError('Lỗi kết nối hoặc máy chủ AI đang bận. Vui lòng thử lại.');
     } finally {
       setLoading(false);
     }
@@ -117,6 +122,40 @@ export const ToeicPart2Screen = ({ route, navigation }: any) => {
         <SunFlowerLoading size={60} />
         <Text style={styles.loadingText}>Đang chuẩn bị câu hỏi {title}...</Text>
       </View>
+    );
+  }
+ 
+  if (error) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <StatusBar barStyle="dark-content" />
+        {/* Header */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={26} color="#1F2937" />
+          </TouchableOpacity>
+          <View style={styles.headerTitleContainer}>
+            <Text style={styles.headerTitle}>Toeic Part 2</Text>
+            <View style={styles.typeBadge}>
+              <Text style={styles.typeBadgeText}>{title}</Text>
+            </View>
+          </View>
+          <View style={{ width: 44 }} /> 
+        </View>
+ 
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+          <Ionicons name="alert-circle" size={80} color="#EF4444" />
+          <Text style={{ fontSize: 16, fontWeight: '700', color: '#4B5563', marginTop: 16, textAlign: 'center', paddingHorizontal: 12 }}>
+            {error}
+          </Text>
+          <TouchableOpacity 
+            style={[styles.nextBtn, { width: '80%', marginTop: 24, backgroundColor: Colors.primary }]} 
+            onPress={fetchQuestion}
+          >
+            <Text style={styles.nextBtnText}>Thử lại</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
     );
   }
 
