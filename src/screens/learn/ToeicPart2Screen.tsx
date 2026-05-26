@@ -52,7 +52,7 @@ export const ToeicPart2Screen = ({ route, navigation }: any) => {
     try {
       const res = await axios.get(`${ENDPOINTS.API_URL}/ai/toeic-part2`, {
         headers: { Authorization: `Bearer ${token}` },
-        params: { type },
+        params: { type, t: Date.now() },
       });
       if (res.data.success) {
         setQuestionData(res.data.data);
