@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {  View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration, ScrollView, ActivityIndicator, Alert , Platform } from 'react-native';
+import { View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -405,7 +405,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFF',
     backfaceVisibility: 'hidden',
-    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.15, shadowRadius: 20 }, default: { elevation: 10, shadowColor: '#000' } }),
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 10,
     padding: 24,
   },
   frontCard: {
@@ -476,8 +480,12 @@ const styles = StyleSheet.create({
     width: '100%',
     borderWidth: 1,
     borderColor: '#FECDD3',
-    ...Platform.select({ ios: { shadowColor: '#F43F5E', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5 }, default: { elevation: 2
-  }, shadowColor: '#F43F5E' } }),
+    shadowColor: '#F43F5E',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+    elevation: 2
+  },
   exampleText: {
     fontSize: 17,
     color: '#334155',
@@ -502,8 +510,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     borderRadius: 30,
     gap: 10,
-    ...Platform.select({ ios: { shadowColor: '#F43F5E', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8 }, default: { elevation: 6
-  }, shadowColor: '#F43F5E' } }),
+    shadowColor: '#F43F5E',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6
+  },
   flipBtnText: {
     color: '#FFF',
     fontSize: 17,
@@ -620,8 +632,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 48,
     borderRadius: 28,
     marginTop: 40,
-    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 10 }, default: { elevation: 8
-  }, shadowColor: '#000' } }),
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    elevation: 8
+  },
   doneBtnText: {
     fontSize: 18,
     fontWeight: '900',

@@ -6,7 +6,8 @@ import {
   TouchableOpacity,
   Image,
   StatusBar,
-, Platform } from 'react-native';
+  Platform
+} from 'react-native';
 import { Text } from '../../components/common/CustomText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';

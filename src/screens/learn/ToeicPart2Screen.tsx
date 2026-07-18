@@ -8,7 +8,8 @@ import {
   ScrollView,
   StatusBar,
   SafeAreaView,
-, Platform } from 'react-native';
+  Platform
+} from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';

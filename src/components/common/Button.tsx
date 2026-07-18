@@ -8,7 +8,8 @@ import {
   ViewStyle,
   TextStyle,
   TouchableOpacityProps,
-, Platform } from 'react-native';
+  Platform
+} from 'react-native';
 
 interface ButtonProps extends TouchableOpacityProps {
   title: string;

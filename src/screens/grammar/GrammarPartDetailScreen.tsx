@@ -1,7 +1,8 @@
 import React from 'react';
 import { 
   View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView, Dimensions,
-, Platform } from 'react-native';
+  Platform
+} from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderButton } from '../../components/common/HeaderButton';

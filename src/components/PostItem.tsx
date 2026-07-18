@@ -6,7 +6,8 @@ import {
   Image,
   ActivityIndicator,
   Animated,
-, Platform } from 'react-native';
+  Platform
+} from 'react-native';
 import { Text, TextInput } from "./common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
