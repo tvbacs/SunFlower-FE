@@ -404,8 +404,8 @@ export const TopicDetailScreen = ({ route, navigation }: any) => {
 
             {/* SECONDARY 2: Flashcards */}
             <TouchableOpacity 
-              style={[styles.pillBtn, styles.secondaryPill, vocabs.length === 0 && { opacity: 0.6 }]}
-              disabled={vocabs.length === 0}
+              style={[styles.pillBtn, styles.secondaryPill, learnedCount === 0 && { opacity: 0.6 }]}
+              disabled={learnedCount === 0}
               onPress={() => {
                 navigation.navigate('VocabFlashcard', { 
                   topicId, 
