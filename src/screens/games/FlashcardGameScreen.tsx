@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration, ScrollView } from 'react-native';
+import {  View, StyleSheet, PanResponder, Animated, TouchableOpacity, Dimensions, Vibration, ScrollView , Platform } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -305,11 +305,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#FFF',
     backfaceVisibility: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 8,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.1, shadowRadius: 10 }, default: { elevation: 8, shadowColor: '#000' } }),
     padding: 20,
   },
   frontCard: {

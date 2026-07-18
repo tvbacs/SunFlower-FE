@@ -66,11 +66,7 @@ export const SurveyModal: React.FC<SurveyModalProps> = ({
             borderRadius: 24, 
             width: '100%', 
             alignItems: 'center', 
-            shadowColor: '#000', 
-            shadowOffset: { width: 0, height: 4 }, 
-            shadowOpacity: 0.08, 
-            shadowRadius: 18, 
-            elevation: 8,
+            ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 18 }, default: { elevation: 8, shadowColor: '#000' } }),
             borderWidth: 1,
             borderColor: '#F1F5F9',
           }}>

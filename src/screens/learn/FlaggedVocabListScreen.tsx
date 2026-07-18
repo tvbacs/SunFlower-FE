@@ -1,12 +1,12 @@
 import React from 'react';
-import {
+import { 
   View,
   StyleSheet,
   FlatList,
   TouchableOpacity,
   Image,
   StatusBar,
-} from 'react-native';
+, Platform } from 'react-native';
 import { Text } from '../../components/common/CustomText';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -164,11 +164,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 16,
     marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10 }, default: { elevation: 2, shadowColor: '#000' } }),
     borderWidth: 1,
     borderColor: '#F1F5F9',
   },

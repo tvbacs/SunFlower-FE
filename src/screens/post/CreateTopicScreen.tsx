@@ -408,11 +408,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                     borderWidth: 1,
                     borderColor: '#E2E8F0',
                     maxHeight: 200,
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 4 },
-                    shadowOpacity: 0.05,
-                    shadowRadius: 10,
-                    elevation: 2
+                    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10 }, default: { elevation: 2
                   }}>
                     {topicVocabs.filter(v => 
                       v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -423,7 +419,7 @@ export const CreateTopicScreen = ({ route, navigation }: any) => {
                           v.target_word.toLowerCase().includes(searchQuery.toLowerCase()) ||
                           v.native_meaning.toLowerCase().includes(searchQuery.toLowerCase())
                         )
-                        .slice(0, 5)
+                        .slice(0, shadowColor: '#000' } }), 5)
                         .map((v, i) => (
                           <View key={i} style={{ 
                             padding: 12,
@@ -745,11 +741,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 24,
     borderWidth: 1,
     borderColor: '#EAEAEA',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-    elevation: 2,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5 }, default: { elevation: 2, shadowColor: '#000' } }),
   },
   vocabBlockTitle: {
     fontSize: 16,

@@ -1,14 +1,14 @@
 import React from 'react';
 import { useTheme } from '../../contexts/ThemeContext';
 import { Text } from "./CustomText";
-import {
+import { 
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
   ViewStyle,
   TextStyle,
   TouchableOpacityProps,
-} from 'react-native';
+, Platform } from 'react-native';
 
 interface ButtonProps extends TouchableOpacityProps {
   title: string;
@@ -86,11 +86,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     paddingHorizontal: 24,
     marginVertical: 8,
     width: '100%',
-    shadowColor: Colors.primaryDark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 3,
+    ...Platform.select({ ios: { shadowColor: Colors.primaryDark, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.15, shadowRadius: 8 }, default: { elevation: 3, shadowColor: Colors.primaryDark } }),
   },
   primaryContainer: {
     backgroundColor: '#FFD700',

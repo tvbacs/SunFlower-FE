@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Modal, View, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import {  Modal, View, TouchableOpacity, StyleSheet, Animated , Platform } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from "./common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -117,11 +117,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 24,
     padding: 24,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.1,
-    shadowRadius: 20,
-    elevation: 10,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.1, shadowRadius: 20 }, default: { elevation: 10, shadowColor: '#000' } }),
   },
   iconContainer: {
     width: 130,

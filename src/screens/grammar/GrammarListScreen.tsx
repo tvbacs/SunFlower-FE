@@ -2,7 +2,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderButton } from '../../components/common/HeaderButton';
 import React from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, StyleSheet, TouchableOpacity, FlatList } from 'react-native';
+import {  View, StyleSheet, TouchableOpacity, FlatList , Platform } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { BASIC_GRAMMAR } from '../../data/grammarData';
@@ -59,7 +59,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
   backBtn: { padding: 4 },
   headerTitle: { fontSize: 22, fontWeight: '800', color: Colors.text, flex: 1, marginLeft: 16 },
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white, padding: 16, borderRadius: 16, marginBottom: 16, shadowColor: '#000', shadowOffset: { width:0, height:2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 2 },
+  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white, padding: 16, borderRadius: 16, marginBottom: 16, ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width:0, height:2 }, shadowOpacity: 0.05, shadowRadius: 8 }, default: { elevation: 2 }, shadowColor: '#000' } }),
   iconContainer: { width: 56, height: 56, borderRadius: 16, justifyContent: 'center', alignItems: 'center', marginRight: 16 },
   cardContent: { flex: 1 },
   cardTitle: { fontSize: 17, fontWeight: '700', color: Colors.text, marginBottom: 4 },

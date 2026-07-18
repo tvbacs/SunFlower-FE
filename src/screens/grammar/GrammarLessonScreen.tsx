@@ -2,7 +2,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderButton } from '../../components/common/HeaderButton';
 import React, { useState, useEffect } from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import {  View, StyleSheet, TouchableOpacity, ScrollView , Platform } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
 import { useAuthStore } from '../../store/authStore';
@@ -548,7 +548,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   headerTitle: { fontSize: 20, fontWeight: '800', color: Colors.text, flex: 1 },
   disclaimerBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFF3CD', padding: 12, borderRadius: 12, marginBottom: 20, borderWidth: 1, borderColor: '#FFEEBA' },
   disclaimerText: { fontSize: 13, color: '#856404', marginLeft: 8, flex: 1, fontWeight: '500' },
-  theoryCard: { backgroundColor: Colors.white, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#F0F0F0', shadowColor: '#000', shadowOffset:{width:0, height:2}, shadowOpacity: 0.03, shadowRadius: 4, elevation: 1, marginBottom: 16 },
+  theoryCard: { backgroundColor: Colors.white, padding: 20, borderRadius: 16, borderWidth: 1, borderColor: '#F0F0F0', ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: {width:0, height:2}, shadowOpacity: 0.03, shadowRadius: 4 }, default: { elevation: 1, shadowColor: '#000' } }), marginBottom: 16 },
   sectionLabel: { fontSize: 17, fontWeight: '800', color: Colors.primary, marginBottom: 12 },
   theoryText: { fontSize: 15, color: '#333', lineHeight: 26 },
   listItem: { flexDirection: 'row', marginBottom: 6, paddingLeft: 4 },
@@ -569,12 +569,8 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: Colors.white, 
     borderTopWidth: 1, 
     borderColor: '#F0F0F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 20
-  },
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: -3 }, shadowOpacity: 0.1, shadowRadius: 10 }, default: { elevation: 20
+  }, shadowColor: '#000' } }),
   startQuizBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primary, paddingVertical: 18, paddingHorizontal: 24, borderRadius: 16 },
   startQuizBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   
@@ -664,11 +660,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     marginBottom: 10,
     borderLeftWidth: 3,
     borderLeftColor: '#F59E0B',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4 }, default: { elevation: 1, shadowColor: '#000' } }),
   },
   practiceQ: {
     fontSize: 15,
@@ -758,10 +750,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: Colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 5,
+    ...Platform.select({ ios: { shadowColor: Colors.primary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 6 }, default: { elevation: 5, shadowColor: Colors.primary } }),
   },
 });

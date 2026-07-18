@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
+import { 
   View,
   StyleSheet,
   TouchableOpacity,
@@ -8,7 +8,7 @@ import {
   ScrollView,
   StatusBar,
   SafeAreaView,
-} from 'react-native';
+, Platform } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
@@ -342,11 +342,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: '#FFF',
     borderRadius: 24,
     padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10 }, default: { elevation: 3, shadowColor: '#000' } }),
   },
   questionSection: {
     marginBottom: 24,
@@ -494,10 +490,6 @@ const getStyles = (Colors: any) => StyleSheet.create({
     backgroundColor: Colors.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: Colors.primary,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 8,
+    ...Platform.select({ ios: { shadowColor: Colors.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 10 }, default: { elevation: 8, shadowColor: Colors.primary } }),
   },
 });

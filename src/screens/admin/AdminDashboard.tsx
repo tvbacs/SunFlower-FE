@@ -1,7 +1,7 @@
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React from 'react';
 import { Text } from "../../components/common/CustomText";
-import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
+import {  View, StyleSheet, TouchableOpacity, ScrollView , Platform } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useTheme } from '../../contexts/ThemeContext';
 
@@ -70,7 +70,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   card: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: Colors.white,
     padding: 16, borderRadius: 16,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4 }, default: { elevation: 2, shadowColor: '#000' } }),
   },
   iconBox: { width: 50, height: 50, borderRadius: 25, justifyContent: 'center', alignItems: 'center' },
   cardText: { flex: 1, marginLeft: 16 },

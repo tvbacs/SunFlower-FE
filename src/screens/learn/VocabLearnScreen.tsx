@@ -691,11 +691,7 @@ export const VocabLearnScreen = ({ navigation }: any) => {
                             styles.startBtnPill, 
                             { 
                               backgroundColor: item.is_public ? '#3B82F6' : '#6B7280',
-                              shadowColor: item.is_public ? '#3B82F6' : '#000',
-                              shadowOffset: { width: 0, height: 2 },
-                              shadowOpacity: 0.2,
-                              shadowRadius: 4,
-                              elevation: 3,
+                              ...Platform.select({ ios: { shadowColor: item.is_public ? '#3B82F6' : '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 4 }, default: { elevation: 3, shadowColor: item.is_public ? '#3B82F6' : '#000' } }),
                               borderWidth: 0,
                               borderBottomWidth: 0
                             }
@@ -1347,11 +1343,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#F3F4F6',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 4 }, default: { elevation: 2, shadowColor: '#000' } }),
   },
   toeicTypeIcon: {
     width: 36,

@@ -1,12 +1,12 @@
 import React, { useState, useRef } from 'react';
-import {
+import { 
   View,
   StyleSheet,
   TouchableOpacity,
   Image,
   ActivityIndicator,
   Animated,
-} from 'react-native';
+, Platform } from 'react-native';
 import { Text, TextInput } from "./common/CustomText";
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import axios from 'axios';
@@ -367,11 +367,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     borderWidth: 1,
     borderColor: '#F3F4F6',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.04,
-    shadowRadius: 20,
-    elevation: 2,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.04, shadowRadius: 20 }, default: { elevation: 2, shadowColor: '#000' } }),
     overflow: 'hidden',
   },
   postHeader: {

@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import {  View, StyleSheet, FlatList, TouchableOpacity, Alert, ActivityIndicator , Platform } from 'react-native';
 import { Text, TextInput } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: '#FFF', borderRadius: 14, padding: 16,
     borderWidth: 1, borderColor: '#EAEAEA',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 2,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.04, shadowRadius: 4 }, default: { elevation: 2, shadowColor: '#000' } }),
   },
   cardMissing: { borderColor: '#FFCC80', backgroundColor: '#FFFDF5' },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 6 },

@@ -163,11 +163,7 @@ export const StatsScreen = ({ navigation }: any) => {
                           : (learnedCount >= 20 
                               ? '#10B981' // Xanh lá cho thành tích cao
                               : (learnedCount > 0 ? '#3B82F6' : '#E2E8F0')),
-                        shadowColor: day.isToday ? '#FFB800' : 'transparent',
-                        shadowOffset: { width: 0, height: 4 },
-                        shadowOpacity: day.isToday ? 0.3 : 0,
-                        shadowRadius: 4,
-                        elevation: day.isToday ? 3 : 0,
+                        ...Platform.select({ ios: { shadowColor: day.isToday ? '#FFB800' : 'transparent', shadowOffset: { width: 0, height: 4 }, shadowOpacity: day.isToday ? 0.3 : 0, shadowRadius: 4 }, default: { elevation: day.isToday ? 3 : 0, shadowColor: day.isToday ? '#FFB800' : 'transparent' } }),
                       }
                     ]} />
                   </View>

@@ -496,7 +496,7 @@ export const ProfileScreen = () => {
             </View>
             <ScrollView style={styles.feedbackBody} showsVerticalScrollIndicator={false}>
               <View style={{ alignItems: 'center', marginBottom: 20 }}>
-                <View style={{ width: 100, height: 100, borderRadius: 24, backgroundColor: '#FFF', shadowColor: Colors.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 15, elevation: 5, justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
+                <View style={{ width: 100, height: 100, borderRadius: 24, backgroundColor: '#FFF', ...Platform.select({ ios: { shadowColor: Colors.primary, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.1, shadowRadius: 15 }, default: { elevation: 5, shadowColor: Colors.primary } }), justifyContent: 'center', alignItems: 'center', overflow: 'hidden' }}>
                   <Image source={require('../../../assets/logo.jpg')} style={{ width: '100%', height: '100%' }} />
                 </View>
                 <Text style={{ fontSize: 13, color: Colors.textSecondary, marginTop: 8 }}>Học & Kết nối</Text>
@@ -575,11 +575,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: '#F3F4F6',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 }, default: { elevation: 3, shadowColor: '#000' } }),
   },
   header: {
     alignItems: 'center',
@@ -610,11 +606,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 3,
-    elevation: 4,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 3 }, default: { elevation: 4, shadowColor: '#000' } }),
   },
   username: {
     fontSize: 24,
@@ -661,11 +653,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 3,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.05, shadowRadius: 10 }, default: { elevation: 3, shadowColor: '#000' } }),
     marginBottom: 24,
   },
   menuItem: {
@@ -721,11 +709,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
   },
   tabActive: {
     backgroundColor: '#FFF',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 10,
-    elevation: 3,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 10 }, default: { elevation: 3, shadowColor: '#000' } }),
   },
   tabText: {
     fontSize: 14,
@@ -768,11 +752,7 @@ const getStyles = (Colors: any) => StyleSheet.create({
     borderRadius: 32,
     padding: 24,
     paddingBottom: 44,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 20 },
-    shadowOpacity: 0.2,
-    shadowRadius: 30,
-    elevation: 20,
+    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 20 }, shadowOpacity: 0.2, shadowRadius: 30 }, default: { elevation: 20, shadowColor: '#000' } }),
   },
   feedbackHeader: {
     flexDirection: 'row',

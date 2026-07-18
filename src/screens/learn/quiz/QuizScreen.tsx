@@ -1412,15 +1412,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   backgroundColor: '#FFFDE7',
                   height: 16,
                   borderRadius: 12,
-                  shadowColor: Colors.secondary,
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.2,
-                  shadowRadius: 4,
-                  elevation: 4
+                  ...Platform.select({ ios: { shadowColor: Colors.secondary, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.2, shadowRadius: 4 }, default: { elevation: 4
                 }
               ]}>
                 <Animated.View style={[
-                  styles.progressBarFill,
+                  styles.progressBarFill, shadowColor: Colors.secondary } }),
                   {
                     width: progressAnim.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] }),
                     backgroundColor: Colors.secondary,
@@ -1492,15 +1488,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
                     padding: 16,
                     marginLeft: 15,
                     position: 'relative',
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: 0.05,
-                    shadowRadius: 5,
-                    elevation: 2
+                    ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 5 }, default: { elevation: 2
                   }}>
                     {/* Triangle for speech bubble */}
                     <View style={{
-                      position: 'absolute',
+                      position: 'absolute', shadowColor: '#000' } }),
                       left: -8,
                       top: '40%',
                       width: 0,
@@ -1621,11 +1613,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                         borderColor: '#FCD34D',
                         paddingVertical: 10,
                         paddingHorizontal: 14,
-                        shadowColor: '#F59E0B',
-                        shadowOffset: { width: 0, height: 2 },
-                        shadowOpacity: 0.15,
-                        shadowRadius: 6,
-                        elevation: 3,
+                        ...Platform.select({ ios: { shadowColor: '#F59E0B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 6 }, default: { elevation: 3, shadowColor: '#F59E0B' } }),
                       }}>
                         <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
                           <Text style={{ fontSize: 11, fontWeight: '800', color: currentQ.question_type === 'fill_blank' ? '#64748B' : '#92400E', textTransform: 'uppercase', letterSpacing: 1 }}>≈ Từ đồng nghĩa</Text>
@@ -1640,11 +1628,7 @@ export const QuizScreen = ({ route, navigation }: any) => {
                                 paddingHorizontal: 12,
                                 paddingVertical: 5,
                                 borderRadius: 20,
-                                shadowColor: '#D97706',
-                                shadowOffset: { width: 0, height: 1 },
-                                shadowOpacity: 0.3,
-                                shadowRadius: 3,
-                                elevation: 2,
+                                ...Platform.select({ ios: { shadowColor: '#D97706', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.3, shadowRadius: 3 }, default: { elevation: 2, shadowColor: '#D97706' } }),
                                 flexDirection: 'row',
                                 alignItems: 'center',
                                 gap: 4
@@ -1663,11 +1647,11 @@ export const QuizScreen = ({ route, navigation }: any) => {
                       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: (currentQ.example_target || currentQ.sentence || currentQ.sentence_vi) ? 10 : 0 }}>
                         <TouchableOpacity
                           onPress={() => speak(currentQ.target_word)}
-                          style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 16, elevation: 8 }}
+                          style={{ padding: 8, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.12, shadowRadius: 16 }, default: { elevation: 8 }}
                         >
                           <Ionicons name="volume-medium" size={18} color={Colors.primary} />
                         </TouchableOpacity>
-                        <View style={{ marginLeft: 12, flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                        <View style={{ marginLeft: 12, shadowColor: '#000' } }), flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
                           <View>
                             <Text style={{ fontSize: 11, color: '#A0522D', fontWeight: 'bold', textTransform: 'uppercase', marginBottom: 1 }}>Phát âm:</Text>
                             <Text style={[styles.popupPronun, { marginLeft: 0, color: '#5D4037', fontWeight: '600' }]}>
@@ -2142,14 +2126,10 @@ export const QuizScreen = ({ route, navigation }: any) => {
                   paddingVertical: 16,
                   borderRadius: 16,
                   width: '100%',
-                  shadowColor: Colors.secondary,
-                  shadowOffset: { width: 0, height: 4 },
-                  shadowOpacity: 0.3,
-                  shadowRadius: 8,
-                  elevation: 6
+                  ...Platform.select({ ios: { shadowColor: Colors.secondary, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8 }, default: { elevation: 6
                 }}
               >
-                <Text style={{ color: '#1A1A1A', fontWeight: '900', textAlign: 'center', fontSize: 16 }}>Thử lại ngay</Text>
+                <Text style={{ color: '#1A1A1A', shadowColor: Colors.secondary } }), fontWeight: '900', textAlign: 'center', fontSize: 16 }}>Thử lại ngay</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={() => {

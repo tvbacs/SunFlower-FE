@@ -1,7 +1,7 @@
 import React from 'react';
-import {
+import { 
   View, StyleSheet, TouchableOpacity, FlatList, Modal, ScrollView, Dimensions,
-} from 'react-native';
+, Platform } from 'react-native';
 import { Text } from "../../components/common/CustomText";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeaderButton } from '../../components/common/HeaderButton';
@@ -199,11 +199,7 @@ const getStyles = (Colors: any) =>
       padding: 16,
       marginBottom: 12,
       gap: 14,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
-      elevation: 2,
+      ...Platform.select({ ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.05, shadowRadius: 8 }, default: { elevation: 2, shadowColor: '#000' } }),
       borderWidth: 1,
       borderColor: '#F3F4F6',
     },
@@ -256,11 +252,7 @@ const getStyles = (Colors: any) =>
       marginTop: 16,
       padding: 16,
       borderRadius: 24,
-      shadowColor: '#EF4444',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.25,
-      shadowRadius: 10,
-      elevation: 6,
+      ...Platform.select({ ios: { shadowColor: '#EF4444', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.25, shadowRadius: 10 }, default: { elevation: 6, shadowColor: '#EF4444' } }),
     },
     practiceIconBox: {
       width: 48,
