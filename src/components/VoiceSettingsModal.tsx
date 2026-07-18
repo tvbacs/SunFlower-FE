@@ -18,7 +18,7 @@ export const VoiceSettingsModal: React.FC<VoiceSettingsModalProps> = ({ visible,
   const { voice, updateVoice, learningLanguage } = useSettingsStore();
 
   return (
-    <Modal visible={visible} transparent animationType="slide">
+    <Modal visible={visible} transparent animationType="slide" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
           <View style={styles.modalHeader}>

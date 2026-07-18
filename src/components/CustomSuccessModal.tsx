@@ -56,7 +56,7 @@ export const CustomSuccessModal: React.FC<CustomSuccessModalProps> = ({
   }, [visible, scaleValue, opacityValue]);
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onCancel || onConfirm}>
+    <Modal visible={visible} transparent animationType="none" statusBarTranslucent onRequestClose={onCancel || onConfirm}>
       <Animated.View style={[styles.overlay, { opacity: opacityValue }]}>
         <Animated.View style={[styles.alertBox, { transform: [{ scale: scaleValue }] }]}>
           <View style={[

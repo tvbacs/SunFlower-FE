@@ -24,7 +24,7 @@ export const QuizLimitModal: React.FC<QuizLimitModalProps> = ({ visible, onClose
   ];
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.container}>
           <View style={styles.header}>

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
+import { Modal } from 'react-native';
 import { SunFlowerLoading } from '../components/common/SunFlowerLoading';
 
 interface LoadingContextType {
@@ -35,7 +36,15 @@ export const LoadingProvider = ({ children, disabled = false }: { children: Reac
   return (
     <LoadingContext.Provider value={{ isLoading, setIsLoading }}>
       {children}
-      {isLoading && !disabled && <SunFlowerLoading fullScreen={true} />}
+      {/* Dùng Modal để loading luôn nằm trên mọi Modal khác trên Android */}
+      <Modal
+        visible={isLoading && !disabled}
+        transparent
+        animationType="none"
+        statusBarTranslucent
+      >
+        <SunFlowerLoading fullScreen={true} />
+      </Modal>
     </LoadingContext.Provider>
   );
 };
